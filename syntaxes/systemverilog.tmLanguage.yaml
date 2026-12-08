@@ -455,23 +455,7 @@ repository:
   # A.1.4 Module items
   module-common-item:
     patterns:
-      # Conflict: The 'generate for' and 'for' statements have the same beginning. Therefore, they are combined here:
-      - name: meta.for.sv
-        begin: ${keywordStart}\b(for)\b\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
-        beginCaptures:
-          "1": { name: keyword.control.for.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
-        patterns:
-          - include: "#genvar-initialization"
-          - include: "#genvar-iteration"
-          - include: "#genvar-expression"
-          - include: "#semicolon"
-          - include: "#for-initialization"
-          - include: "#for-step"
-          - include: "#expression"
+      - include: "#loop-generate-construct-or-for-loop"
       - include: "#interface-instantiation"
       - include: "#program-instantiation"
       - include: "#assertion-item"
@@ -481,7 +465,6 @@ repository:
       - include: "#initial-construct"
       - include: "#final-construct"
       - include: "#always-construct"
-      - include: "#loop-generate-construct"
       - include: "#conditional-generate-construct"
       # An elaboration-time severity task ($fatal, $error, $warning, $info) is
       # an ordinary system task call textually, so #system-tf-call covers it.
@@ -805,7 +788,7 @@ repository:
       - include: "#program-generate-item"
   program-generate-item:
     patterns:
-      - include: "#loop-generate-construct"
+      - include: "#loop-generate-construct-or-for-loop"
       - include: "#conditional-generate-construct"
       - include: "#generate-region"
   # A.1.8 Checker items
@@ -860,7 +843,7 @@ repository:
       - include: "#semicolon"
   checker-generate-item:
     patterns:
-      - include: "#loop-generate-construct"
+      - include: "#loop-generate-construct-or-for-loop"
       - include: "#conditional-generate-construct"
       - include: "#generate-region"
   # A.1.9 Class items
@@ -3975,26 +3958,31 @@ repository:
       "1": { name: keyword.control.$1.sv }
     patterns:
       - include: "#generate-item"
-  loop-generate-construct:
+  # A loop generate construct and a for loop statement both begin `for (`, and
+  # an initial or always construct puts every statement in the item list of a
+  # module, interface, program or checker, so one rule reads both headers
+  loop-generate-construct-or-for-loop:
+    name: meta.for.sv
+    begin: ${keywordStart}\b(for)\b\s*(\()\s*
+    end: (\))\s*|${bracketsFailSafe}
+    beginCaptures:
+      "1": { name: keyword.control.for.sv }
+      "2": { name: punctuation.section.group.begin.sv }
+    endCaptures:
+      "1": { name: punctuation.section.group.end.sv }
     patterns:
-      - name: meta.loop-generate-construct.sv
-        begin: ${keywordStart}\b(for)\b\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
-        beginCaptures:
-          "1": { name: keyword.control.for.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
-        patterns:
-          - include: "#genvar-initialization"
-          - include: "#genvar-expression"
-          - include: "#genvar-iteration"
-          - include: "#semicolon"
+      - include: "#genvar-initialization"
+      - include: "#genvar-iteration"
+      - include: "#genvar-expression"
+      - include: "#semicolon"
+      - include: "#for-initialization"
+      - include: "#for-step"
+      - include: "#expression"
   genvar-initialization:
     patterns:
       - match: ${keywordStart}\b(genvar)\b\s*
         captures:
-          "1": { name: entity.name.type.sv }
+          "1": { name: storage.modifier.genvar.sv }
       - include: "#genvar-identifier"
   genvar-iteration:
     patterns:
@@ -4232,23 +4220,7 @@ repository:
       - include: "#conditional-statement"
       - include: "#inc-or-dec-expression"
       - include: "#disable-statement"
-      # Conflict: The 'generate for' and 'for' statements have the same beginning. Therefore, they are combined here:
-      - name: meta.for.sv
-        begin: ${keywordStart}\b(for)\b\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
-        beginCaptures:
-          "1": { name: keyword.control.for.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
-        patterns:
-          - include: "#genvar-initialization"
-          - include: "#genvar-iteration"
-          - include: "#genvar-expression"
-          - include: "#semicolon"
-          - include: "#for-initialization"
-          - include: "#for-step"
-          - include: "#expression"
+      - include: "#loop-generate-construct-or-for-loop"
       - include: "#loop-statement"
       - include: "#jump-statement"
       - include: "#par-block"
