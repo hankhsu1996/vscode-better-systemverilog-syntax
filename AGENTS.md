@@ -67,44 +67,12 @@ Tests use `vscode-tmgrammar-test` with annotated `.sv` files in `tests/`, and `.
 //   ^^^^^^^^^^^^^^^^^^^ comment.block.sv
 ```
 
-### Test Organization
-
-```
-tests/
-├── chapter-XX/                        # LRM chapter tests
-│   ├── {section}--{name}.sv           # Single LRM example
-│   ├── {section}--{name}_0.sv         # Multiple examples (0, 1, 2...)
-│   ├── {section}--{name}_fail.sv      # Invalid syntax case
-│   └── misc.sv                        # Real-world patterns for this chapter
-├── fail-safe/                         # Incomplete/malformed code robustness
-├── tooling/                           # Non-SV editor concerns (git markers, etc.)
-└── _fixtures/                         # Test helper files (includes, etc.)
-```
-
-**Directory purposes:**
-
-| Directory | Purpose | When to use |
-|-----------|---------|-------------|
-| `chapter-XX/` | LRM-derived test cases | Examples directly from IEEE 1800 spec |
-| `chapter-XX/misc.sv` | Real-world patterns | SV patterns related to that chapter's topic |
-| `fail-safe/` | Grammar robustness | Incomplete/malformed code handling |
-| `tooling/` | Non-SV editor concerns | Git markers, fold markers, etc. |
-
-**File naming conventions:**
-
-| Pattern | Meaning |
-|---------|---------|
-| `{section}--{name}.sv` | Single test case for LRM section |
-| `{section}--{name}_N.sv` | Multiple examples for same section (N = 0, 1, 2...) |
-| `{section}--{name}_fail.sv` | Invalid/error syntax case |
-
-**Decision flowchart:**
-1. Is it from the LRM? → `chapter-XX/{section}--{name}.sv`
-2. Is it real-world SV related to a chapter topic? → `chapter-XX/misc.sv`
-3. Is it incomplete/broken code handling? → `fail-safe/`
-4. Is it outside SV language (tooling)? → `tooling/`
-
-**Note:** Some legacy tests use `-sim` suffix or subdirectories (e.g., `chapter-07/arrays/`). The `-sim` suffix is from the source repository (LRM simulation compliance tests) and has no meaning for syntax highlighting. For new tests, prefer flat structure with documented suffixes above.
+Where a test goes, what its file contains, where its code may come from, and
+how it is licensed are in `CONTRIBUTING.md`. Read it before creating or
+changing a test. Never copy the header of a neighboring test. Many were
+adapted from sv-tests and carry its copyright notice, which does not apply to
+code written here. Write the code of a test yourself rather than copying an
+example from IEEE 1800.
 
 ## Grammar Development
 
