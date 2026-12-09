@@ -102,6 +102,14 @@ other grammar; the build fails if one
 does not. TextMate itself ignores an unresolved include without any error, so a
 misspelled name would otherwise disable a rule silently.
 
+## Minimum VS Code Version
+
+`engines.vscode` in `package.json` is the version that introduced the newest
+VS Code feature the extension uses. That feature is now
+`unbalancedBracketScopes` in `package.json`, which VS Code reads from 1.67 on.
+Raise the version only when the extension starts to use a newer feature, to
+the version that introduced it, and name the feature in the commit.
+
 ## Bug Fix Workflow
 
 When reporting "failing syntax" (incorrect highlighting):
