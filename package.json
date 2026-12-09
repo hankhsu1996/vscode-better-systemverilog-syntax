@@ -85,6 +85,9 @@
       "minimatch": "^11.0.12"
     }
   },
+  "allowScripts": {
+    "@vscode/vsce-sign": false
+  },
   "engines": {
     "vscode": "^1.75.1"
   },
