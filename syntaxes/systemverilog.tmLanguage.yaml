@@ -359,7 +359,9 @@ repository:
           - include: "#package-item"
   timeunits-declaration:
     begin: ${startOfIdentifier}(timeunit|timeprecision)${endOfIdentifier}\s*
-    end: (\;)\s*
+    # Left without its ";", it ends at the first thing that cannot be part of
+    # a time literal, a "/", a comment or a macro
+    end: (\;)\s*|(?=[^\s/0-9.`])
     beginCaptures:
       "1": { name: storage.type.$1.sv }
     endCaptures:
