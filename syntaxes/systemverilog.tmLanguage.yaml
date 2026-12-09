@@ -1,48 +1,63 @@
 name: SystemVerilog
 scopeName: source-text.sv
 variables:
-  # Simple identifiers can end with "$"
-  # Oniguruma prohibits lookaheads inside negative lookbehinds (see tf-call).
-  simpleIdentifierCore: (?<!\\|\$|\`)\b[a-zA-Z_](?:[a-zA-Z0-9_\$]|``)*
-  simpleIdentifier: ${simpleIdentifierCore}(?![a-zA-Z0-9_\$]|``)
+  # The characters of a simple identifier (5.6). A regex word boundary does not
+  # count "$" as one of them, so no pattern uses \b or \w; the two boundaries
+  # below say where an identifier or a keyword starts and ends.
+  identifierCharacter: '[a-zA-Z0-9_$]'
+  # A "\" or "`" before a name makes it part of an escaped identifier or a
+  # directive.
+  startOfIdentifier: (?<!${identifierCharacter}|[\\`])
+  # "``" pastes another identifier on in a macro text.
+  endOfIdentifier: (?!${identifierCharacter}|``)
+  # A simple identifier without its end, for use inside a lookbehind, where a
+  # lookahead does not work (see keywords)
+  simpleIdentifierCore: ${startOfIdentifier}[a-zA-Z_](?:${identifierCharacter}|``)*
+  simpleIdentifier: ${simpleIdentifierCore}${endOfIdentifier}
   escapeIdentifier: \\\S+(?=\s|$)
-  keywords: \b(?:accept_on|alias|always|always_comb|always_ff|always_latch|and|assert|assign|assume|automatic|before|begin|bind|bins|binsof|bit|break|buf|bufif0|bufif1|byte|case|casex|casez|cell|chandle|checker|class|clocking|cmos|config|const|constraint|context|continue|cover|covergroup|coverpoint|cross|deassign|default|defparam|design|disable|dist|do|edge|else|end|endcase|endchecker|endclass|endclocking|endconfig|endfunction|endgenerate|endgroup|endinterface|endmodule|endpackage|endprimitive|endprogram|endproperty|endspecify|endsequence|endtable|endtask|enum|event|eventually|expect|export|extends|extern|final|first_match|for|force|foreach|forever|fork|forkjoin|function|generate|genvar|global|highz0|highz1|if|iff|ifnone|ignore_bins|illegal_bins|implements|implies|import|incdir|include|initial|inout|input|inside|instance|int|integer|interconnect|interface|intersect|join|join_any|join_none|large|let|liblist|library|local|localparam|logic|longint|macromodule|matches|medium|modport|module|nand|negedge|nettype|new|nexttime|nmos|nor|noshowcancelled|not|notif0|notif1|null|or|output|package|packed|parameter|pmos|posedge|primitive|priority|program|property|protected|pull0|pull1|pulldown|pullup|pulsestyle_ondetect|pulsestyle_onevent|pure|rand|randc|randcase|randsequence|rcmos|real|realtime|ref|reg|reject_on|release|repeat|restrict|return|rnmos|rpmos|rtran|rtranif0|rtranif1|s_always|s_eventually|s_nexttime|s_until|s_until_with|scalared|sequence|shortint|shortreal|showcancelled|signed|small|soft|solve|specify|specparam|static|string|strong|strong0|strong1|struct|super|supply0|supply1|sync_accept_on|sync_reject_on|table|tagged|task|this|throughout|time|timeprecision|timeunit|tran|tranif0|tranif1|tri|tri0|tri1|triand|trior|trireg|type|typedef|union|unique|unique0|unsigned|until|until_with|untyped|use|uwire|var|vectored|virtual|void|wait|wait_order|wand|weak|weak0|weak1|while|wildcard|wire|with|within|wor|xnor|xor)\b|`(?:__FILE__|__LINE__|begin_keywords|celldefine|default_nettype|define|else|elsif|end_keywords|endcelldefine|endif|ifdef|ifndef|include|line|nounconnected_drive|pragma|resetall|timescale|unconnected_drive|undef|undefineall)\b
+  directiveNames: (?:__FILE__|__LINE__|begin_keywords|celldefine|default_nettype|define|else|elsif|end_keywords|endcelldefine|endif|ifdef|ifndef|include|line|nounconnected_drive|pragma|resetall|timescale|unconnected_drive|undef|undefineall)
+  # Every keyword and directive name, from where it starts. It leaves out where
+  # the name ends because it is used inside a lookbehind, and Oniguruma accepts
+  # a lookahead there but then matches wrongly. A pattern that matches a keyword
+  # on its own follows this with ${endOfIdentifier}.
+  keywords: ${startOfIdentifier}(?:accept_on|alias|always|always_comb|always_ff|always_latch|and|assert|assign|assume|automatic|before|begin|bind|bins|binsof|bit|break|buf|bufif0|bufif1|byte|case|casex|casez|cell|chandle|checker|class|clocking|cmos|config|const|constraint|context|continue|cover|covergroup|coverpoint|cross|deassign|default|defparam|design|disable|dist|do|edge|else|end|endcase|endchecker|endclass|endclocking|endconfig|endfunction|endgenerate|endgroup|endinterface|endmodule|endpackage|endprimitive|endprogram|endproperty|endspecify|endsequence|endtable|endtask|enum|event|eventually|expect|export|extends|extern|final|first_match|for|force|foreach|forever|fork|forkjoin|function|generate|genvar|global|highz0|highz1|if|iff|ifnone|ignore_bins|illegal_bins|implements|implies|import|incdir|include|initial|inout|input|inside|instance|int|integer|interconnect|interface|intersect|join|join_any|join_none|large|let|liblist|library|local|localparam|logic|longint|macromodule|matches|medium|modport|module|nand|negedge|nettype|new|nexttime|nmos|nor|noshowcancelled|not|notif0|notif1|null|or|output|package|packed|parameter|pmos|posedge|primitive|priority|program|property|protected|pull0|pull1|pulldown|pullup|pulsestyle_ondetect|pulsestyle_onevent|pure|rand|randc|randcase|randsequence|rcmos|real|realtime|ref|reg|reject_on|release|repeat|restrict|return|rnmos|rpmos|rtran|rtranif0|rtranif1|s_always|s_eventually|s_nexttime|s_until|s_until_with|scalared|sequence|shortint|shortreal|showcancelled|signed|small|soft|solve|specify|specparam|static|string|strong|strong0|strong1|struct|super|supply0|supply1|sync_accept_on|sync_reject_on|table|tagged|task|this|throughout|time|timeprecision|timeunit|tran|tranif0|tranif1|tri|tri0|tri1|triand|trior|trireg|type|typedef|union|unique|unique0|unsigned|until|until_with|untyped|use|uwire|var|vectored|virtual|void|wait|wait_order|wand|weak|weak0|weak1|while|wildcard|wire|with|within|wor|xnor|xor)|`${directiveNames}
   identifier: (?:${simpleIdentifier}|${escapeIdentifier})
   # Escaped identifiers can spell reserved words.
   identifierNotKeyword: (?:${simpleIdentifier}(?<!${keywords})|${escapeIdentifier})
-  macro: (?:`[a-zA-Z_][a-zA-Z0-9_\$]*\b(?:\(.*?\))?)(?<!`(?:__FILE__|__LINE__|begin_keywords|celldefine|default_nettype|define|else|elsif|end_keywords|endcelldefine|endif|ifdef|ifndef|include|line|nounconnected_drive|pragma|resetall|timescale|unconnected_drive|undef|undefineall)\b)
+  # A macro name ends before a "``" that pastes text on after it is expanded.
+  macro: (?:`[a-zA-Z_]${identifierCharacter}*(?!${identifierCharacter})(?:\(.*?\))?)(?<!`${directiveNames})
   # Function identifiers cannot be keywords (if, case, for, etc.)
   # Array methods like unique, and, or, xor are explicitly added where needed
   functionIdentifier: ${identifierNotKeyword}
   classScope: (?:${identifier}\s*(?:\#\(.*?\)\s*)?::\s*)+
-  # Identifier can be followed by ":" (ternary statement, label, etc.)
-  # Identifier cannot be followed by another identifier
-  identifierEnd: (?!\s*(${identifierNotKeyword}|\.${identifier}\s+${identifier}|#(?!\#|\-\#|\=\#)|\(|\'|::))
+  # A variable's name can be followed by ":" (ternary statement, label, etc.)
+  # but not by another identifier
+  variableIdentifierEnd: (?!\s*(${identifierNotKeyword}|\.${identifier}\s+${identifier}|#(?!\#|\-\#|\=\#)|\(|\'|::))
   instanceIdentifierEnd: (?!\s*(${identifier}|#(?!\#)|\'|::))
   typeIdentifierStart: (?<!\#\s*)
   # Type identifier can be followed by "[" (unpacked dimension)
   typeIdentifierEnd: (?!\s*(\(|\=|::|:|#))
   functionIdentifierStart: (?<!(?:\))\s+)
-  functionIdentifierEnd: (?!\s*(\b\w+\b|\.|\[|#|::))
+  functionIdentifierEnd: (?!\s*(${identifierCharacter}|\.|\[|#|::))
   classIdentifierStart: (?<!\#\s*)
   # Class identifier can be followed by "#"
   classIdentifierEnd: (?!\s*(\(|\.|\=|:|${identifier}\s*\())
   psIdentifier: (?:(?:${identifier})\s*(?:::)\s*)?(?:${identifier})
   # When there is a new design element, the current design element should be ended
-  designElementsFailSafe: (?=\b(?:module|program|interface(?!\s+class\b)|checker|package|primitive|config)\b)
-  blocksFailSafe: (?=\b(?:endmodule|endprogram|endinterface|endchecker|endpackage|endprimitive|endconfig)\b)
+  designElementsFailSafe: (?=${startOfIdentifier}(?:module|program|interface(?!\s+class${endOfIdentifier})|checker|package|primitive|config)${endOfIdentifier})
+  blocksFailSafe: (?=${startOfIdentifier}(?:endmodule|endprogram|endinterface|endchecker|endpackage|endprimitive|endconfig)${endOfIdentifier})
   # When there is an end of block, the statement should be ended
-  itemsFailSafe: (?=\b(?:endmodule|endprimitive|endinterface|endpackage|endconfig|endtask|endfunction|endchecker|endclass|endgroup|endproperty|endsequence|endgenerate|endtable|endclocking|endspecify)\b)|${blocksFailSafe}
+  itemsFailSafe: (?=${startOfIdentifier}(?:endmodule|endprimitive|endinterface|endpackage|endconfig|endtask|endfunction|endchecker|endclass|endgroup|endproperty|endsequence|endgenerate|endtable|endclocking|endspecify)${endOfIdentifier})|${blocksFailSafe}
   # Inside a config, the start of the next statement ends an unfinished one
-  configItemsFailSafe: (?=\b(?:design|default|instance|cell|localparam)\b)|${itemsFailSafe}
+  configItemsFailSafe: (?=${startOfIdentifier}(?:design|default|instance|cell|localparam)${endOfIdentifier})|${itemsFailSafe}
   # A statement keyword that a property never holds. A property has its own
   # if, else and case, so those start a statement only outside one
-  statementStartOutsideProperty: \b(?:assign|deassign|force|release|disable(?!\s*\biff\b)|forever|repeat|while|for|do|foreach|return|break|continue|fork|begin|wait|wait_order|assert|assume|cover|randsequence|randcase|expect)\b
-  statementStart: \b(?:case|casez|casex|if|else)\b|${statementStartOutsideProperty}
+  statementStartOutsideProperty: ${startOfIdentifier}(?:assign|deassign|force|release|disable(?!\s*${startOfIdentifier}iff${endOfIdentifier})|forever|repeat|while|for|do|foreach|return|break|continue|fork|begin|wait|wait_order|assert|assume|cover|randsequence|randcase|expect)${endOfIdentifier}
+  statementStart: ${startOfIdentifier}(?:case|casez|casex|if|else)${endOfIdentifier}|${statementStartOutsideProperty}
   statementsFailSafe: ${itemsFailSafe}|(?=${statementStart})
-  bracketsFailSafe: (?=\b(?:end|endcase)\b)|${itemsFailSafe}|(?=${statementStart})
+  bracketsFailSafe: (?=${startOfIdentifier}(?:end|endcase)${endOfIdentifier})|${itemsFailSafe}|(?=${statementStart})
   # The fail-safe of a parenthesis that holds a property
-  propertyFailSafe: (?=\bend\b)|${itemsFailSafe}|(?=${statementStartOutsideProperty})
+  propertyFailSafe: (?=${startOfIdentifier}end${endOfIdentifier})|${itemsFailSafe}|(?=${statementStartOutsideProperty})
   assignmentEnd: (?=\,|\)|\;)|${bracketsFailSafe}|(?=${statementStart})
   # A keyword the standard always follows with a parenthesized group, such as
   # `if (`, is a region from the keyword holding that group as a child region.
@@ -92,7 +107,7 @@ repository:
   # alone (A.1.2, 23.5)
   extern-header-declaration:
     name: meta.extern-header-declaration.sv
-    begin: ${keywordStart}\b(extern)\b\s+\b(module|macromodule|interface|program)\b\s+(?:\b(static|automatic)\b\s+)?(?:(${identifier})\s*)?
+    begin: ${keywordStart}${startOfIdentifier}(extern)${endOfIdentifier}\s+${startOfIdentifier}(module|macromodule|interface|program)${endOfIdentifier}\s+(?:${startOfIdentifier}(static|automatic)${endOfIdentifier}\s+)?(?:(${identifier})\s*)?
     end: (\;)\s*|${designElementsFailSafe}|${blocksFailSafe}
     beginCaptures:
       "1": { name: storage.modifier.extern.sv }
@@ -107,16 +122,16 @@ repository:
       - include: "#list-of-port-declarations"
   module-declaration:
     name: meta.module-declaration.sv
-    begin: (?=\b(module|macromodule)\b)
-    end: \b(endmodule)\b\s*(?:(\:)\s*(${identifier})\s*)?
+    begin: (?=${startOfIdentifier}(module|macromodule)${endOfIdentifier})
+    end: ${startOfIdentifier}(endmodule)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?
     endCaptures:
       "1": { name: storage.type.module.sv }
       "2": { name: punctuation.separator.colon.sv }
       "3": { name: entity.name.type.sv }
     patterns:
       - name: meta.module-header.sv
-        begin: \b(module|macromodule)\b\s+(?:\b(static|automatic)\b\s+)?((${identifier})\s*)?
-        end: (?=\;)|(?=\b(endmodule)\b)
+        begin: ${startOfIdentifier}(module|macromodule)${endOfIdentifier}\s+(?:${startOfIdentifier}(static|automatic)${endOfIdentifier}\s+)?((${identifier})\s*)?
+        end: (?=\;)|(?=${startOfIdentifier}(endmodule)${endOfIdentifier})
         beginCaptures:
           "1": { name: storage.type.$1.sv }
           "2": { name: storage.modifier.$2.sv }
@@ -127,7 +142,7 @@ repository:
           - include: "#list-of-port-declarations"
       - name: meta.module-body.sv
         begin: (\;)\s*
-        end: (?=\b(endmodule)\b)
+        end: (?=${startOfIdentifier}(endmodule)${endOfIdentifier})
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
@@ -135,15 +150,15 @@ repository:
           - include: "#module-item"
           - include: "#non-port-module-item"
   interface-declaration:
-    begin: (?=\b(interface)\b(?!\s*\bclass\b))
-    end: \b(endinterface)\b\s*(?:(\:)\s*(${identifier})\s*)?
+    begin: (?=${startOfIdentifier}(interface)${endOfIdentifier}(?!\s*${startOfIdentifier}class${endOfIdentifier}))
+    end: ${startOfIdentifier}(endinterface)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?
     endCaptures:
       "1": { name: storage.type.interface.sv }
       "2": { name: punctuation.separator.colon.sv }
       "3": { name: entity.name.type.sv }
     patterns:
       - name: meta.interface-header.sv
-        begin: \b(interface)\b\s+(?:\b(static|automatic)\b\s+)?(?:(${identifier})\s*)?(?!\bclass\b)
+        begin: ${startOfIdentifier}(interface)${endOfIdentifier}\s+(?:${startOfIdentifier}(static|automatic)${endOfIdentifier}\s+)?(?:(${identifier})\s*)?(?!${startOfIdentifier}class${endOfIdentifier})
         end: (?=\;)
         beginCaptures:
           "1": { name: storage.type.interface.sv }
@@ -155,7 +170,7 @@ repository:
           - include: "#list-of-port-declarations"
       - name: meta.interface-body.sv
         begin: (\;)\s*
-        end: (?=\b(endinterface)\b)
+        end: (?=${startOfIdentifier}(endinterface)${endOfIdentifier})
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
@@ -164,15 +179,15 @@ repository:
           - include: "#non-port-interface-item"
   program-declaration:
     # `program;` is an anonymous program, a package item
-    begin: (?=\b(program)\b(?!\s*\;))
-    end: \b(endprogram)\b\s*(?:(\:)\s*(${identifier})\s*)?
+    begin: (?=${startOfIdentifier}(program)${endOfIdentifier}(?!\s*\;))
+    end: ${startOfIdentifier}(endprogram)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?
     endCaptures:
       "1": { name: storage.type.program.sv }
       "2": { name: punctuation.separator.colon.sv }
       "3": { name: entity.name.type.sv }
     patterns:
       - name: meta.program-header.sv
-        begin: \b(program)\b\s+(?:\b(static|automatic)\b\s+)?(?:(${identifier})\s*)?
+        begin: ${startOfIdentifier}(program)${endOfIdentifier}\s+(?:${startOfIdentifier}(static|automatic)${endOfIdentifier}\s+)?(?:(${identifier})\s*)?
         end: (?=\;)
         beginCaptures:
           "1": { name: storage.type.program.sv }
@@ -184,7 +199,7 @@ repository:
           - include: "#list-of-port-declarations"
       - name: meta.program-body.sv
         begin: (\;)\s*
-        end: (?=\b(endprogram)\b)
+        end: (?=${startOfIdentifier}(endprogram)${endOfIdentifier})
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
@@ -193,15 +208,15 @@ repository:
           - include: "#non-port-program-item"
   checker-declaration:
     name: meta.checker-declaration.sv
-    begin: (?=\b(checker)\b)
-    end: \b(endchecker)\b\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
+    begin: (?=${startOfIdentifier}(checker)${endOfIdentifier})
+    end: ${startOfIdentifier}(endchecker)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
     endCaptures:
       "1": { name: storage.type.checker.sv }
       "2": { name: punctuation.separator.colon.sv }
       "3": { name: entity.name.type.sv }
     patterns:
       - name: meta.checker-header.sv
-        begin: \b(checker)\b\s*(?:(${identifier})\s*)?
+        begin: ${startOfIdentifier}(checker)${endOfIdentifier}\s*(?:(${identifier})\s*)?
         end: (?=\;)|${blocksFailSafe}
         beginCaptures:
           "1": { name: storage.type.checker.sv }
@@ -217,15 +232,15 @@ repository:
               - include: "#checker-port-list"
       - name: meta.checker-body.sv
         begin: (\;)\s*
-        end: (?=\b(endchecker)\b)|${blocksFailSafe}
+        end: (?=${startOfIdentifier}(endchecker)${endOfIdentifier})|${blocksFailSafe}
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#attribute-instance"
           - include: "#checker-or-generate-item"
   class-declaration:
-    begin: (?=\b(class)\b|\bvirtual\b\s+\bclass\b)
-    end: \b(endclass)\b\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
+    begin: (?=${startOfIdentifier}(class)${endOfIdentifier}|${startOfIdentifier}virtual${endOfIdentifier}\s+${startOfIdentifier}class${endOfIdentifier})
+    end: ${startOfIdentifier}(endclass)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
     endCaptures:
       "1": { name: storage.type.class.sv }
       "2": { name: punctuation.separator.colon.sv }
@@ -233,7 +248,7 @@ repository:
     patterns:
       # Header
       - name: meta.class-header.sv
-        begin: (?:\b(virtual)\b\s+)?\b(class)\b\s*
+        begin: (?:${startOfIdentifier}(virtual)${endOfIdentifier}\s+)?${startOfIdentifier}(class)${endOfIdentifier}\s*
         end: (?=\;)|${blocksFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.virtual.sv }
@@ -243,15 +258,15 @@ repository:
           - include: "#class-identifier"
           - include: "#parameter-port-list"
           # Extends
-          - begin: \b(extends)\b\s*
-            end: (?=\;|\b(implements)\b)
+          - begin: ${startOfIdentifier}(extends)${endOfIdentifier}\s*
+            end: (?=\;|${startOfIdentifier}(implements)${endOfIdentifier})
             beginCaptures:
               "1": { name: storage.modifier.$1.sv }
             patterns:
               - include: "#class-type"
               - include: "#list-of-arguments"
           # Implements
-          - begin: \b(implements)\b\s*
+          - begin: ${startOfIdentifier}(implements)${endOfIdentifier}\s*
             end: (?=\;)
             beginCaptures:
               "1": { name: storage.modifier.$1.sv }
@@ -261,7 +276,7 @@ repository:
       # Body
       - name: meta.class-body.sv
         begin: (\;)\s*
-        end: (?=\b(endclass)\b)|${blocksFailSafe}
+        end: (?=${startOfIdentifier}(endclass)${endOfIdentifier})|${blocksFailSafe}
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
@@ -271,15 +286,15 @@ repository:
       - include: "#ps-class-identifier"
       - include: "#parameter-value-assignment"
   interface-class-declaration:
-    begin: (?=\binterface\b\s+\bclass\b)
-    end: \b(endclass)\b\s*(?:(\:)\s*(${identifier})\s*)?
+    begin: (?=${startOfIdentifier}interface${endOfIdentifier}\s+${startOfIdentifier}class${endOfIdentifier})
+    end: ${startOfIdentifier}(endclass)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?
     endCaptures:
       "1": { name: storage.type.class.sv }
       "2": { name: punctuation.separator.colon.sv }
       "3": { name: entity.name.type.sv }
     patterns:
       - name: meta.interface-class-header.sv
-        begin: \b(interface)\b\s+\b(class)\b\s*(?:(${identifier})\s*)?
+        begin: ${startOfIdentifier}(interface)${endOfIdentifier}\s+${startOfIdentifier}(class)${endOfIdentifier}\s*(?:(${identifier})\s*)?
         end: (?=\;)
         beginCaptures:
           "1": { name: storage.type.interface.sv }
@@ -287,7 +302,7 @@ repository:
           "3": { name: entity.name.type.sv }
         patterns:
           - include: "#parameter-port-list"
-          - begin: \b(extends)\b\s*
+          - begin: ${startOfIdentifier}(extends)${endOfIdentifier}\s*
             end: (?=\;)
             beginCaptures:
               "1": { name: storage.modifier.$1.sv }
@@ -296,7 +311,7 @@ repository:
               - include: "#comma"
       - name: meta.interface-class-body.sv
         begin: (\;)\s*
-        end: (?=\b(endclass)\b)
+        end: (?=${startOfIdentifier}(endclass)${endOfIdentifier})
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
@@ -310,7 +325,7 @@ repository:
       - include: "#parameter-declaration"
       - include: "#semicolon"
   interface-class-method:
-    begin: \b(pure)\b\s+\b(virtual)\b\s*
+    begin: ${startOfIdentifier}(pure)${endOfIdentifier}\s+${startOfIdentifier}(virtual)${endOfIdentifier}\s*
     end: (\;)\s*|${itemsFailSafe}
     beginCaptures:
       "1": { name: storage.modifier.pure.sv }
@@ -320,15 +335,15 @@ repository:
     patterns:
       - include: "#method-prototype"
   package-declaration:
-    begin: (?=\b(package)\b)
-    end: \b(endpackage)\b\s*(?:(\:)\s*(${identifier})\s*)?
+    begin: (?=${startOfIdentifier}(package)${endOfIdentifier})
+    end: ${startOfIdentifier}(endpackage)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?
     endCaptures:
       "1": { name: storage.type.package.sv }
       "2": { name: punctuation.separator.colon.sv }
       "3": { name: entity.name.namespace.sv }
     patterns:
       - name: meta.package-header.sv
-        begin: \b(package)\b\s+(?:\b(static|automatic)\b\s+)?(?:(${identifier})\s*)?
+        begin: ${startOfIdentifier}(package)${endOfIdentifier}\s+(?:${startOfIdentifier}(static|automatic)${endOfIdentifier}\s+)?(?:(${identifier})\s*)?
         end: (?=\;)
         beginCaptures:
           "1": { name: storage.type.package.sv }
@@ -336,15 +351,17 @@ repository:
           "3": { name: entity.name.namespace.sv }
       - name: meta.package-body.sv
         begin: (\;)\s*
-        end: (?=\b(endpackage)\b)
+        end: (?=${startOfIdentifier}(endpackage)${endOfIdentifier})
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#timeunits-declaration"
           - include: "#package-item"
   timeunits-declaration:
-    begin: \b(timeunit|timeprecision)\b\s*
-    end: (\;)\s*
+    begin: ${startOfIdentifier}(timeunit|timeprecision)${endOfIdentifier}\s*
+    # Left without its ";", it ends at the first thing that cannot be part of
+    # a time literal, a "/", a comment or a macro
+    end: (\;)\s*|(?=[^\s/0-9.`])
     beginCaptures:
       "1": { name: storage.type.$1.sv }
     endCaptures:
@@ -369,7 +386,7 @@ repository:
       - include: "#comma"
   parameter-port-declaration:
     patterns:
-      - begin: ${keywordStart}\b(type)\b\s*
+      - begin: ${keywordStart}${startOfIdentifier}(type)${endOfIdentifier}\s*
         end: (?=\;|\,|\))
         name: meta.parameter-port-declaration.sv
         beginCaptures:
@@ -439,7 +456,7 @@ repository:
       - include: "#constant-select"
   port-direction:
     patterns:
-      - match: \b(input|output|inout|ref)\b\s*
+      - match: ${startOfIdentifier}(input|output|inout|ref)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.$1.sv }
   net-port-header:
@@ -452,7 +469,7 @@ repository:
       - include: "#variable-port-type"
   interface-port-header:
     patterns:
-      - match: \b(interface)\b
+      - match: ${startOfIdentifier}(interface)${endOfIdentifier}
         captures:
           "1": { name: storage.type.interface.sv }
       - include: "#dot"
@@ -568,7 +585,7 @@ repository:
       - include: "#default-clocking-specification"
       - include: "#default-disable-declaration"
   default-clocking-specification:
-    match: ${keywordStart}\b(default)\b\s+\b(clocking)\b\s+(${identifier})\s*(\;)\s*
+    match: ${keywordStart}${startOfIdentifier}(default)${endOfIdentifier}\s+${startOfIdentifier}(clocking)${endOfIdentifier}\s+(${identifier})\s*(\;)\s*
     captures:
       "1": { name: keyword.other.default.sv }
       "2": { name: storage.type.clocking.sv }
@@ -578,7 +595,7 @@ repository:
       "4": { name: punctuation.terminator.semicolon.sv }
   default-disable-declaration:
     name: meta.default-disable.sv
-    begin: ${keywordStart}\b(default)\b\s+\b(disable)\b\s+\b(iff)\b\s*
+    begin: ${keywordStart}${startOfIdentifier}(default)${endOfIdentifier}\s+${startOfIdentifier}(disable)${endOfIdentifier}\s+${startOfIdentifier}(iff)${endOfIdentifier}\s*
     end: (\;)\s*
     beginCaptures:
       "1": { name: keyword.control.default.sv }
@@ -600,7 +617,7 @@ repository:
       - include: "#interface-declaration"
       - include: "#timeunits-declaration"
   parameter-override:
-    begin: ${keywordStart}\b(defparam)\b\s*
+    begin: ${keywordStart}${startOfIdentifier}(defparam)${endOfIdentifier}\s*
     end: (\;)\s*
     beginCaptures:
       "1": { name: keyword.control.defparam.sv }
@@ -610,7 +627,7 @@ repository:
       - include: "#list-of-defparam-assignments"
   bind-directive:
     name: meta.bind-directive.sv
-    begin: ${keywordStart}\b(bind)\b\s*
+    begin: ${keywordStart}${startOfIdentifier}(bind)${endOfIdentifier}\s*
     end: (\;)\s*
     beginCaptures:
       "1": { name: keyword.control.bind.sv }
@@ -661,8 +678,8 @@ repository:
   # A.1.5 Configuration source text
   config-declaration:
     name: meta.config-declaration.sv
-    begin: \b(config)\b\s*(?:(${identifier})\s*)?(?:(\;)\s*)?
-    end: \b(endconfig)\b\s*(?:(\:)\s*(${identifier})\s*)?
+    begin: ${startOfIdentifier}(config)${endOfIdentifier}\s*(?:(${identifier})\s*)?(?:(\;)\s*)?
+    end: ${startOfIdentifier}(endconfig)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?
     beginCaptures:
       "1": { name: storage.type.config.sv }
       "2": { name: entity.name.type.sv }
@@ -677,7 +694,7 @@ repository:
       - include: "#design-statement"
       - include: "#config-rule-statement"
   design-statement:
-    begin: \b(design)\b\s*
+    begin: ${startOfIdentifier}(design)${endOfIdentifier}\s*
     end: (\;)\s*|${configItemsFailSafe}
     beginCaptures:
       "1": { name: keyword.other.design.sv }
@@ -694,13 +711,13 @@ repository:
       - include: "#use-clause"
       - include: "#semicolon"
   default-clause:
-    match: ${keywordStart}\b(default)\b\s*
+    match: ${keywordStart}${startOfIdentifier}(default)${endOfIdentifier}\s*
     captures:
       "1": { name: keyword.other.default.sv }
   inst-clause:
     name: meta.inst-clause.sv
-    begin: \b(instance)\b\s*
-    end: (?=\b(?:liblist|use)\b|\;)|${configItemsFailSafe}
+    begin: ${startOfIdentifier}(instance)${endOfIdentifier}\s*
+    end: (?=${startOfIdentifier}(?:liblist|use)${endOfIdentifier}|\;)|${configItemsFailSafe}
     beginCaptures:
       "1": { name: keyword.other.instance.sv }
     patterns:
@@ -718,15 +735,15 @@ repository:
           "1": { name: variable.other.sv }
   cell-clause:
     name: meta.cell-clause.sv
-    begin: \b(cell)\b\s*
-    end: (?=\b(?:liblist|use)\b|\;)|${configItemsFailSafe}
+    begin: ${startOfIdentifier}(cell)${endOfIdentifier}\s*
+    end: (?=${startOfIdentifier}(?:liblist|use)${endOfIdentifier}|\;)|${configItemsFailSafe}
     beginCaptures:
       "1": { name: keyword.other.cell.sv }
     patterns:
       - include: "#library-cell"
   liblist-clause:
     name: meta.liblist-clause.sv
-    begin: \b(liblist)\b\s*
+    begin: ${startOfIdentifier}(liblist)${endOfIdentifier}\s*
     end: (?=\;)|${configItemsFailSafe}
     beginCaptures:
       "1": { name: keyword.other.liblist.sv }
@@ -737,12 +754,12 @@ repository:
           "1": { name: entity.name.type.sv }
   use-clause:
     name: meta.use-clause.sv
-    begin: \b(use)\b\s*
+    begin: ${startOfIdentifier}(use)${endOfIdentifier}\s*
     end: (?=\;)|${configItemsFailSafe}
     beginCaptures:
       "1": { name: keyword.other.use.sv }
     patterns:
-      - match: (\:)\s*\b(config)\b\s*
+      - match: (\:)\s*${startOfIdentifier}(config)${endOfIdentifier}\s*
         captures:
           "1": { name: punctuation.separator.colon.sv }
           "2": { name: keyword.other.config.sv }
@@ -770,7 +787,7 @@ repository:
   extern-tf-declaration:
     name: meta.extern-tf-declaration.sv
     # `extern module ...;` and the like are extern-header-declaration
-    begin: ${keywordStart}\b(extern)\b(?!\s*\b(?:module|macromodule|interface|program)\b)\s*(?:\b(forkjoin)\b\s+)?
+    begin: ${keywordStart}${startOfIdentifier}(extern)${endOfIdentifier}(?!\s*${startOfIdentifier}(?:module|macromodule|interface|program)${endOfIdentifier})\s*(?:${startOfIdentifier}(forkjoin)${endOfIdentifier}\s+)?
     end: (\;)\s*|${itemsFailSafe}
     beginCaptures:
       "1": { name: storage.modifier.extern.sv }
@@ -833,7 +850,7 @@ repository:
       - include: "#property-formal-type"
   checker-port-direction:
     patterns:
-      - match: \b(input|output)\b
+      - match: ${startOfIdentifier}(input|output)${endOfIdentifier}
         captures:
           "1": { name: storage.modifier.$1.sv }
   checker-or-generate-item:
@@ -850,7 +867,7 @@ repository:
       - include: "#checker-or-generate-item-declaration"
   checker-or-generate-item-declaration:
     patterns:
-      - match: ${keywordStart}\b(rand)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(rand)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.rand.sv }
       - include: "#data-declaration"
@@ -885,7 +902,7 @@ repository:
     patterns:
       - include: "#property-qualifier"
       - include: "#data-declaration"
-      - begin: ${keywordStart}\b(const)\b\s*
+      - begin: ${keywordStart}${startOfIdentifier}(const)${endOfIdentifier}\s*
         end: (\;)\s*
         beginCaptures:
           "1": { name: storage.modifier.const.sv }
@@ -917,7 +934,7 @@ repository:
       - include: "#task-declaration"
       - include: "#function-declaration"
       - name: meta.abstract-class-function-prototype.sv
-        begin: ${keywordStart}\b(pure)\b\s+\b(virtual)\b\s*
+        begin: ${keywordStart}${startOfIdentifier}(pure)${endOfIdentifier}\s+${startOfIdentifier}(virtual)${endOfIdentifier}\s*
         end: (\;)\s*|${itemsFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.pure.sv }
@@ -927,7 +944,7 @@ repository:
         patterns:
           - include: "#class-item-qualifier"
           - include: "#method-prototype"
-      - begin: ${keywordStart}\b(extern)\b\s*(?!\s*\b(constraint)\b)
+      - begin: ${keywordStart}${startOfIdentifier}(extern)${endOfIdentifier}\s*(?!\s*${startOfIdentifier}(constraint)${endOfIdentifier})
         end: (\;)\s*|${itemsFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.extern.sv }
@@ -941,7 +958,7 @@ repository:
       - include: "#class-constructor-declaration"
   class-constructor-prototype:
     name: meta.class-constructor-prototype.sv
-    begin: \b(function)\b\s+\b(new)\b\s*
+    begin: ${startOfIdentifier}(function)${endOfIdentifier}\s+${startOfIdentifier}(new)${endOfIdentifier}\s*
     # The `;` belongs to the enclosing extern declaration
     end: (?=\;)|${itemsFailSafe}
     beginCaptures:
@@ -962,7 +979,7 @@ repository:
       - include: "#constraint-declaration"
   class-item-qualifier:
     patterns:
-      - match: \b(static|protected|local)\b
+      - match: ${startOfIdentifier}(static|protected|local)${endOfIdentifier}
         captures:
           "1": { name: storage.modifier.$1.sv }
   property-qualifier:
@@ -971,12 +988,12 @@ repository:
       - include: "#class-item-qualifier"
   random-qualifier:
     patterns:
-      - match: \b(rand|randc)\b\s*
+      - match: ${startOfIdentifier}(rand|randc)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.$1.sv }
   method-qualifier:
     patterns:
-      - match: \b(virtual)\b\s*
+      - match: ${startOfIdentifier}(virtual)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.$1.sv }
       - include: "#class-item-qualifier"
@@ -991,7 +1008,7 @@ repository:
   # A.1.10 Constraints
   constraint-declaration:
     name: meta.constraint-declaration.sv
-    begin: (?=(?:\b(static)\b\s+)?\b(constraint)\b)
+    begin: (?=(?:${startOfIdentifier}(static)${endOfIdentifier}\s+)?${startOfIdentifier}(constraint)${endOfIdentifier})
     end: (\})\s*|${bracketsFailSafe}
     beginCaptures:
       "1": { name: storage.modifier.static.sv }
@@ -1000,7 +1017,7 @@ repository:
       "1": { name: punctuation.section.braces.end.sv }
     patterns:
       - name: meta.constraint-declaration-header.sv
-        begin: (?:\b(static)\b\s+)?\b(constraint)\b\s*
+        begin: (?:${startOfIdentifier}(static)${endOfIdentifier}\s+)?${startOfIdentifier}(constraint)${endOfIdentifier}\s*
         end: (?=\{)|${bracketsFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.static.sv }
@@ -1029,13 +1046,13 @@ repository:
       - include: "#constraint-block-item"
   constraint-block-item:
     patterns:
-      - begin: ${keywordStart}\b(solve)\b\s*
-        end: (?=\b(before)\b)
+      - begin: ${keywordStart}${startOfIdentifier}(solve)${endOfIdentifier}\s*
+        end: (?=${startOfIdentifier}(before)${endOfIdentifier})
         beginCaptures:
           "1": { name: keyword.control.solve.sv }
         patterns:
           - include: "#solve-before-list"
-      - begin: ${keywordStart}\b(before)\b\s*
+      - begin: ${keywordStart}${startOfIdentifier}(before)${endOfIdentifier}\s*
         end: (\;)\s*
         beginCaptures:
           "1": { name: keyword.control.before.sv }
@@ -1060,19 +1077,19 @@ repository:
       - match: (\-\>)\s*
         captures:
           "1": { name: keyword.operator.constraint.sv }
-      - match: ${keywordStart}\b(soft)\b\s+
+      - match: ${keywordStart}${startOfIdentifier}(soft)${endOfIdentifier}\s+
         captures:
           "1": { name: keyword.other.soft.sv }
-      - begin: ${keywordStart}\b(if)\b\s*
+      - begin: ${keywordStart}${startOfIdentifier}(if)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.if.sv }
         patterns:
           - include: "#keyword-expression-group"
-      - match: ${keywordStart}\b(else)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(else)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.else.sv }
-      - begin: ${keywordStart}\b(foreach)\b\s*
+      - begin: ${keywordStart}${startOfIdentifier}(foreach)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.foreach.sv }
@@ -1093,7 +1110,7 @@ repository:
                   "1": { name: punctuation.section.brackets.end.sv }
                 patterns:
                   - include: "#loop-variables"
-      - begin: ${keywordStart}\b(disable)\b\s+\b(soft)\b\s*
+      - begin: ${keywordStart}${startOfIdentifier}(disable)${endOfIdentifier}\s+${startOfIdentifier}(soft)${endOfIdentifier}\s*
         end: (\;)\s*
         beginCaptures:
           "1": { name: keyword.control.disable.sv }
@@ -1109,7 +1126,7 @@ repository:
       - include: "#expression"
   uniqueness-constraint:
     patterns:
-      - begin: ${keywordStart}\b(unique)\b\s*
+      - begin: ${keywordStart}${startOfIdentifier}(unique)${endOfIdentifier}\s*
         end: ${keywordBracesEnd}
         beginCaptures:
           "1": { name: keyword.other.unique.sv }
@@ -1151,7 +1168,7 @@ repository:
       - include: "#expression"
   constraint-prototype:
     name: meta.constraint-prototype.sv
-    match: (?:\b(extern|pure)\b\s+)?(?:\b(static)\b\s+)?\b(constraint)\b\s+(${identifier})\s*(\;)\s*
+    match: (?:${startOfIdentifier}(extern|pure)${endOfIdentifier}\s+)?(?:${startOfIdentifier}(static)${endOfIdentifier}\s+)?${startOfIdentifier}(constraint)${endOfIdentifier}\s+(${identifier})\s*(\;)\s*
     captures:
       "1": { name: storage.modifier.$1.sv }
       "2": { name: storage.modifier.$2.sv }
@@ -1160,7 +1177,7 @@ repository:
       "5": { name: punctuation.terminator.semicolon.sv }
   constraint-prototype-qualifier:
     patterns:
-      - match: \b(extern|pure)\b\s+
+      - match: ${startOfIdentifier}(extern|pure)${endOfIdentifier}\s+
         captures:
           "1": { name: storage.modifier.$1.sv }
   identifier-list:
@@ -1205,8 +1222,8 @@ repository:
       - include: "#semicolon"
   anonymous-program:
     name: meta.anonymous-program.sv
-    begin: \b(program)\b\s*
-    end: \b(endprogram)\b\s*|${blocksFailSafe}|${designElementsFailSafe}
+    begin: ${startOfIdentifier}(program)${endOfIdentifier}\s*
+    end: ${startOfIdentifier}(endprogram)${endOfIdentifier}\s*|${blocksFailSafe}|${designElementsFailSafe}
     beginCaptures:
       "1": { name: storage.type.program.sv }
     endCaptures:
@@ -1229,7 +1246,7 @@ repository:
   local-parameter-declaration:
     patterns:
       - name: meta.local-parameter-declaration.sv
-        begin: ${keywordStart}\b(localparam)\b\s+\b(type)\b\s*
+        begin: ${keywordStart}${startOfIdentifier}(localparam)${endOfIdentifier}\s+${startOfIdentifier}(type)${endOfIdentifier}\s*
         end: (?=[,);])|${itemsFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.localparam.sv }
@@ -1239,7 +1256,7 @@ repository:
         patterns:
           - include: "#list-of-type-assignments"
       - name: meta.local-parameter-declaration.sv
-        begin: ${keywordStart}\b(localparam)\b\s*
+        begin: ${keywordStart}${startOfIdentifier}(localparam)${endOfIdentifier}\s*
         end: (?=[,);])|${itemsFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.localparam.sv }
@@ -1251,7 +1268,7 @@ repository:
   parameter-declaration:
     patterns:
       - name: meta.parameter-declaration.sv
-        begin: ${keywordStart}\b(parameter)\b\s+\b(type)\b\s*
+        begin: ${keywordStart}${startOfIdentifier}(parameter)${endOfIdentifier}\s+${startOfIdentifier}(type)${endOfIdentifier}\s*
         end: (?=[,);])|${itemsFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.parameter.sv }
@@ -1261,7 +1278,7 @@ repository:
         patterns:
           - include: "#list-of-type-assignments"
       - name: meta.parameter-declaration.sv
-        begin: ${keywordStart}\b(parameter)\b\s*
+        begin: ${keywordStart}${startOfIdentifier}(parameter)${endOfIdentifier}\s*
         end: (?=[,);])|${itemsFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.parameter.sv }
@@ -1272,7 +1289,7 @@ repository:
           - include: "#data-type-or-implicit"
   specparam-declaration:
     name: meta.specparam-declaration.sv
-    begin: ${keywordStart}\b(specparam)\b\s*
+    begin: ${keywordStart}${startOfIdentifier}(specparam)${endOfIdentifier}\s*
     end: (\;)\s*|${itemsFailSafe}
     beginCaptures:
       "1": { name: storage.modifier.specparam.sv }
@@ -1284,14 +1301,14 @@ repository:
   # A.2.1.2 Port declarations
   inout-declaration:
     patterns:
-      - match: ${keywordStart}\b(inout)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(inout)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.$1.sv }
       - include: "#list-of-port-identifiers"
       - include: "#net-port-type"
   input-declaration:
     patterns:
-      - match: ${keywordStart}\b(input)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(input)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.$1.sv }
       - include: "#net-port-type"
@@ -1300,7 +1317,7 @@ repository:
       - include: "#variable-port-type"
   output-declaration:
     patterns:
-      - match: ${keywordStart}\b(output)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(output)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.$1.sv }
       - include: "#net-port-type"
@@ -1315,7 +1332,7 @@ repository:
       - include: "#dot"
   ref-declaration:
     patterns:
-      - match: ${keywordStart}\b(ref)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(ref)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.$1.sv }
       - include: "#list-of-variable-identifiers"
@@ -1323,10 +1340,10 @@ repository:
   # A.2.1.3 Type declarations
   data-declaration:
     patterns:
-      - match: ${keywordStart}\b(const)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(const)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.const.sv }
-      - match: ${keywordStart}\b(var)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(var)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.var.sv }
       - include: "#lifetime"
@@ -1338,8 +1355,8 @@ repository:
       - include: "#data-type-or-implicit"
   package-import-declaration:
     name: meta.package-import-declaration.sv
-    begin: ${keywordStart}\b(import)\b\s*(?!\s*\"(DPI\-C|DPI)\")
-    end: (\;)\s*|${designElementsFailSafe}|(?=\b(import)\b)
+    begin: ${keywordStart}${startOfIdentifier}(import)${endOfIdentifier}\s*(?!\s*\"(DPI\-C|DPI)\")
+    end: (\;)\s*|${designElementsFailSafe}|(?=${startOfIdentifier}(import)${endOfIdentifier})
     beginCaptures:
       "1": { name: keyword.control.import.sv }
     endCaptures:
@@ -1350,7 +1367,8 @@ repository:
       - include: "#comma"
   package-import-item:
     patterns:
-      - match: (${identifier})\s*(?:(\:\:)\s*)?(?:(${identifier})\s*)?
+      # Leaves `pkg::*` to the wildcard rule below
+      - match: (${identifier})(?!\s*::\s*\*)\s*(?:(\:\:)\s*)?(?:(${identifier})\s*)?
         captures:
           "1": { name: entity.name.namespace.sv }
           "2": { name: punctuation.separator.scope-resolution.sv }
@@ -1362,13 +1380,13 @@ repository:
           # - Otherwise, it's likely a function/task.
           "3":
             patterns:
-              - match: \b([A-Z][a-zA-Z0-9_$]*)(?![a-zA-Z0-9_$])\s*
+              - match: ${startOfIdentifier}([A-Z]${identifierCharacter}*)${endOfIdentifier}\s*
                 captures:
                   "1": { name: variable.other.constant.sv }
-              - match: \b(t_[a-zA-Z0-9_$]*|[a-zA-Z0-9_$]*_t)(?![a-zA-Z0-9_$])\s*
+              - match: ${startOfIdentifier}(t_${identifierCharacter}*|${identifierCharacter}*_t)${endOfIdentifier}\s*
                 captures:
                   "1": { name: entity.name.type.sv }
-              - match: \b(${functionIdentifier})\s*
+              - match: (${functionIdentifier})\s*
                 captures:
                   "1": { name: entity.name.function.sv }
       - match: (${identifier})\s*(\:\:)\s*(\*)\s*
@@ -1378,14 +1396,14 @@ repository:
           "3": { name: keyword.operator.wildcard.sv }
   package-export-declaration:
     name: meta.package-export-declaration.sv
-    begin: ${keywordStart}\b(export)\b\s*(?!\s*\"(DPI\-C|DPI)\")
+    begin: ${keywordStart}${startOfIdentifier}(export)${endOfIdentifier}\s*(?!\s*\"(DPI\-C|DPI)\")
     end: (\;)\s*
     beginCaptures:
       "1": { name: keyword.control.export.sv }
     endCaptures:
       "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
-      - match: \b(\*)\s*(\:\:)\s*(\*)\s*
+      - match: ${startOfIdentifier}(\*)\s*(\:\:)\s*(\*)\s*
         captures:
           "1": { name: keyword.operator.wildcard.sv }
           "2": { name: punctuation.separator.scope-resolution.sv }
@@ -1395,7 +1413,7 @@ repository:
       - include: "#comma"
   genvar-declaration:
     name: meta.genvar-declaration.sv
-    begin: ${keywordStart}\b(genvar)\b\s*
+    begin: ${keywordStart}${startOfIdentifier}(genvar)${endOfIdentifier}\s*
     end: (\;)\s*
     beginCaptures:
       "1": { name: storage.modifier.genvar.sv }
@@ -1405,13 +1423,13 @@ repository:
       - include: "#list-of-genvar-identifiers"
   net-declaration:
     patterns:
-      - match: ${keywordStart}\b(interconnect)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(interconnect)${endOfIdentifier}\s*
         captures:
           "1": { name: entity.name.type.sv }
       - include: "#net-type"
       - include: "#drive-strength"
       - include: "#charge-strength"
-      - match: \b(vectored|scalared)\b\s*
+      - match: ${startOfIdentifier}(vectored|scalared)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.$1.sv }
       - include: "#list-of-net-decl-assignments"
@@ -1419,7 +1437,7 @@ repository:
       - include: "#data-type-or-implicit"
   type-declaration:
     name: meta.type-declaration.sv
-    begin: ${keywordStart}\b(typedef)\b\s*
+    begin: ${keywordStart}${startOfIdentifier}(typedef)${endOfIdentifier}\s*
     end: (;)\s*|${itemsFailSafe}
     beginCaptures:
       "1": { name: keyword.control.typedef.sv }
@@ -1432,11 +1450,11 @@ repository:
       - include: "#interface-instance-identifier"
       - include: "#constant-bit-select"
       - include: "#dot"
-      - match: \b(enum|struct|union|class)\b\s*(${identifier})(?=\;)
+      - match: ${startOfIdentifier}(enum|struct|union|class)${endOfIdentifier}\s*(${identifier})(?=\;)
         captures:
           "1": { name: storage.type.$1.sv }
           "2": { name: entity.name.type.sv }
-      - match: \b(interface)\b\s+\b(class)\b\s*(${identifier})(?=\;)
+      - match: ${startOfIdentifier}(interface)${endOfIdentifier}\s+${startOfIdentifier}(class)${endOfIdentifier}\s*(${identifier})(?=\;)
         captures:
           "1": { name: storage.type.$1.sv }
           "2": { name: storage.type.$2.sv }
@@ -1444,7 +1462,7 @@ repository:
       - include: "#data-type"
   net-type-declaration:
     name: meta.net-type-declaration.sv
-    begin: ${keywordStart}\b(nettype)\b\s*
+    begin: ${keywordStart}${startOfIdentifier}(nettype)${endOfIdentifier}\s*
     beginCaptures:
       "1": { name: keyword.control.nettype.sv }
     end: \;
@@ -1452,7 +1470,7 @@ repository:
       "0": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - name: meta.net-type-declaration-with.sv
-        begin: ${keywordStart}\b(with)\b\s*
+        begin: ${keywordStart}${startOfIdentifier}(with)${endOfIdentifier}\s*
         beginCaptures:
           "1": { name: keyword.other.with.sv }
         end: (?=\;)
@@ -1464,7 +1482,7 @@ repository:
       - include: "#data-type"
   lifetime:
     patterns:
-      - match: \b(static|automatic)\b\s*
+      - match: ${startOfIdentifier}(static|automatic)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.$1.sv }
   # A.2.2 Declaration data types
@@ -1473,10 +1491,10 @@ repository:
       - include: "#simple-type"
       - include: "#constant-primary"
       - include: "#signing"
-      - match: \b(string)\b\s*
+      - match: ${startOfIdentifier}(string)${endOfIdentifier}\s*
         captures:
           "1": { name: entity.name.type.sv }
-      - match: \b(const)\b\s*
+      - match: ${startOfIdentifier}(const)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.$1.sv }
   data-type:
@@ -1486,20 +1504,20 @@ repository:
       - include: "#integer-vector-type"
       - include: "#integer-atom-type"
       - include: "#non-integer-type"
-      - begin: (?=\b(union)\b\s*\b(tagged)\b)
+      - begin: (?=${startOfIdentifier}(union)${endOfIdentifier}\s*${startOfIdentifier}(tagged)${endOfIdentifier})
         end: (\})\s*|${bracketsFailSafe}
         name: meta.union-tagged.sv
         endCaptures:
           "1": { name: punctuation.section.braces.end.sv }
         patterns:
           - name: meta.union-tagged-header.sv
-            begin: \b(union)\b\s*\b(tagged)\b\s*
+            begin: ${startOfIdentifier}(union)${endOfIdentifier}\s*${startOfIdentifier}(tagged)${endOfIdentifier}\s*
             end: (?=\{)|${bracketsFailSafe}
             beginCaptures:
               "1": { name: storage.type.union.sv }
               "2": { name: storage.modifier.tagged.sv }
             patterns:
-              - match: \b(packed)\b\s*
+              - match: ${startOfIdentifier}(packed)${endOfIdentifier}\s*
                 captures:
                   "1": { name: storage.modifier.packed.sv }
               - include: "#signing"
@@ -1510,20 +1528,20 @@ repository:
               "1": { name: punctuation.section.braces.begin.sv }
             patterns:
               - include: "#tagged-union-member"
-      - begin: (?=\b(struct|union)\b)
+      - begin: (?=${startOfIdentifier}(struct|union)${endOfIdentifier})
         end: (\})\s*|${bracketsFailSafe}
         name: meta.struct.sv
         endCaptures:
           "1": { name: punctuation.section.braces.end.sv }
         patterns:
           - name: meta.struct-header.sv
-            begin: \b(struct|union)\b\s*(?:\b(tagged)\b\s*)?
+            begin: ${startOfIdentifier}(struct|union)${endOfIdentifier}\s*(?:${startOfIdentifier}(tagged)${endOfIdentifier}\s*)?
             end: (?=\{)|${bracketsFailSafe}
             beginCaptures:
               "1": { name: storage.type.$1.sv }
               "2": { name: storage.modifier.tagged.sv }
             patterns:
-              - match: \b(packed)\b\s*
+              - match: ${startOfIdentifier}(packed)${endOfIdentifier}\s*
                 captures:
                   "1": { name: storage.modifier.packed.sv }
               - include: "#signing"
@@ -1534,14 +1552,14 @@ repository:
               "1": { name: punctuation.section.braces.begin.sv }
             patterns:
               - include: "#struct-union-member"
-      - begin: (?=\benum\b)
+      - begin: (?=${startOfIdentifier}enum${endOfIdentifier})
         end: (\})\s*|${bracketsFailSafe}
         name: meta.enum.sv
         endCaptures:
           "1": { name: punctuation.section.braces.end.sv }
         patterns:
           - name: meta.enum-header.sv
-            begin: \b(enum)\b\s*
+            begin: ${startOfIdentifier}(enum)${endOfIdentifier}\s*
             end: (?=\{)|${bracketsFailSafe}
             beginCaptures:
               "1": { name: storage.type.enum.sv }
@@ -1557,13 +1575,13 @@ repository:
             patterns:
               - include: "#enum-name-declaration"
               - include: "#comma"
-      - match: \b(string)\b\s*
+      - match: ${startOfIdentifier}(string)${endOfIdentifier}\s*
         captures:
           "1": { name: entity.name.type.sv }
-      - match: \b(chandle)\b\s*
+      - match: ${startOfIdentifier}(chandle)${endOfIdentifier}\s*
         captures:
           "1": { name: entity.name.type.sv }
-      - match: \b(virtual)\b\s*(?!class|function|task)(?:\b(interface)\b\s*)?(${identifier})\s*
+      - match: ${startOfIdentifier}(virtual)${endOfIdentifier}\s*(?!class|function|task)(?:${startOfIdentifier}(interface)${endOfIdentifier}\s*)?(${identifier})\s*
         captures:
           "1": { name: storage.modifier.virtual.sv }
           "2": { name: storage.type.interface.sv }
@@ -1574,7 +1592,7 @@ repository:
       - include: "#class-scope"
       - include: "#package-scope"
       - include: "#class-type"
-      - match: \b(event)\b\s*
+      - match: ${startOfIdentifier}(event)${endOfIdentifier}\s*
         captures:
           "1": { name: entity.name.type.sv }
       - include: "#ps-covergroup-identifier"
@@ -1641,24 +1659,24 @@ repository:
       - include: "#integer-atom-type"
       - include: "#integer-vector-type"
   integer-atom-type:
-    match: \b(byte|shortint|int|longint|integer|time)\b\s*
+    match: ${startOfIdentifier}(byte|shortint|int|longint|integer|time)${endOfIdentifier}\s*
     captures:
       "1": { name: entity.name.type.sv }
   integer-vector-type:
-    match: \b(bit|logic|reg)\b\s*
+    match: ${startOfIdentifier}(bit|logic|reg)${endOfIdentifier}\s*
     captures:
       "1": { name: entity.name.type.sv }
   non-integer-type:
-    match: \b(shortreal|real|realtime)\b\s*
+    match: ${startOfIdentifier}(shortreal|real|realtime)${endOfIdentifier}\s*
     captures:
       "1": { name: entity.name.type.sv }
   net-type:
-    match: \b(supply0|supply1|tri|triand|trior|trireg|tri0|tri1|uwire|wire|wand|wor)\b\s*
+    match: ${startOfIdentifier}(supply0|supply1|tri|triand|trior|trireg|tri0|tri1|uwire|wire|wand|wor)${endOfIdentifier}\s*
     captures:
       "1": { name: entity.name.type.sv }
   net-port-type:
     patterns:
-      - match: \b(interconnect)\b\s*
+      - match: ${startOfIdentifier}(interconnect)${endOfIdentifier}\s*
         captures:
           "1": { name: entity.name.type.sv }
       - include: "#net-type"
@@ -1670,13 +1688,13 @@ repository:
       - include: "#var-data-type"
   var-data-type:
     patterns:
-      - match: \b(var)\b\s*
+      - match: ${startOfIdentifier}(var)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.var.sv }
       - include: "#data-type"
       - include: "#data-type-or-implicit"
   signing:
-    match: \b(signed|unsigned)\b\s*
+    match: ${startOfIdentifier}(signed|unsigned)${endOfIdentifier}\s*
     captures:
       "1": { name: storage.modifier.$1.sv }
   simple-type:
@@ -1713,25 +1731,25 @@ repository:
       - include: "#data-type-or-void"
   data-type-or-void:
     patterns:
-      - match: \b(void)\b\s*
+      - match: ${startOfIdentifier}(void)${endOfIdentifier}\s*
         captures:
           "1": { name: entity.name.type.sv }
       - include: "#data-type"
   struct-union:
     patterns:
-      - match: \b(struct)\b\s*
+      - match: ${startOfIdentifier}(struct)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.type.$1.sv }
-      - match: \b(union)\b\s+\b(tagged)\b\s*
+      - match: ${startOfIdentifier}(union)${endOfIdentifier}\s+${startOfIdentifier}(tagged)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.type.$1.sv }
           "2": { name: storage.modifier.$2.sv }
-      - match: \b(union)\b\s*
+      - match: ${startOfIdentifier}(union)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.type.$1.sv }
   type-reference:
     name: meta.type-reference.sv
-    begin: \b(type)\b\s*(\()\s*
+    begin: ${startOfIdentifier}(type)${endOfIdentifier}\s*(\()\s*
     end: (\))\s*|${bracketsFailSafe}
     beginCaptures:
       "1": { name: keyword.other.type.sv }
@@ -1744,7 +1762,7 @@ repository:
   # A.2.2.2 Strengths
   drive-strength:
     name: meta.drive-strength.sv
-    match: (\()\s*\b(supply0|strong0|pull0|weak0|supply1|strong1|pull1|weak1|highz0|highz1)\s*(\,)\s*(supply0|strong0|pull0|weak0|supply1|strong1|pull1|weak1|highz0|highz1)\b\s*(\))
+    match: (\()\s*${startOfIdentifier}(supply0|strong0|pull0|weak0|supply1|strong1|pull1|weak1|highz0|highz1)${endOfIdentifier}\s*(\,)\s*${startOfIdentifier}(supply0|strong0|pull0|weak0|supply1|strong1|pull1|weak1|highz0|highz1)${endOfIdentifier}\s*(\))
     captures:
       "1": { name: punctuation.section.group.begin.sv }
       "2": { name: storage.modifier.$2.sv }
@@ -1752,13 +1770,13 @@ repository:
       "4": { name: storage.modifier.$4.sv }
       "5": { name: punctuation.section.group.end.sv }
   strength0:
-    match: \b(supply0|strong0|pull0|weak0)\b
+    match: ${startOfIdentifier}(supply0|strong0|pull0|weak0)${endOfIdentifier}
     name: storage.modifier.$1.sv
   strength1:
-    match: \b(supply1|strong1|pull1|weak1)\b
+    match: ${startOfIdentifier}(supply1|strong1|pull1|weak1)${endOfIdentifier}
     name: storage.modifier.$1.sv
   charge-strength:
-    match: (\()\s*\b(small|medium|large)\b\s*(\))
+    match: (\()\s*${startOfIdentifier}(small|medium|large)${endOfIdentifier}\s*(\))
     captures:
       "1": { name: punctuation.section.group.begin.sv }
       "2": { name: storage.modifier.$2.sv }
@@ -1810,7 +1828,7 @@ repository:
       - include: "#delay-value"
   delay-value:
     patterns:
-      - match: \b(1step)\b\s*
+      - match: ${startOfIdentifier}(1step)${endOfIdentifier}\s*
         captures:
           "1": { name: constant.numeric.$1.sv }
       - include: "#integral-number"
@@ -1938,7 +1956,7 @@ repository:
   pulse-control-specparam:
     patterns:
     - name: meta.pulse-control-specparam.sv
-      begin: \b(PATHPULSE\$[^$]*?\$[^$=]*?)\s*(?=\s*(?:\=|$))
+      begin: ${startOfIdentifier}(PATHPULSE\$[^$]*?\$[^$=]*?)\s*(?=\s*(?:\=|$))
       end: ${assignmentEnd}
       beginCaptures:
         "1": { name: variable.other.constant.sv }
@@ -1958,7 +1976,7 @@ repository:
             - include: "#error-limit-value"
         - include: "#limit-value"
     - name: meta.pulse-control-specparam.sv
-      begin: \b(PATHPULSE\$)\s*
+      begin: ${startOfIdentifier}(PATHPULSE\$)\s*
       end: ${assignmentEnd}
       beginCaptures:
         "1": { name: variable.other.constant.sv }
@@ -2008,7 +2026,7 @@ repository:
   class-new:
     patterns:
       - include: "#class-scope"
-      - match: ${keywordStart}\b(new)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(new)${endOfIdentifier}\s*
         captures:
           "1": { name: entity.name.function.sv }
       - name: meta.class-new.sv
@@ -2023,7 +2041,7 @@ repository:
       - include: "#expression"
   dynamic-array-new:
     patterns:
-      - match: ${keywordStart}\b(new)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(new)${endOfIdentifier}\s*
         captures:
           "1": { name: entity.name.function.sv }
       - include: "#dimension"
@@ -2041,7 +2059,7 @@ repository:
       - match: (\*)\s*
         captures:
           "1": { name: keyword.operator.wildcard.sv }
-      - match: (\$)\s*(?!\w)
+      - match: (\$)\s*(?!${identifierCharacter})
         captures:
           "1": { name: constant.numeric.dollar.sv }
       - include: "#expression"
@@ -2057,22 +2075,22 @@ repository:
       - include: "#implicit-data-type"
   function-declaration:
     name: meta.function-declaration.sv
-    begin: (?=\b(function)\b\s*)
-    end: \b(endfunction)\b\s*(?:(\:)\s*(${identifier}|\bnew\b)\s*)?|${blocksFailSafe}
+    begin: (?=${startOfIdentifier}(function)${endOfIdentifier}\s*)
+    end: ${startOfIdentifier}(endfunction)${endOfIdentifier}\s*(?:(\:)\s*(${identifier}|${startOfIdentifier}new${endOfIdentifier})\s*)?|${blocksFailSafe}
     endCaptures:
       "1": { name: storage.type.function.sv }
       "2": { name: punctuation.separator.colon.sv }
       "3": { name: entity.name.function.sv }
     patterns:
       - name: meta.function-declaration-header.sv
-        begin: \b(function)\b\s*|${blocksFailSafe}
+        begin: ${startOfIdentifier}(function)${endOfIdentifier}\s*|${blocksFailSafe}
         end: (?=\;)|${blocksFailSafe}
         beginCaptures:
           "1": { name: storage.type.$1.sv }
         patterns:
           - include: "#lifetime"
           # In class, the function name can be 'new'
-          - match: \b(new)\b\s*
+          - match: ${startOfIdentifier}(new)${endOfIdentifier}\s*
             captures:
               "1": { name: entity.name.function.sv }
           - include: "#function-identifier"
@@ -2089,10 +2107,10 @@ repository:
           - include: "#function-data-type-or-implicit"
       - name: meta.function-declaration-body.sv
         begin: (?<=\;\s*)
-        end: (?=\b(endfunction)\b\s*)|${blocksFailSafe}
+        end: (?=${startOfIdentifier}(endfunction)${endOfIdentifier}\s*)|${blocksFailSafe}
         patterns:
           # super.new is copied from class constructor declaration
-          - begin: \b(super)\b\s*(\.)\s*\b(new)\b\s*
+          - begin: ${startOfIdentifier}(super)${endOfIdentifier}\s*(\.)\s*${startOfIdentifier}(new)${endOfIdentifier}\s*
             end: (\;)\s*
             beginCaptures:
               "1": { name: variable.language.super.sv }
@@ -2115,7 +2133,7 @@ repository:
   function-prototype:
     name: meta.function-prototype.sv
     # `function new` is class-constructor-prototype
-    begin: \b(function)\b(?!\s+\bnew\b)\s*
+    begin: ${startOfIdentifier}(function)${endOfIdentifier}(?!\s+${startOfIdentifier}new${endOfIdentifier})\s*
     end: (?=\;|\)|\{)|${itemsFailSafe}
     beginCaptures:
       "1": { name: storage.type.function.sv }
@@ -2132,7 +2150,7 @@ repository:
       - include: "#data-type-or-void"
   dpi-import-export:
     name: meta.dpi-import-export.sv
-    begin: \b(import|export)\b\s*(?=\"(DPI\-C|DPI)\")
+    begin: ${startOfIdentifier}(import|export)${endOfIdentifier}\s*(?=\"(DPI\-C|DPI)\")
     end: (\;)\s*
     beginCaptures:
       "1": { name: keyword.control.$1.sv }
@@ -2153,12 +2171,12 @@ repository:
       "1": { name: string.quoted.double.sv }
   dpi-function-import-property:
     patterns:
-      - match: \b(context|pure)\b\s*
+      - match: ${startOfIdentifier}(context|pure)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.$1.sv }
   dpi-task-import-property:
     patterns:
-      - match: \b(context)\b\s*
+      - match: ${startOfIdentifier}(context)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.$1.sv }
   dpi-function-proto:
@@ -2170,15 +2188,15 @@ repository:
   # A.2.7 Task declarations
   task-declaration:
     name: meta.task-declaration.sv
-    begin: (?=\b(task)\b\s*)
-    end: \b(endtask)\b\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
+    begin: (?=${startOfIdentifier}(task)${endOfIdentifier}\s*)
+    end: ${startOfIdentifier}(endtask)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
     endCaptures:
       "1": { name: storage.type.task.sv }
       "2": { name: punctuation.separator.colon.sv }
       "3": { name: entity.name.function.sv }
     patterns:
       - name: meta.task-declaration-header.sv
-        begin: \b(task)\b\s*
+        begin: ${startOfIdentifier}(task)${endOfIdentifier}\s*
         end: (?=\;)|${blocksFailSafe}
         beginCaptures:
           "1": { name: storage.type.$1.sv }
@@ -2197,7 +2215,7 @@ repository:
               - include: "#tf-port-list"
       - name: meta.task-declaration-body.sv
         begin: (\;)\s*
-        end: (?=\b(endtask)\b\s*)|${blocksFailSafe}
+        end: (?=${startOfIdentifier}(endtask)${endOfIdentifier}\s*)|${blocksFailSafe}
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
@@ -2215,7 +2233,7 @@ repository:
   tf-port-item:
     patterns:
       - include: "#attribute-instance"
-      - match: \b(var)\b\s*
+      - match: ${startOfIdentifier}(var)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.var.sv }
       - include: "#tf-port-direction"
@@ -2230,10 +2248,10 @@ repository:
       - include: "#data-type-or-implicit"
   tf-port-direction:
     patterns:
-      - match: \b(const)\b\s*
+      - match: ${startOfIdentifier}(const)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.$1.sv }
-      - match: \b(ref)\b\s*
+      - match: ${startOfIdentifier}(ref)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.$1.sv }
       - include: "#port-direction"
@@ -2241,7 +2259,7 @@ repository:
     patterns:
       - include: "#attribute-instance"
       - include: "#tf-port-direction"
-      - match: \b(var)\b\s*
+      - match: ${startOfIdentifier}(var)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.var.sv }
       - include: "#list-of-tf-variable-identifiers"
@@ -2249,7 +2267,7 @@ repository:
       - include: "#semicolon"
   task-prototype:
     name: meta.task-prototype.sv
-    begin: \b(task)\b\s*
+    begin: ${startOfIdentifier}(task)${endOfIdentifier}\s*
     end: (?=\;|\)|\{|\,)|${itemsFailSafe}
     beginCaptures:
       "1": { name: storage.type.$1.sv }
@@ -2274,7 +2292,7 @@ repository:
   # A.2.9 Interface declarations
   modport-declaration:
     name: meta.modport-declaration.sv
-    begin: \b(modport)\b\s*
+    begin: ${startOfIdentifier}(modport)${endOfIdentifier}\s*
     end: (\;)\s*
     beginCaptures:
       "1": { name: storage.type.modport.sv }
@@ -2300,7 +2318,7 @@ repository:
       - include: "#modport-tf-ports-declaration"
       - include: "#modport-simple-ports-declaration"
   modport-clocking-declaration:
-    match: \b(clocking)\b\s+(${identifier})\s*
+    match: ${startOfIdentifier}(clocking)${endOfIdentifier}\s+(${identifier})\s*
     captures:
       "1": { name: keyword.other.clocking.sv }
       "2": { name: variable.other.sv }
@@ -2328,8 +2346,8 @@ repository:
           "1": { name: variable.other.sv }
   modport-tf-ports-declaration:
     name: meta.modport-tf-ports-declaration.sv
-    begin: (?=\b(import|export)\b)
-    end: (?=\b(input|output|inout|clocking)\b|\))|${blocksFailSafe}
+    begin: (?=${startOfIdentifier}(import|export)${endOfIdentifier})
+    end: (?=${startOfIdentifier}(input|output|inout|clocking)${endOfIdentifier}|\))|${blocksFailSafe}
     patterns:
       - include: "#import-export"
       - include: "#modport-tf-port"
@@ -2339,7 +2357,7 @@ repository:
       - include: "#method-prototype"
       - include: "#tf-identifier"
   import-export:
-    match: \b(import|export)\b\s*
+    match: ${startOfIdentifier}(import|export)${endOfIdentifier}\s*
     captures:
       "1": { name: keyword.control.$1.sv }
   # A.2.10 Assertion declarations
@@ -2362,7 +2380,7 @@ repository:
       - include: "#restrict-property-statement"
   assert-property-statement:
     patterns:
-      - begin: \b(assert)\b\s+\b(property)\b\s*
+      - begin: ${startOfIdentifier}(assert)${endOfIdentifier}\s+${startOfIdentifier}(property)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.assert.sv }
@@ -2372,7 +2390,7 @@ repository:
       - include: "#action-block"
   assume-property-statement:
     patterns:
-      - begin: \b(assume)\b\s+\b(property)\b\s*
+      - begin: ${startOfIdentifier}(assume)${endOfIdentifier}\s+${startOfIdentifier}(property)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.assume.sv }
@@ -2382,7 +2400,7 @@ repository:
       - include: "#action-block"
   cover-property-statement:
     patterns:
-      - begin: \b(cover)\b\s+\b(property)\b\s*
+      - begin: ${startOfIdentifier}(cover)${endOfIdentifier}\s+${startOfIdentifier}(property)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.cover.sv }
@@ -2392,7 +2410,7 @@ repository:
       # - include: "#statement-or-null"
   expect-property-statement:
     patterns:
-      - begin: \b(expect)\b\s*
+      - begin: ${startOfIdentifier}(expect)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.expect.sv }
@@ -2401,7 +2419,7 @@ repository:
       - include: "#action-block"
   cover-sequence-statement:
     patterns:
-      - begin: \b(cover)\b\s+\b(sequence)\b\s*
+      - begin: ${startOfIdentifier}(cover)${endOfIdentifier}\s+${startOfIdentifier}(sequence)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.cover.sv }
@@ -2415,7 +2433,7 @@ repository:
               "1": { name: punctuation.section.group.end.sv }
             patterns:
               - include: "#clocking-event"
-              - begin: ${keywordStart}\b(disable)\b\s+\b(iff)\b\s*
+              - begin: ${keywordStart}${startOfIdentifier}(disable)${endOfIdentifier}\s+${startOfIdentifier}(iff)${endOfIdentifier}\s*
                 end: ${keywordGroupEnd}
                 beginCaptures:
                   "1": { name: keyword.control.disable.sv }
@@ -2432,7 +2450,7 @@ repository:
               - include: "#sequence-expr"
   restrict-property-statement:
     patterns:
-      - begin: \b(restrict)\b\s*(?:\b(property)\b\s*)?
+      - begin: ${startOfIdentifier}(restrict)${endOfIdentifier}\s*(?:${startOfIdentifier}(property)${endOfIdentifier}\s*)?
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.restrict.sv }
@@ -2476,15 +2494,15 @@ repository:
       - include: "#sequence-declaration"
       - include: "#let-declaration"
   property-declaration:
-    begin: (?=\b(property)\b\s*)
-    end: \b(endproperty)\b\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
+    begin: (?=${startOfIdentifier}(property)${endOfIdentifier}\s*)
+    end: ${startOfIdentifier}(endproperty)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
     endCaptures:
       "1": { name: storage.type.property.sv }
       "2": { name: punctuation.separator.colon.sv }
       "3": { name: entity.name.type.property.sv }
     patterns:
       - name: meta.property-declaration-header.sv
-        begin: \b(property)\b\s*(?:(${identifier})\s*)?
+        begin: ${startOfIdentifier}(property)${endOfIdentifier}\s*(?:(${identifier})\s*)?
         end: (?=\;)|${blocksFailSafe}
         beginCaptures:
           "1": { name: storage.type.property.sv }
@@ -2500,7 +2518,7 @@ repository:
               - include: "#property-port-list"
       - name: meta.property-declaration-body.sv
         begin: (\;)\s*
-        end: (?=\b(endproperty)\b\s*)|${blocksFailSafe}
+        end: (?=${startOfIdentifier}(endproperty)${endOfIdentifier}\s*)|${blocksFailSafe}
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
@@ -2514,7 +2532,7 @@ repository:
   property-port-item:
     patterns:
       - include: "#attribute-instance"
-      - match: \b(local)\b\s*
+      - match: ${startOfIdentifier}(local)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.local.sv }
       - include: "#property-lvar-port-direction"
@@ -2528,13 +2546,13 @@ repository:
           - include: "#property-actual-arg"
       - include: "#property-formal-type"
   property-lvar-port-direction:
-    match: \b(input)\b\s*
+    match: ${startOfIdentifier}(input)${endOfIdentifier}\s*
     captures:
       "1": { name: storage.modifier.input.sv }
   property-formal-type:
     patterns:
       - include: "#sequence-formal-type"
-      - match: \b(property)\b\s*
+      - match: ${startOfIdentifier}(property)${endOfIdentifier}\s*
         captures:
           "1": { name: entity.name.type.sv }
   # The parenthesized property of an assertion statement, as the group of a
@@ -2552,7 +2570,7 @@ repository:
   property-spec:
     patterns:
       - name: meta.property-spec.sv
-        begin: ${keywordStart}\b(disable)\b\s+\b(iff)\b\s*
+        begin: ${keywordStart}${startOfIdentifier}(disable)${endOfIdentifier}\s+${startOfIdentifier}(iff)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.disable.sv }
@@ -2570,7 +2588,7 @@ repository:
       - include: "#property-expr"
   property-expr:
     patterns:
-      - begin: \b(strong|weak)\b\s*
+      - begin: ${startOfIdentifier}(strong|weak)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.other.$1.sv }
@@ -2591,13 +2609,13 @@ repository:
           "1": { name: punctuation.section.group.end.sv }
         patterns:
           - include: "#property-expr"
-      - match: \b(not)\b\s*
+      - match: ${startOfIdentifier}(not)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.not.sv }
-      - match: \b(or)\b\s*
+      - match: ${startOfIdentifier}(or)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.or.sv }
-      - match: \b(and)\b\s*
+      - match: ${startOfIdentifier}(and)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.and.sv }
       - match: (\|->)\s*
@@ -2606,7 +2624,7 @@ repository:
       - match: (\|=>)\s*
         captures:
           "1": { name: keyword.operator.property.sv }
-      - begin: \b(if)\b\s*
+      - begin: ${startOfIdentifier}(if)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
@@ -2619,15 +2637,15 @@ repository:
               "1": { name: punctuation.section.group.end.sv }
             patterns:
               - include: "#expression-or-dist"
-      - match: \b(else)\b\s*
+      - match: ${startOfIdentifier}(else)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.$1.sv }
-      - begin: (?=\b(case)\b)
-        end: \b(endcase)\b\s*|${itemsFailSafe}
+      - begin: (?=${startOfIdentifier}(case)${endOfIdentifier})
+        end: ${startOfIdentifier}(endcase)${endOfIdentifier}\s*|${itemsFailSafe}
         endCaptures:
           "1": { name: keyword.control.endcase.sv }
         patterns:
-          - begin: \b(case)\b\s*
+          - begin: ${startOfIdentifier}(case)${endOfIdentifier}\s*
             end: ${keywordGroupEnd}
             beginCaptures:
               "1": { name: keyword.control.$1.sv }
@@ -2641,7 +2659,7 @@ repository:
                 patterns:
                   - include: "#expression-or-dist"
           - begin: ${keywordGroupBodyStart}
-            end: (?=\b(endcase)\b)|${itemsFailSafe}
+            end: (?=${startOfIdentifier}(endcase)${endOfIdentifier})|${itemsFailSafe}
             patterns:
               - include: "#property-case-item"
       - match: (#-#)\s*
@@ -2650,7 +2668,7 @@ repository:
       - match: (#=#)\s*
         captures:
           "1": { name: keyword.operator.property.sv }
-      - begin: \b(nexttime)\b\s*(\[)\s*
+      - begin: ${startOfIdentifier}(nexttime)${endOfIdentifier}\s*(\[)\s*
         end: (\])\s*|${bracketsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.nexttime.sv }
@@ -2659,10 +2677,10 @@ repository:
           "1": { name: punctuation.section.brackets.end.sv }
         patterns:
           - include: "#constant-expression"
-      - match: \b(nexttime)\b\s*
+      - match: ${startOfIdentifier}(nexttime)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.nexttime.sv }
-      - begin: \b(s_nexttime)\b\s*(\[)\s*
+      - begin: ${startOfIdentifier}(s_nexttime)${endOfIdentifier}\s*(\[)\s*
         end: (\])\s*|${bracketsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.s_nexttime.sv }
@@ -2671,10 +2689,10 @@ repository:
           "1": { name: punctuation.section.brackets.end.sv }
         patterns:
           - include: "#constant-expression"
-      - match: \b(s_nexttime)\b\s*
+      - match: ${startOfIdentifier}(s_nexttime)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.s_nexttime.sv }
-      - begin: \b(always)\b\s*(\[)\s*
+      - begin: ${startOfIdentifier}(always)${endOfIdentifier}\s*(\[)\s*
         end: (\])\s*|${bracketsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.always.sv }
@@ -2683,10 +2701,10 @@ repository:
           "1": { name: punctuation.section.brackets.end.sv }
         patterns:
           - include: "#cycle-delay-const-range-expression"
-      - match: \b(always)\b\s*
+      - match: ${startOfIdentifier}(always)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.always.sv }
-      - begin: \b(s_always)\b\s*(\[)\s*
+      - begin: ${startOfIdentifier}(s_always)${endOfIdentifier}\s*(\[)\s*
         end: (\])\s*|${bracketsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.s_always.sv }
@@ -2695,7 +2713,7 @@ repository:
           "1": { name: punctuation.section.brackets.end.sv }
         patterns:
           - include: "#constant-range"
-      - begin: \b(s_eventually)\b\s*(\[)\s*
+      - begin: ${startOfIdentifier}(s_eventually)${endOfIdentifier}\s*(\[)\s*
         end: (\])\s*|${bracketsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.s_eventually.sv }
@@ -2704,10 +2722,10 @@ repository:
           "1": { name: punctuation.section.brackets.end.sv }
         patterns:
           - include: "#cycle-delay-const-range-expression"
-      - match: \b(s_eventually)\b\s*
+      - match: ${startOfIdentifier}(s_eventually)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.s_eventually.sv }
-      - begin: \b(eventually)\b\s*(\[)\s*
+      - begin: ${startOfIdentifier}(eventually)${endOfIdentifier}\s*(\[)\s*
         end: (\])\s*|${bracketsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.eventually.sv }
@@ -2716,28 +2734,28 @@ repository:
           "1": { name: punctuation.section.brackets.end.sv }
         patterns:
           - include: "#constant-range"
-      - match: \b(eventually)\b\s*
+      - match: ${startOfIdentifier}(eventually)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.eventually.sv }
-      - match: \b(until)\b\s*
+      - match: ${startOfIdentifier}(until)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.until.sv }
-      - match: \b(s_until)\b\s*
+      - match: ${startOfIdentifier}(s_until)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.s_until.sv }
-      - match: \b(until_with)\b\s*
+      - match: ${startOfIdentifier}(until_with)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.until_with.sv }
-      - match: \b(s_until_with)\b\s*
+      - match: ${startOfIdentifier}(s_until_with)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.s_until_with.sv }
-      - match: \b(implies)\b\s*
+      - match: ${startOfIdentifier}(implies)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.implies.sv }
-      - match: \b(iff)\b\s*
+      - match: ${startOfIdentifier}(iff)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.iff.sv }
-      - begin: \b(accept_on|reject_on|sync_accept_on|sync_reject_on)\b\s*
+      - begin: ${startOfIdentifier}(accept_on|reject_on|sync_accept_on|sync_reject_on)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
@@ -2765,19 +2783,19 @@ repository:
           - include: "#property-expr"
       - include: "#expression-or-dist"
       - include: "#comma"
-      - match: \b(default)\b\s*
+      - match: ${startOfIdentifier}(default)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.default.sv }
   sequence-declaration:
-    begin: (?=\b(sequence)\b\s*)
-    end: \b(endsequence)\b\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
+    begin: (?=${startOfIdentifier}(sequence)${endOfIdentifier}\s*)
+    end: ${startOfIdentifier}(endsequence)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
     endCaptures:
       "1": { name: storage.type.sequence.sv }
       "2": { name: punctuation.separator.colon.sv }
       "3": { name: entity.name.type.sv }
     patterns:
       - name: meta.sequence-declaration-header.sv
-        begin: \b(sequence)\b\s*(?:(${identifier})\s*)?
+        begin: ${startOfIdentifier}(sequence)${endOfIdentifier}\s*(?:(${identifier})\s*)?
         end: (?=\;)|${blocksFailSafe}
         beginCaptures:
           "1": { name: storage.type.$1.sv }
@@ -2794,7 +2812,7 @@ repository:
               - include: "#sequence-port-list"
       - name: meta.sequence-declaration-body.sv
         begin: (\;)\s*
-        end: (?=\b(endsequence)\b\s*)|${blocksFailSafe}
+        end: (?=${startOfIdentifier}(endsequence)${endOfIdentifier}\s*)|${blocksFailSafe}
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
@@ -2808,7 +2826,7 @@ repository:
   sequence-port-item:
     patterns:
       - include: "#attribute-instance"
-      - match: \b(local)\b\s*
+      - match: ${startOfIdentifier}(local)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.local.sv }
       - include: "#sequence-lvar-port-direction"
@@ -2822,15 +2840,15 @@ repository:
           - include: "#sequence-actual-arg"
       - include: "#sequence-formal-type"
   sequence-lvar-port-direction:
-    match: \b(input|inout|output)\b\s*
+    match: ${startOfIdentifier}(input|inout|output)${endOfIdentifier}\s*
     captures:
       "1": { name: storage.modifier.$1.sv }
   sequence-formal-type:
     patterns:
-      - match: \b(sequence)\b\s*
+      - match: ${startOfIdentifier}(sequence)${endOfIdentifier}\s*
         captures:
           "1": { name: entity.name.type.sv }
-      - match: \b(untyped)\b\s*
+      - match: ${startOfIdentifier}(untyped)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.$1.sv }
       - include: "#data-type-or-implicit"
@@ -2849,16 +2867,16 @@ repository:
           # a property parenthesis. Therefore, we include the property-expr pattern here as well
           - include: "#property-expr"
           - include: "#comma"
-      - match: \b(and)\b\s*
+      - match: ${startOfIdentifier}(and)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.and.sv }
-      - match: \b(intersect)\b\s*
+      - match: ${startOfIdentifier}(intersect)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.intersect.sv }
-      - match: \b(or)\b\s*
+      - match: ${startOfIdentifier}(or)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.or.sv }
-      - begin: \b(first_match)\b\s*
+      - begin: ${startOfIdentifier}(first_match)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.other.first_match.sv }
@@ -2872,10 +2890,10 @@ repository:
             patterns:
               - include: "#sequence-expr"
               - include: "#comma"
-      - match: \b(throughout)\b\s*
+      - match: ${startOfIdentifier}(throughout)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.throughout.sv }
-      - match: \b(within)\b\s*
+      - match: ${startOfIdentifier}(within)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.within.sv }
       - include: "#boolean-abbrev"
@@ -3017,7 +3035,7 @@ repository:
   expression-or-dist:
     patterns:
       - include: "#expression"
-      - begin: \b(dist)\b\s*
+      - begin: ${startOfIdentifier}(dist)${endOfIdentifier}\s*
         end: ${keywordBracesEnd}
         beginCaptures:
           "1": { name: keyword.other.dist.sv }
@@ -3038,15 +3056,15 @@ repository:
   # A.2.11 Covergroup declarations
   covergroup-declaration:
     name: meta.covergroup-declaration.sv
-    begin: (?=\b(covergroup)\b\s*)
-    end: \b(endgroup)\b\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
+    begin: (?=${startOfIdentifier}(covergroup)${endOfIdentifier}\s*)
+    end: ${startOfIdentifier}(endgroup)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
     endCaptures:
       "1": { name: storage.type.covergroup.sv }
       "2": { name: punctuation.separator.colon.sv }
       "3": { name: entity.name.type.covergroup.sv }
     patterns:
       - name: meta.covergroup-declaration-header.sv
-        begin: \b(covergroup)\b\s*(?:(${identifier})\s*)?|${blocksFailSafe}
+        begin: ${startOfIdentifier}(covergroup)${endOfIdentifier}\s*(?:(${identifier})\s*)?|${blocksFailSafe}
         end: (?=\;)|${blocksFailSafe}
         beginCaptures:
           "1": { name: storage.type.$1.sv }
@@ -3064,7 +3082,7 @@ repository:
           - include: "#coverage-event"
       - name: meta.covergroup-declaration-body.sv
         begin: (\;)\s*
-        end: (?=\b(endgroup)\b\s*)|${blocksFailSafe}
+        end: (?=${startOfIdentifier}(endgroup)${endOfIdentifier}\s*)|${blocksFailSafe}
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
@@ -3079,7 +3097,7 @@ repository:
   coverage-option:
     patterns:
       - name: meta.coverage-option.sv
-        begin: \b(option)\b\s*(\.)\s*(${identifier})\s*(\=)\s*
+        begin: ${startOfIdentifier}(option)${endOfIdentifier}\s*(\.)\s*(${identifier})\s*(\=)\s*
         end: (?=\;)
         beginCaptures:
           "1": { name: variable.language.option.sv }
@@ -3089,7 +3107,7 @@ repository:
         patterns:
           - include: "#expression"
       - name: meta.coverage-option.sv
-        begin: \b(type_option)\b\s*(\.)\s*(${identifier})\s*(\=)\s*
+        begin: ${startOfIdentifier}(type_option)${endOfIdentifier}\s*(\.)\s*(${identifier})\s*(\=)\s*
         end: (?=\;)
         beginCaptures:
           "1": { name: variable.language.option.sv }
@@ -3105,7 +3123,7 @@ repository:
   coverage-event:
     patterns:
       - include: "#clocking-event"
-      - begin: \b(with)\b\s+\b(function)\b\s+\b(sample)\b\s*
+      - begin: ${startOfIdentifier}(with)${endOfIdentifier}\s+${startOfIdentifier}(function)${endOfIdentifier}\s+${startOfIdentifier}(sample)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.other.with.sv }
@@ -3137,13 +3155,13 @@ repository:
               - include: "#block-event-expression"
   block-event-expression:
     patterns:
-      - match: \b(or)\b\s*
+      - match: ${startOfIdentifier}(or)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.or.sv }
-      - match: \b(begin)\b\s*
+      - match: ${startOfIdentifier}(begin)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.begin.sv }
-      - match: \b(end)\b\s*
+      - match: ${startOfIdentifier}(end)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.end.sv }
       - include: "#hierarchical-btf-identifier"
@@ -3162,8 +3180,8 @@ repository:
           "1": { name: variable.other.sv }
           "2": { name: punctuation.separator.colon.sv }
       - name: meta.cover-point.sv
-        begin: \b(coverpoint)\b\s*
-        end: (?<=\;|\})|(?=\b(coverpoint|cross|endgroup)\b)|(?=${identifier}\s*\:)|${blocksFailSafe}
+        begin: ${startOfIdentifier}(coverpoint)${endOfIdentifier}\s*
+        end: (?<=\;|\})|(?=${startOfIdentifier}(coverpoint|cross|endgroup)${endOfIdentifier})|(?=${identifier}\s*\:)|${blocksFailSafe}
         beginCaptures:
           "1": { name: storage.type.coverpoint.sv }
         patterns:
@@ -3189,13 +3207,13 @@ repository:
     patterns:
       - include: "#coverage-option"
       - name: meta.bins.sv
-        begin: (?=(?:\b(wildcard)\b\s*)?\b(bins|illegal_bins|ignore_bins)\b)
+        begin: (?=(?:${startOfIdentifier}(wildcard)${endOfIdentifier}\s*)?${startOfIdentifier}(bins|illegal_bins|ignore_bins)${endOfIdentifier})
         end: (\;)\s*|${blocksFailSafe}
         endCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - name: meta.bins-header.sv
-            begin: (?:\b(wildcard)\b\s*)?\b(bins|illegal_bins|ignore_bins)\b\s*(?:(${identifier})\s*)?
+            begin: (?:${startOfIdentifier}(wildcard)${endOfIdentifier}\s*)?${startOfIdentifier}(bins|illegal_bins|ignore_bins)${endOfIdentifier}\s*(?:(${identifier})\s*)?
             end: (?=\=)|${blocksFailSafe}
             beginCaptures:
               "1": { name: storage.modifier.$1.sv }
@@ -3228,14 +3246,14 @@ repository:
                   - include: "#covergroup-range-list"
               - include: "#cover-point-identifier"
               - include: "#trans-list"
-              - match: \b(default)\b\s*(?:\b(sequence)\b)?\s*
+              - match: ${startOfIdentifier}(default)${endOfIdentifier}\s*(?:${startOfIdentifier}(sequence)${endOfIdentifier})?\s*
                 captures:
                   "1": { name: keyword.other.default.sv }
                   "2": { name: keyword.other.sequence.sv }
               - include: "#covergroup-with"
               - include: "#coverage-iff"
   bins-keyword:
-    match: \b(bins|illegal_bins|ignore_bins)\b\s*
+    match: ${startOfIdentifier}(bins|illegal_bins|ignore_bins)${endOfIdentifier}\s*
     captures:
       "1": { name: storage.type.$1.sv }
   trans-list:
@@ -3294,8 +3312,8 @@ repository:
       - include: "#covergroup-expression"
   cover-cross:
     patterns:
-      - begin: \b(cross)\b\s*
-        end: (?<=\;|\})|(?=\b(coverpoint|cross|endgroup)\b)|(?=${identifier}\s*\:)|${blocksFailSafe}
+      - begin: ${startOfIdentifier}(cross)${endOfIdentifier}\s*
+        end: (?<=\;|\})|(?=${startOfIdentifier}(coverpoint|cross|endgroup)${endOfIdentifier})|(?=${identifier}\s*\:)|${blocksFailSafe}
         beginCaptures:
           "1": { name: storage.type.cross.sv }
         patterns:
@@ -3344,7 +3362,7 @@ repository:
       - include: "#coverage-iff"
   # The `iff (expression)` guard of a coverpoint, a cross and their bins
   coverage-iff:
-    begin: \b(iff)\b\s*
+    begin: ${startOfIdentifier}(iff)${endOfIdentifier}\s*
     end: ${keywordGroupEnd}
     beginCaptures:
       "1": { name: keyword.control.iff.sv }
@@ -3352,7 +3370,7 @@ repository:
       - include: "#keyword-expression-group"
   # The `with (expression)` filter of a bins declaration or a cross selection
   covergroup-with:
-    begin: \b(with)\b\s*
+    begin: ${startOfIdentifier}(with)${endOfIdentifier}\s*
     end: ${keywordGroupEnd}
     beginCaptures:
       "1": { name: keyword.other.with.sv }
@@ -3386,7 +3404,7 @@ repository:
         patterns:
           - include: "#select-expression"
       - include: "#covergroup-with"
-      - begin: \b(matches)\b\s*
+      - begin: ${startOfIdentifier}(matches)${endOfIdentifier}\s*
         end: (?=\;)
         beginCaptures:
           "1": { name: keyword.other.matches.sv }
@@ -3396,7 +3414,7 @@ repository:
       - include: "#cross-set-expression"
   select-condition:
     patterns:
-      - begin: \b(binsof)\b\s*
+      - begin: ${startOfIdentifier}(binsof)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.other.binsof.sv }
@@ -3409,7 +3427,7 @@ repository:
               "1": { name: punctuation.section.group.end.sv }
             patterns:
               - include: "#bins-expression"
-      - begin: \b(intersect)\b\s*
+      - begin: ${startOfIdentifier}(intersect)${endOfIdentifier}\s*
         end: ${keywordBracesEnd}
         beginCaptures:
           "1": { name: keyword.other.intersect.sv }
@@ -3462,7 +3480,7 @@ repository:
   # A.2.12 Let declarations
   let-declaration:
     name: meta.let-declaration.sv
-    begin: \b(let)\b\s*(?:(${identifier})\s*)?
+    begin: ${startOfIdentifier}(let)${endOfIdentifier}\s*(?:(${identifier})\s*)?
     end: (\;)\s*|${blocksFailSafe}
     beginCaptures:
       "1": { name: storage.type.$1.sv }
@@ -3508,7 +3526,7 @@ repository:
       - include: "#let-formal-type"
   let-formal-type:
     patterns:
-      - match: \b(untyped)\b\s*
+      - match: ${startOfIdentifier}(untyped)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.$1.sv }
       - include: "#data-type-or-implicit"
@@ -3527,7 +3545,7 @@ repository:
           - include: "#let-list-of-arguments"
   let-list-of-arguments:
     patterns:
-      - begin: (?<!\w)(\.)\s*(${identifier})\s*(\()\s*
+      - begin: (?<!${identifierCharacter})(\.)\s*(${identifier})\s*(\()\s*
         end: (\))\s*|${bracketsFailSafe}
         beginCaptures:
           "1": { name: punctuation.definition.named-parameter-assignment.sv }
@@ -3546,7 +3564,7 @@ repository:
   # A.3.1 Primitive instantiation and instances
   gate-instantiation:
     patterns:
-      - begin: \b(cmos|rcmos)\b\s*
+      - begin: ${startOfIdentifier}(cmos|rcmos)${endOfIdentifier}\s*
         end: (\;)\s*
         beginCaptures:
           "1": { name: entity.name.type.sv }
@@ -3556,7 +3574,7 @@ repository:
           - include: "#delay3"
           - include: "#cmos-switch-instance"
           - include: "#comma"
-      - begin: \b(bufif0|bufif1|notif0|notif1)\b\s*
+      - begin: ${startOfIdentifier}(bufif0|bufif1|notif0|notif1)${endOfIdentifier}\s*
         end: (\;)\s*
         beginCaptures:
           "1": { name: entity.name.type.sv }
@@ -3567,7 +3585,7 @@ repository:
           - include: "#delay3"
           - include: "#enable-gate-instance"
           - include: "#comma"
-      - begin: \b(nmos|pmos|rnmos|rpmos)\b\s*
+      - begin: ${startOfIdentifier}(nmos|pmos|rnmos|rpmos)${endOfIdentifier}\s*
         end: (\;)\s*
         beginCaptures:
           "1": { name: entity.name.type.sv }
@@ -3577,7 +3595,7 @@ repository:
           - include: "#delay3"
           - include: "#mos-switch-instance"
           - include: "#comma"
-      - begin: \b(and|nand|or|nor|xor|xnor)\b\s*
+      - begin: ${startOfIdentifier}(and|nand|or|nor|xor|xnor)${endOfIdentifier}\s*
         end: (\;)\s*
         beginCaptures:
           "1": { name: entity.name.type.sv }
@@ -3588,7 +3606,7 @@ repository:
           - include: "#delay2"
           - include: "#n-input-gate-instance"
           - include: "#comma"
-      - begin: \b(buf|not)\b\s*
+      - begin: ${startOfIdentifier}(buf|not)${endOfIdentifier}\s*
         end: (\;)\s*
         beginCaptures:
           "1": { name: entity.name.type.sv }
@@ -3599,7 +3617,7 @@ repository:
           - include: "#delay2"
           - include: "#n-output-gate-instance"
           - include: "#comma"
-      - begin: \b(tranif0|tranif1|rtranif1|rtranif0)\b\s*
+      - begin: ${startOfIdentifier}(tranif0|tranif1|rtranif1|rtranif0)${endOfIdentifier}\s*
         end: (\;)\s*
         beginCaptures:
           "1": { name: entity.name.type.sv }
@@ -3609,7 +3627,7 @@ repository:
           - include: "#delay2"
           - include: "#pass-enable-switch-instance"
           - include: "#comma"
-      - begin: \b(tran|rtran)\b\s*
+      - begin: ${startOfIdentifier}(tran|rtran)${endOfIdentifier}\s*
         end: (\;)\s*
         beginCaptures:
           "1": { name: entity.name.type.sv }
@@ -3618,7 +3636,7 @@ repository:
         patterns:
           - include: "#pass-switch-instance"
           - include: "#comma"
-      - begin: \b(pulldown)\b\s*
+      - begin: ${startOfIdentifier}(pulldown)${endOfIdentifier}\s*
         end: (\;)\s*
         beginCaptures:
           "1": { name: entity.name.type.sv }
@@ -3628,7 +3646,7 @@ repository:
           - include: "#pulldown-strength"
           - include: "#pull-gate-instance"
           - include: "#comma"
-      - begin: \b(pullup)\b\s*
+      - begin: ${startOfIdentifier}(pullup)${endOfIdentifier}\s*
         end: (\;)\s*
         beginCaptures:
           "1": { name: entity.name.type.sv }
@@ -3746,42 +3764,42 @@ repository:
   # A.3.2 Primitive strengths
   pulldown-strength:
     patterns:
-      - match: (\()\s*\b(supply0|strong0|pull0|weak0)\b\s*(,)\s*\b(supply1|strong1|pull1|weak1)\b\s*(\))\s*
+      - match: (\()\s*${startOfIdentifier}(supply0|strong0|pull0|weak0)${endOfIdentifier}\s*(,)\s*${startOfIdentifier}(supply1|strong1|pull1|weak1)${endOfIdentifier}\s*(\))\s*
         captures:
           "1": { name: punctuation.section.group.begin.sv }
           "2": { name: storage.modifier.strength.sv }
           "3": { name: punctuation.separator.comma.sv }
           "4": { name: storage.modifier.strength.sv }
           "5": { name: punctuation.section.group.end.sv }
-      - match: (\()\s*\b(supply1|strong1|pull1|weak1)\b\s*(,)\s*\b(supply0|strong0|pull0|weak0)\b\s*(\))\s*
+      - match: (\()\s*${startOfIdentifier}(supply1|strong1|pull1|weak1)${endOfIdentifier}\s*(,)\s*${startOfIdentifier}(supply0|strong0|pull0|weak0)${endOfIdentifier}\s*(\))\s*
         captures:
           "1": { name: punctuation.section.group.begin.sv }
           "2": { name: storage.modifier.strength.sv }
           "3": { name: punctuation.separator.comma.sv }
           "4": { name: storage.modifier.strength.sv }
           "5": { name: punctuation.section.group.end.sv }
-      - match: (\()\s*\b(supply0|strong0|pull0|weak0)\b\s*(\))\s*
+      - match: (\()\s*${startOfIdentifier}(supply0|strong0|pull0|weak0)${endOfIdentifier}\s*(\))\s*
         captures:
           "1": { name: punctuation.section.group.begin.sv }
           "2": { name: storage.modifier.strength.sv }
           "3": { name: punctuation.section.group.end.sv }
   pullup-strength:
     patterns:
-      - match: (\()\s*\b(supply0|strong0|pull0|weak0)\b\s*(,)\s*\b(supply1|strong1|pull1|weak1)\b\s*(\))\s*
+      - match: (\()\s*${startOfIdentifier}(supply0|strong0|pull0|weak0)${endOfIdentifier}\s*(,)\s*${startOfIdentifier}(supply1|strong1|pull1|weak1)${endOfIdentifier}\s*(\))\s*
         captures:
           "1": { name: punctuation.section.group.begin.sv }
           "2": { name: storage.modifier.strength.sv }
           "3": { name: punctuation.separator.comma.sv }
           "4": { name: storage.modifier.strength.sv }
           "5": { name: punctuation.section.group.end.sv }
-      - match: (\()\s*\b(supply1|strong1|pull1|weak1)\b\s*(,)\s*\b(supply0|strong0|pull0|weak0)\b\s*(\))\s*
+      - match: (\()\s*${startOfIdentifier}(supply1|strong1|pull1|weak1)${endOfIdentifier}\s*(,)\s*${startOfIdentifier}(supply0|strong0|pull0|weak0)${endOfIdentifier}\s*(\))\s*
         captures:
           "1": { name: punctuation.section.group.begin.sv }
           "2": { name: storage.modifier.strength.sv }
           "3": { name: punctuation.separator.comma.sv }
           "4": { name: storage.modifier.strength.sv }
           "5": { name: punctuation.section.group.end.sv }
-      - match: (\()\s*\b(supply1|strong1|pull1|weak1)\b\s*(\))\s*
+      - match: (\()\s*${startOfIdentifier}(supply1|strong1|pull1|weak1)${endOfIdentifier}\s*(\))\s*
         captures:
           "1": { name: punctuation.section.group.begin.sv }
           "2": { name: storage.modifier.strength.sv }
@@ -3807,31 +3825,31 @@ repository:
       - include: "#expression"
   # A.3.4 Primitive gate and switch types
   cmos-switchtype:
-    match: \b(cmos|rcmos)\b\s*
+    match: ${startOfIdentifier}(cmos|rcmos)${endOfIdentifier}\s*
     captures:
       "1": { name: entity.name.type.sv }
   enable-gatetype:
-    match: \b(bufif0|bufif1|notif0|notif1)\b\s*
+    match: ${startOfIdentifier}(bufif0|bufif1|notif0|notif1)${endOfIdentifier}\s*
     captures:
       "1": { name: entity.name.type.sv }
   mos-switchtype:
-    match: \b(nmos|pmos|rnmos|rpmos)\b\s*
+    match: ${startOfIdentifier}(nmos|pmos|rnmos|rpmos)${endOfIdentifier}\s*
     captures:
       "1": { name: entity.name.type.sv }
   n-input-gatetype:
-    match: \b(and|nand|or|nor|xor|xnor)\b\s*
+    match: ${startOfIdentifier}(and|nand|or|nor|xor|xnor)${endOfIdentifier}\s*
     captures:
       "1": { name: entity.name.type.sv }
   n-output-gatetype:
-    match: \b(buf|not)\b\s*
+    match: ${startOfIdentifier}(buf|not)${endOfIdentifier}\s*
     captures:
       "1": { name: entity.name.type.sv }
   pass-en-switchtype:
-    match: \b(tranif0|tranif1|rtranif1|rtranif0)\b\s*
+    match: ${startOfIdentifier}(tranif0|tranif1|rtranif1|rtranif0)${endOfIdentifier}\s*
     captures:
       "1": { name: entity.name.type.sv }
   pass-switchtype:
-    match: \b(tran|rtran)\b\s*
+    match: ${startOfIdentifier}(tran|rtran)${endOfIdentifier}\s*
     captures:
       "1": { name: entity.name.type.sv }
   # A.4 Instantiations
@@ -3884,7 +3902,7 @@ repository:
       - include: "#param-expression"
   named-parameter-assignment:
     name: meta.named-parameter-assignment.sv
-    begin: (?<!\w)(\.)\s*(${identifier})\s*
+    begin: (?<!${identifierCharacter})(\.)\s*(${identifier})\s*
     # Also close on a compiler directive (`else/`endif/...) so an assignment
     # with no trailing comma before the directive does not swallow it.
     end: (?=\)|,|`)
@@ -3932,7 +3950,7 @@ repository:
         captures:
           "1": { name: punctuation.definition.wildcard.sv }
       - name: meta.named-port-connection.sv
-        begin: (?<!\w)(\.)\s*(${identifier})\s*
+        begin: (?<!${identifierCharacter})(\.)\s*(${identifier})\s*
         # Also close on a compiler directive (`else/`endif/...) so a connection
         # with no trailing comma before the directive does not swallow it.
         end: (?=\)|,|`)
@@ -3964,8 +3982,8 @@ repository:
   # A.4.2 Generated instantiation
   generate-region:
     name: meta.generate-region.sv
-    begin: \b(generate)\b\s*
-    end: \b(endgenerate)\b\s*|${blocksFailSafe}
+    begin: ${startOfIdentifier}(generate)${endOfIdentifier}\s*
+    end: ${startOfIdentifier}(endgenerate)${endOfIdentifier}\s*|${blocksFailSafe}
     beginCaptures:
       "1": { name: keyword.control.$1.sv }
     endCaptures:
@@ -3977,7 +3995,7 @@ repository:
   # module, interface, program or checker, so one rule reads both headers
   loop-generate-construct-or-for-loop:
     name: meta.for.sv
-    begin: ${keywordStart}\b(for)\b\s*
+    begin: ${keywordStart}${startOfIdentifier}(for)${endOfIdentifier}\s*
     end: ${keywordGroupEnd}
     beginCaptures:
       "1": { name: keyword.control.for.sv }
@@ -3998,7 +4016,7 @@ repository:
           - include: "#expression"
   genvar-initialization:
     patterns:
-      - match: ${keywordStart}\b(genvar)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(genvar)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.genvar.sv }
       - include: "#genvar-identifier"
@@ -4014,7 +4032,7 @@ repository:
       - include: "#case-generate-construct"
   if-generate-construct:
     patterns:
-      - begin: ${keywordStart}\b(if)\b\s*
+      - begin: ${keywordStart}${startOfIdentifier}(if)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
@@ -4027,18 +4045,18 @@ repository:
               "1": { name: punctuation.section.group.end.sv }
             patterns:
               - include: "#constant-expression"
-      - match: ${keywordStart}\b(else)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(else)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.$1.sv }
   case-generate-construct:
-    begin: (?=\b(case)\b)
-    end: \b(endcase)\b\s*|${itemsFailSafe}
+    begin: (?=${startOfIdentifier}(case)${endOfIdentifier})
+    end: ${startOfIdentifier}(endcase)${endOfIdentifier}\s*|${itemsFailSafe}
     endCaptures:
       "1": { name: keyword.control.$1.sv }
     patterns:
       # Header
       - name: meta.case-generate-construct-header.sv
-        begin: ${keywordStart}\b(case)\b\s*
+        begin: ${keywordStart}${startOfIdentifier}(case)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
@@ -4054,12 +4072,12 @@ repository:
       # Body
       - name: meta.case-generate-construct-body.sv
         begin: ${keywordGroupBodyStart}
-        end: (?=\b(endcase)\b)|${itemsFailSafe}
+        end: (?=${startOfIdentifier}(endcase)${endOfIdentifier})|${itemsFailSafe}
         patterns:
           - include: "#case-generate-item"
   case-generate-item:
     patterns:
-      - match: \b(default)\b\s*
+      - match: ${startOfIdentifier}(default)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.default.sv }
       - include: "#constant-expression"
@@ -4069,16 +4087,16 @@ repository:
     patterns:
       # The seq-block and generate-block have the same beginning ('begin'). Therefore, include 'generate-item' in seq-block.
       - include: "#generate-item"
-      - match: \b(${identifier})\s*(\:)\s*(?!\:)
+      - match: (${identifier})\s*(\:)\s*(?!\:)
         captures:
           "1":
             patterns:
               - include: "#block-identifier"
           "2": { name: punctuation.separator.colon.sv }
-      - match: ${keywordStart}\b(begin)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(begin)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.begin.sv }
-      - match: ${keywordStart}\b(end)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(end)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.end.sv }
       - match: (\:)\s*(${identifier})\s*
@@ -4096,7 +4114,7 @@ repository:
   # A.6.1 Continuous assignment and net alias statements
   continuous-assign:
     patterns:
-      - match: ${keywordStart}\b(assign)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(assign)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.assign.sv }
       - include: "#drive-strength"
@@ -4104,7 +4122,7 @@ repository:
       - include: "#delay-control"
   net-alias:
     name: meta.net-alias.sv
-    begin: ${keywordStart}\b(alias)\b\s*
+    begin: ${keywordStart}${startOfIdentifier}(alias)${endOfIdentifier}\s*
     end: (\;)\s*|${itemsFailSafe}
     beginCaptures:
       "1": { name: keyword.control.alias.sv }
@@ -4116,19 +4134,19 @@ repository:
   # A.6.2 Procedural blocks and assignments
   initial-construct:
     patterns:
-      - match: ${keywordStart}\b(initial)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(initial)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.initial.sv }
       - include: "#statement-or-null"
   always-construct:
     patterns:
-      - match: ${keywordStart}\b(always|always_comb|always_latch|always_ff)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(always|always_comb|always_latch|always_ff)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.$1.sv }
       - include: "#statement"
   final-construct:
     patterns:
-      - match: ${keywordStart}\b(final)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(final)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.final.sv }
       - include: "#function-statement"
@@ -4152,7 +4170,7 @@ repository:
           "1": { name: keyword.operator.assignment.sv }
   procedural-continuous-assignment:
     name: meta.procedural-continuous-assignment.sv
-    begin: \b(assign|deassign|force|release)\b\s*
+    begin: ${startOfIdentifier}(assign|deassign|force|release)${endOfIdentifier}\s*
     end: (?=\;)|${statementsFailSafe}
     beginCaptures:
       "1": { name: keyword.control.$1.sv }
@@ -4165,13 +4183,13 @@ repository:
   # A.6.3 Parallel and sequential blocks
   action-block:
     patterns:
-      - match: ${keywordStart}\b(else)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(else)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.$1.sv }
   seq-block:
     name: meta.seq-block.sv
-    begin: \b(begin)\b\s*(?:(\:)\s*(${identifier})\s*)?
-    end: \b(end)\b\s*(?:(\:)\s*(${identifier})\s*)?|${itemsFailSafe}
+    begin: ${startOfIdentifier}(begin)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?
+    end: ${startOfIdentifier}(end)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${itemsFailSafe}
     beginCaptures:
       "1": { name: keyword.control.begin.sv }
       "2": { name: punctuation.separator.colon.sv }
@@ -4190,8 +4208,8 @@ repository:
       - include: "#statement-or-null"
   par-block:
     name: meta.par-block.sv
-    begin: ${keywordStart}\b(fork)\b\s*(?:(\:)\s*(${identifier})\s*)?
-    end: \b(join|join_any|join_none)\b\s*(?:(\:)\s*(${identifier})\s*)?|${itemsFailSafe}
+    begin: ${keywordStart}${startOfIdentifier}(fork)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?
+    end: ${startOfIdentifier}(join|join_any|join_none)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${itemsFailSafe}
     beginCaptures:
       "1": { name: keyword.control.fork.sv }
       "2": { name: punctuation.separator.colon.sv }
@@ -4280,7 +4298,7 @@ repository:
     patterns:
       - include: "#delay-control"
       - include: "#event-control"
-      - begin: ${keywordStart}\b(repeat)\b\s*
+      - begin: ${keywordStart}${startOfIdentifier}(repeat)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
@@ -4340,11 +4358,11 @@ repository:
     patterns:
       - include: "#edge-identifier"
       - include: "#expression"
-      - match: \b(iff)\b\s*
+      - match: ${startOfIdentifier}(iff)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.iff.sv }
       - include: "#sequence-instance"
-      - match: \b(or)\b\s*
+      - match: ${startOfIdentifier}(or)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.or.sv }
       - include: "#comma"
@@ -4363,7 +4381,7 @@ repository:
       - include: "#cycle-delay"
   jump-statement:
     patterns:
-      - begin: \b(return)\b\s*
+      - begin: ${startOfIdentifier}(return)${endOfIdentifier}\s*
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
         end: (\;)\s*|${statementsFailSafe}
@@ -4371,24 +4389,24 @@ repository:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#expression"
-      - match: \b(break|continue)\b\s*(?:(\;)\s*)?
+      - match: ${startOfIdentifier}(break|continue)${endOfIdentifier}\s*(?:(\;)\s*)?
         captures:
           "1": { name: keyword.control.$1.sv }
           "2": { name: punctuation.terminator.semicolon.sv }
       - include: "#semicolon"
   wait-statement:
     patterns:
-      - match: \b(wait)\b\s*\b(fork)\b\s*
+      - match: ${startOfIdentifier}(wait)${endOfIdentifier}\s*${startOfIdentifier}(fork)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.$1.sv }
           "2": { name: keyword.control.$2.sv }
-      - begin: \b(wait)\b\s*
+      - begin: ${startOfIdentifier}(wait)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
         patterns:
           - include: "#keyword-expression-group"
-      - begin: \b(wait_order)\b\s*
+      - begin: ${startOfIdentifier}(wait_order)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
@@ -4429,11 +4447,11 @@ repository:
       # inside the region below it is unreachable, because that region's
       # fail-safe end counts fork as the start of the next statement and an end
       # outranks the region's own patterns.
-      - match: ${keywordStart}\b(disable)\b\s+\b(fork)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(disable)${endOfIdentifier}\s+${startOfIdentifier}(fork)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.$1.sv }
           "2": { name: keyword.control.$2.sv }
-      - begin: ${keywordStart}\b(disable)\b\s*(?!\s*\biff\b)
+      - begin: ${keywordStart}${startOfIdentifier}(disable)${endOfIdentifier}\s*(?!\s*${startOfIdentifier}iff${endOfIdentifier})
         end: (\;)\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.control.disable.sv }
@@ -4447,7 +4465,7 @@ repository:
     patterns:
       - include: "#unique-priority"
       - name: meta.conditional-statement.sv
-        begin: ${keywordStart}\b(if)\b\s*
+        begin: ${keywordStart}${startOfIdentifier}(if)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
@@ -4461,11 +4479,11 @@ repository:
             patterns:
               - include: "#cond-predicate"
               - include: "#expression"
-      - match: ${keywordStart}\b(else)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(else)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.$1.sv }
   unique-priority:
-    match: (?<!\.)\b(unique|unique0|priority)\b\s*
+    match: (?<!\.)${startOfIdentifier}(unique|unique0|priority)${endOfIdentifier}\s*
     captures:
       "1": { name: keyword.control.$1.sv }
   cond-predicate:
@@ -4479,7 +4497,7 @@ repository:
       - include: "#cond-pattern"
   cond-pattern:
     name: meta.cond-pattern.sv
-    begin: ${keywordStart}\b(matches)\b\s*
+    begin: ${keywordStart}${startOfIdentifier}(matches)${endOfIdentifier}\s*
     end: (?=\&\&\&|\)|\?)
     beginCaptures:
       "1": { name: keyword.control.matches.sv }
@@ -4490,14 +4508,14 @@ repository:
     patterns:
       - include: "#unique-priority"
       - name: meta.case-statement.sv
-        begin: (?=\b(case|casex|casez)\b)
-        end: \b(endcase)\b\s*|${itemsFailSafe}
+        begin: (?=${startOfIdentifier}(case|casex|casez)${endOfIdentifier})
+        end: ${startOfIdentifier}(endcase)${endOfIdentifier}\s*|${itemsFailSafe}
         endCaptures:
           "1": { name: keyword.control.$1.sv }
         patterns:
           # Header
           - name: meta.case-statement-header.sv
-            begin: \b(case|casex|casez)\b\s*
+            begin: ${startOfIdentifier}(case|casex|casez)${endOfIdentifier}\s*
             end: ${keywordGroupEnd}
             beginCaptures:
               "1": { name: keyword.control.$1.sv }
@@ -4513,19 +4531,19 @@ repository:
           # Body
           - name: meta.case-statement-body.sv
             begin: ${keywordGroupBodyStart}
-            end: (?=\b(endcase)\b)|${itemsFailSafe}
+            end: (?=${startOfIdentifier}(endcase)${endOfIdentifier})|${itemsFailSafe}
             patterns:
-              - match: \b(matches)\b\s*
+              - match: ${startOfIdentifier}(matches)${endOfIdentifier}\s*
                 captures:
                   "1": { name: keyword.control.matches.sv }
-              - match: \b(inside)\b\s*
+              - match: ${startOfIdentifier}(inside)${endOfIdentifier}\s*
                 captures:
                   "1": { name: keyword.control.$1.sv }
               - include: "#case-pattern-item"
               - include: "#case-item"
               - include: "#case-inside-item"
   case-keyword:
-    match: \b(case|casex|casez)\b\s*
+    match: ${startOfIdentifier}(case|casex|casez)${endOfIdentifier}\s*
     captures:
       "1": { name: keyword.control.$1.sv }
   case-expression:
@@ -4535,7 +4553,7 @@ repository:
     patterns:
       - include: "#colon"
       - include: "#comma"
-      - match: \b(default)\b\s*
+      - match: ${startOfIdentifier}(default)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.default.sv }
       - include: "#case-item-expression"
@@ -4546,7 +4564,7 @@ repository:
         captures:
           "1": { name: keyword.operator.andandand.sv }
       - include: "#colon"
-      - match: \b(default)\b\s*
+      - match: ${startOfIdentifier}(default)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.default.sv }
       - include: "#expression"
@@ -4555,7 +4573,7 @@ repository:
   case-inside-item:
     patterns:
       - include: "#colon"
-      - match: \b(default)\b\s*
+      - match: ${startOfIdentifier}(default)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.default.sv }
       - include: "#open-range-list"
@@ -4564,8 +4582,8 @@ repository:
     patterns:
       - include: "#expression"
   randcase-statement:
-    begin: \b(randcase)\b\s*
-    end: \b(endcase)\b\s*|${itemsFailSafe}
+    begin: ${startOfIdentifier}(randcase)${endOfIdentifier}\s*
+    end: ${startOfIdentifier}(endcase)${endOfIdentifier}\s*|${itemsFailSafe}
     beginCaptures:
       "1": { name: keyword.control.$1.sv }
     endCaptures:
@@ -4598,7 +4616,7 @@ repository:
       # It is possible for assignment pattern to have an expression
       - include: "#expression"
       - include: "#constant-expression"
-      - match: \b(tagged)\b\s+(${identifier})\s*
+      - match: ${startOfIdentifier}(tagged)${endOfIdentifier}\s+(${identifier})\s*
         captures:
           "1": { name: keyword.other.tagged.sv }
           "2": { name: variable.other.enummember.sv }
@@ -4612,7 +4630,7 @@ repository:
     endCaptures:
       "1": { name: punctuation.section.braces.end.sv }
     patterns:
-      - match: \b(default)\b\s*
+      - match: ${startOfIdentifier}(default)${endOfIdentifier}\s*
         name: keyword.other.default.sv
       - include: "#pattern"
       # Replication case
@@ -4651,7 +4669,7 @@ repository:
       - include: "#assignment-pattern-key"
   assignment-pattern-key:
     patterns:
-      - match: \b(default)\b\s*
+      - match: ${startOfIdentifier}(default)${endOfIdentifier}\s*
         name: keyword.other.default.sv
       - include: "#simple-type"
   assignment-pattern-expression:
@@ -4682,11 +4700,11 @@ repository:
   # A.6.8 Looping statements
   loop-statement:
     patterns:
-      - match: ${keywordStart}\b(forever)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(forever)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.$1.sv }
       - name: meta.loop-statement.sv
-        begin: ${keywordStart}\b(repeat|while)\b\s*
+        begin: ${keywordStart}${startOfIdentifier}(repeat|while)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
@@ -4694,11 +4712,11 @@ repository:
           - include: "#keyword-expression-group"
       # A for loop is read by #loop-generate-construct-or-for-loop, which
       # #statement-item tries first
-      - match: ${keywordStart}\b(do)\b\s*
+      - match: ${keywordStart}${startOfIdentifier}(do)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.$1.sv }
       - name: meta.loop-statement.sv
-        begin: ${keywordStart}\b(foreach)\b\s*
+        begin: ${keywordStart}${startOfIdentifier}(foreach)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
@@ -4717,7 +4735,7 @@ repository:
       - include: "#for-variable-declaration"
   for-variable-declaration:
     patterns:
-      - match: \b(var)\b\s*
+      - match: ${startOfIdentifier}(var)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.var.sv }
       - include: "#equals"
@@ -4773,7 +4791,7 @@ repository:
   simple-immediate-assert-statement:
     patterns:
       - name: meta.assertion-statement.sv
-        begin: ${keywordStart}\b(assert)\b\s*(?!\s*(?:#0|\bfinal\b))
+        begin: ${keywordStart}${startOfIdentifier}(assert)${endOfIdentifier}\s*(?!\s*(?:#0|${startOfIdentifier}final${endOfIdentifier}))
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.assert.sv }
@@ -4783,7 +4801,7 @@ repository:
   simple-immediate-assume-statement:
     patterns:
       - name: meta.assumption-statement.sv
-        begin: ${keywordStart}\b(assume)\b\s*(?!\s*(?:#0|\bfinal\b))
+        begin: ${keywordStart}${startOfIdentifier}(assume)${endOfIdentifier}\s*(?!\s*(?:#0|${startOfIdentifier}final${endOfIdentifier}))
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
@@ -4793,7 +4811,7 @@ repository:
   simple-immediate-cover-statement:
     patterns:
       - name: meta.cover-statement.sv
-        begin: ${keywordStart}\b(cover)\b\s*(?!\s*(?:#0|\bfinal\b))
+        begin: ${keywordStart}${startOfIdentifier}(cover)${endOfIdentifier}\s*(?!\s*(?:#0|${startOfIdentifier}final${endOfIdentifier}))
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
@@ -4807,7 +4825,7 @@ repository:
   deferred-immediate-assert-statement:
     patterns:
       - name: meta.assertion-statement.sv
-        begin: ${keywordStart}\b(assert)\b\s*(\#)\s*(0)\s*
+        begin: ${keywordStart}${startOfIdentifier}(assert)${endOfIdentifier}\s*(\#)\s*(0)\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.assert.sv }
@@ -4816,7 +4834,7 @@ repository:
         patterns:
           - include: "#keyword-expression-group"
       - name: meta.assertion-statement.sv
-        begin: ${keywordStart}\b(assert)\b\s*\b(final)\b\s*
+        begin: ${keywordStart}${startOfIdentifier}(assert)${endOfIdentifier}\s*${startOfIdentifier}(final)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.assert.sv }
@@ -4827,7 +4845,7 @@ repository:
   deferred-immediate-assume-statement:
     patterns:
       - name: meta.assumption-statement.sv
-        begin: ${keywordStart}\b(assume)\b\s*(\#)\s*(0)\s*
+        begin: ${keywordStart}${startOfIdentifier}(assume)${endOfIdentifier}\s*(\#)\s*(0)\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.assume.sv }
@@ -4836,7 +4854,7 @@ repository:
         patterns:
           - include: "#keyword-expression-group"
       - name: meta.assumption-statement.sv
-        begin: ${keywordStart}\b(assume)\b\s*\b(final)\b\s*
+        begin: ${keywordStart}${startOfIdentifier}(assume)${endOfIdentifier}\s*${startOfIdentifier}(final)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.assume.sv }
@@ -4847,7 +4865,7 @@ repository:
   deferred-immediate-cover-statement:
     patterns:
       - name: meta.cover-statement.sv
-        begin: ${keywordStart}\b(cover)\b\s*(\#)\s*(0)\s*
+        begin: ${keywordStart}${startOfIdentifier}(cover)${endOfIdentifier}\s*(\#)\s*(0)\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.cover.sv }
@@ -4856,7 +4874,7 @@ repository:
         patterns:
           - include: "#keyword-expression-group"
       - name: meta.cover-statement.sv
-        begin: ${keywordStart}\b(cover)\b\s*\b(final)\b\s*
+        begin: ${keywordStart}${startOfIdentifier}(cover)${endOfIdentifier}\s*${startOfIdentifier}(final)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.cover.sv }
@@ -4868,8 +4886,8 @@ repository:
     patterns:
       # `default clocking id;` names an existing block, see default-clocking-specification
       - name: meta.clocking-declaration.sv
-        begin: (?:\b(default)\b\s+)?\b(clocking)\b(?!\s*${identifier}\s*\;)\s*(?:(\b${identifier}\b)\s*)?
-        end: \b(endclocking)\b\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
+        begin: (?:${startOfIdentifier}(default)${endOfIdentifier}\s+)?${startOfIdentifier}(clocking)${endOfIdentifier}(?!\s*${identifier}\s*\;)\s*(?:(${identifier})\s*)?
+        end: ${startOfIdentifier}(endclocking)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
         beginCaptures:
           "1": { name: keyword.other.default.sv }
           "2": { name: storage.type.clocking.sv }
@@ -4882,8 +4900,8 @@ repository:
           - include: "#clocking-event"
           - include: "#clocking-item"
       - name: meta.clocking-declaration.sv
-        begin: (?:\b(global)\b\s+)?\b(clocking)\b\s*(?:(\b${identifier}\b)\s*)?
-        end: \b(endclocking)\b\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
+        begin: (?:${startOfIdentifier}(global)${endOfIdentifier}\s+)?${startOfIdentifier}(clocking)${endOfIdentifier}\s*(?:(${identifier})\s*)?
+        end: ${startOfIdentifier}(endclocking)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.global.sv }
           "2": { name: storage.type.clocking.sv }
@@ -4914,7 +4932,7 @@ repository:
           - include: "#event-expression"
   clocking-item:
     patterns:
-      - begin: \b(default)\b\s*
+      - begin: ${startOfIdentifier}(default)${endOfIdentifier}\s*
         end: (\;)\s*
         beginCaptures:
           "1": { name: keyword.other.default.sv }
@@ -4929,16 +4947,16 @@ repository:
       - include: "#semicolon"
   default-skew:
     patterns:
-      - match: \b(input|output)\b\s*
+      - match: ${startOfIdentifier}(input|output)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.$1.sv }
       - include: "#clocking-skew"
   clocking-direction:
     patterns:
-      - match: \b(inout)\b\s*
+      - match: ${startOfIdentifier}(inout)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.$1.sv }
-      - match: \b(input|output)\b\s*
+      - match: ${startOfIdentifier}(input|output)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.$1.sv }
       - include: "#clocking-skew"
@@ -4994,12 +5012,12 @@ repository:
       - include: "#select"
   # A.6.12 Randsequence
   randsequence-statement:
-    begin: (?=\b(randsequence)\b)
-    end: \b(endsequence)\b\s*|${itemsFailSafe}
+    begin: (?=${startOfIdentifier}(randsequence)${endOfIdentifier})
+    end: ${startOfIdentifier}(endsequence)${endOfIdentifier}\s*|${itemsFailSafe}
     endCaptures:
       "1": { name: keyword.control.$1.sv }
     patterns:
-      - begin: \b(randsequence)\b\s*
+      - begin: ${startOfIdentifier}(randsequence)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
@@ -5013,7 +5031,7 @@ repository:
             patterns:
               - include: "#production-identifier"
       - begin: ${keywordGroupBodyStart}
-        end: (?=\b(endsequence)\b)|${itemsFailSafe}
+        end: (?=${startOfIdentifier}(endsequence)${endOfIdentifier})|${itemsFailSafe}
         patterns:
           - include: "#production"
   production:
@@ -5051,7 +5069,7 @@ repository:
       - include: "#rs-production-list"
   rs-production-list:
     patterns:
-      - match: \b(rand)\b\s+\b(join)\b\s*
+      - match: ${startOfIdentifier}(rand)${endOfIdentifier}\s+${startOfIdentifier}(join)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.rand.sv }
           "2": { name: keyword.control.join.sv }
@@ -5110,31 +5128,31 @@ repository:
   rs-if-else:
     patterns:
       - name: meta.rs-if-else.sv
-        begin: \b(if)\b\s*
+        begin: ${startOfIdentifier}(if)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
         patterns:
           - include: "#keyword-expression-group"
-      - match: \b(else)\b\s*
+      - match: ${startOfIdentifier}(else)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.$1.sv }
   rs-repeat:
     patterns:
       - name: meta.rs-repeat.sv
-        begin: \b(repeat)\b\s*
+        begin: ${startOfIdentifier}(repeat)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
         patterns:
           - include: "#keyword-expression-group"
   rs-case:
-    begin: (?=\b(case)\b)
-    end: \b(endcase)\b\s*|${itemsFailSafe}
+    begin: (?=${startOfIdentifier}(case)${endOfIdentifier})
+    end: ${startOfIdentifier}(endcase)${endOfIdentifier}\s*|${itemsFailSafe}
     endCaptures:
       "1": { name: keyword.control.$1.sv }
     patterns:
-      - begin: \b(case)\b\s*
+      - begin: ${startOfIdentifier}(case)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
@@ -5148,7 +5166,7 @@ repository:
             patterns:
               - include: "#case-expression"
       - begin: ${keywordGroupBodyStart}
-        end: (?=\b(endcase)\b)|${itemsFailSafe}
+        end: (?=${startOfIdentifier}(endcase)${endOfIdentifier})|${itemsFailSafe}
         patterns:
           - include: "#rs-case-item"
   rs-case-item:
@@ -5161,7 +5179,7 @@ repository:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#production-item"
-      - match: \b(default)\b\s*
+      - match: ${startOfIdentifier}(default)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.default.sv }
       - include: "#case-item-expression"
@@ -5169,8 +5187,8 @@ repository:
   # A.7.1 Specify block declaration
   specify-block:
     name: meta.specify-block.sv
-    begin: \b(specify)\b\s*
-    end: \b(endspecify)\b\s*|${itemsFailSafe}
+    begin: ${startOfIdentifier}(specify)${endOfIdentifier}\s*
+    end: ${startOfIdentifier}(endspecify)${endOfIdentifier}\s*|${itemsFailSafe}
     beginCaptures:
       "1": { name: storage.type.specify.sv }
     endCaptures:
@@ -5186,7 +5204,7 @@ repository:
       - include: "#system-timing-check"
   pulsestyle-declaration:
     patterns:
-      - begin: \b(pulsestyle_onevent)\b\s*
+      - begin: ${startOfIdentifier}(pulsestyle_onevent)${endOfIdentifier}\s*
         end: (\;)\s*
         beginCaptures:
           "1": { name: keyword.other.$1.sv }
@@ -5194,7 +5212,7 @@ repository:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#list-of-path-outputs"
-      - begin: \b(pulsestyle_ondetect)\b\s*
+      - begin: ${startOfIdentifier}(pulsestyle_ondetect)${endOfIdentifier}\s*
         end: (\;)\s*
         beginCaptures:
           "1": { name: keyword.other.$1.sv }
@@ -5204,7 +5222,7 @@ repository:
           - include: "#list-of-path-outputs"
   showcancelled-declaration:
     patterns:
-      - begin: \b(showcancelled)\b\s*
+      - begin: ${startOfIdentifier}(showcancelled)${endOfIdentifier}\s*
         end: (\;)\s*
         beginCaptures:
           "1": { name: keyword.other.$1.sv }
@@ -5212,7 +5230,7 @@ repository:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#list-of-path-outputs"
-      - begin: \b(noshowcancelled)\b\s*
+      - begin: ${startOfIdentifier}(noshowcancelled)${endOfIdentifier}\s*
         end: (\;)\s*
         beginCaptures:
           "1": { name: keyword.other.$1.sv }
@@ -5518,13 +5536,13 @@ repository:
       - include: "#expression"
   edge-identifier:
     patterns:
-      - match: \b(posedge|negedge|edge)\b\s*
+      - match: ${startOfIdentifier}(posedge|negedge|edge)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.$1.sv }
   state-dependent-path-declaration:
     patterns:
       - name: meta.state-dependent-path-declaration.sv
-        begin: \b(if)\b\s*
+        begin: ${startOfIdentifier}(if)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
@@ -5537,7 +5555,7 @@ repository:
               "1": { name: punctuation.section.group.end.sv }
             patterns:
               - include: "#module-path-expression"
-      - match: \b(ifnone)\b\s*
+      - match: ${startOfIdentifier}(ifnone)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.ifnone.sv }
   polarity-operator:
@@ -5565,7 +5583,7 @@ repository:
   # its arguments, and holding the parenthesized arguments as a child region
   setup-timing-check:
     name: meta.setup-timing-check.sv
-    begin: (\$setup)\b\s*
+    begin: (\$setup)${endOfIdentifier}\s*
     end: ${timingCheckEnd}
     beginCaptures:
       "1": { name: keyword.other.setup.sv }
@@ -5603,7 +5621,7 @@ repository:
                       - include: "#notifier"
   hold-timing-check:
     name: meta.hold-timing-check.sv
-    begin: (\$hold)\b\s*
+    begin: (\$hold)${endOfIdentifier}\s*
     end: ${timingCheckEnd}
     beginCaptures:
       "1": { name: keyword.other.hold.sv }
@@ -5641,7 +5659,7 @@ repository:
                       - include: "#notifier"
   setuphold-timing-check:
     name: meta.setuphold-timing-check.sv
-    begin: (\$setuphold)\b\s*
+    begin: (\$setuphold)${endOfIdentifier}\s*
     end: ${timingCheckEnd}
     beginCaptures:
       "1": { name: keyword.other.setuphold.sv }
@@ -5709,7 +5727,7 @@ repository:
                                           - include: "#delayed-data"
   recovery-timing-check:
     name: meta.recovery-timing-check.sv
-    begin: (\$recovery)\b\s*
+    begin: (\$recovery)${endOfIdentifier}\s*
     end: ${timingCheckEnd}
     beginCaptures:
       "1": { name: keyword.other.recovery.sv }
@@ -5747,7 +5765,7 @@ repository:
                       - include: "#notifier"
   removal-timing-check:
     name: meta.removal-timing-check.sv
-    begin: (\$removal)\b\s*
+    begin: (\$removal)${endOfIdentifier}\s*
     end: ${timingCheckEnd}
     beginCaptures:
       "1": { name: keyword.other.removal.sv }
@@ -5785,7 +5803,7 @@ repository:
                       - include: "#notifier"
   recrem-timing-check:
     name: meta.recrem-timing-check.sv
-    begin: (\$recrem)\b\s*
+    begin: (\$recrem)${endOfIdentifier}\s*
     end: ${timingCheckEnd}
     beginCaptures:
       "1": { name: keyword.other.recrem.sv }
@@ -5853,7 +5871,7 @@ repository:
                                           - include: "#delayed-data"
   skew-timing-check:
     name: meta.skew-timing-check.sv
-    begin: (\$skew)\b\s*
+    begin: (\$skew)${endOfIdentifier}\s*
     end: ${timingCheckEnd}
     beginCaptures:
       "1": { name: keyword.other.skew.sv }
@@ -5891,7 +5909,7 @@ repository:
                       - include: "#notifier"
   timeskew-timing-check:
     name: meta.timeskew-timing-check.sv
-    begin: (\$timeskew)\b\s*
+    begin: (\$timeskew)${endOfIdentifier}\s*
     end: ${timingCheckEnd}
     beginCaptures:
       "1": { name: keyword.other.timeskew.sv }
@@ -5941,7 +5959,7 @@ repository:
                               - include: "#remain-active-flag"
   fullskew-timing-check:
     name: meta.fullskew-timing-check.sv
-    begin: (\$fullskew)\b\s*
+    begin: (\$fullskew)${endOfIdentifier}\s*
     end: ${timingCheckEnd}
     beginCaptures:
       "1": { name: keyword.other.fullskew.sv }
@@ -5997,7 +6015,7 @@ repository:
                                   - include: "#remain-active-flag"
   period-timing-check:
     name: meta.period-timing-check.sv
-    begin: (\$period)\b\s*
+    begin: (\$period)${endOfIdentifier}\s*
     end: ${timingCheckEnd}
     beginCaptures:
       "1": { name: keyword.other.period.sv }
@@ -6029,7 +6047,7 @@ repository:
                   - include: "#notifier"
   width-timing-check:
     name: meta.width-timing-check.sv
-    begin: (\$width)\b\s*
+    begin: (\$width)${endOfIdentifier}\s*
     end: ${timingCheckEnd}
     beginCaptures:
       "1": { name: keyword.other.width.sv }
@@ -6067,7 +6085,7 @@ repository:
                       - include: "#notifier"
   nochange-timing-check:
     name: meta.nochange-timing-check.sv
-    begin: (\$nochange)\b\s*
+    begin: (\$nochange)${endOfIdentifier}\s*
     end: ${timingCheckEnd}
     beginCaptures:
       "1": { name: keyword.other.nochange.sv }
@@ -6192,7 +6210,7 @@ repository:
   timing-check-event-control:
     patterns:
       - include: "#edge-control-specifier"
-      - match: \b(posedge|negedge|edge)\b\s*
+      - match: ${startOfIdentifier}(posedge|negedge|edge)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.$1.sv }
   specify-terminal-descriptor:
@@ -6201,7 +6219,7 @@ repository:
       - include: "#specify-output-terminal-descriptor"
   edge-control-specifier:
     name: meta.edge-control-specifier.sv
-    begin: \b(edge)\b\s*(\[)\s*
+    begin: ${startOfIdentifier}(edge)${endOfIdentifier}\s*(\[)\s*
     end: (\])\s*|${bracketsFailSafe}
     beginCaptures:
       "1": { name: keyword.other.edge.sv }
@@ -6213,17 +6231,17 @@ repository:
       - include: "#comma"
   edge-descriptor:
     patterns:
-      - match: \b(01|10|[xXzZ][01]|[01][xXzZ])\b\s*
+      - match: ${startOfIdentifier}(01|10|[xXzZ][01]|[01][xXzZ])${endOfIdentifier}\s*
         captures:
           "1": { name: constant.numeric.edge-descriptor.sv }
   zero-or-one:
     patterns:
-      - match: \b(0|1)\b\s*
+      - match: ${startOfIdentifier}(0|1)${endOfIdentifier}\s*
         captures:
           "1": { name: constant.numeric.zero-or-one.sv }
   z-or-x:
     patterns:
-      - match: \b([xXzZ])\b\s*
+      - match: ${startOfIdentifier}([xXzZ])${endOfIdentifier}\s*
         captures:
           "1": { name: constant.numeric.z-or-x.sv }
   timing-check-condition:
@@ -6248,7 +6266,7 @@ repository:
       - include: "#expression"
   scalar-constant:
     patterns:
-      - match: \b(1'b0|1'b1|1'B0|1'B1|'b0|'b1|'B0|'B1|1|0)\b\s*
+      - match: ${startOfIdentifier}(1'b0|1'b1|1'B0|1'B1|'b0|'b1|'B0|'B1|1|0)${endOfIdentifier}\s*
         captures:
           "1": { name: constant.numeric.scalar-constant.sv }
   # A.8 Expressions
@@ -6314,7 +6332,7 @@ repository:
     patterns:
       - include: "#array-range-expression"
       - include: "#expression"
-      - match: \b(with)\b\s*
+      - match: ${startOfIdentifier}(with)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.with.sv }
   array-range-expression:
@@ -6338,7 +6356,7 @@ repository:
       - include: "#function-subroutine-call"
   tf-call:
     name: meta.tf-call.sv
-    begin: (?<!(?:${simpleIdentifierCore})\s+)(${functionIdentifier}|\bnew\b)\s*(\()\s*
+    begin: (?<!${simpleIdentifierCore}\s+)(${functionIdentifier}|${startOfIdentifier}new${endOfIdentifier})\s*(\()\s*
     end: (\))\s*|${bracketsFailSafe}
     beginCaptures:
       "1": { name: entity.name.function.sv }
@@ -6351,7 +6369,7 @@ repository:
   system-tf-call:
     patterns:
       - name: meta.system-tf-call.sv
-        begin: (\$[a-zA-Z0-9_\$]+)\b(\()\s*
+        begin: (\$${identifierCharacter}+)${endOfIdentifier}(\()\s*
         end: (\))\s*|{bracketsFailSafe}
         beginCaptures:
           "1": { name: entity.name.function.sv }
@@ -6360,7 +6378,7 @@ repository:
           "1": { name: punctuation.section.group.end.sv }
         patterns:
           - include: "#list-of-arguments"
-      - match: (\$[a-zA-Z0-9_\$]+)\b
+      - match: (\$${identifierCharacter}+)${endOfIdentifier}
         captures:
           "1": { name: entity.name.function.sv }
   subroutine-call:
@@ -6368,7 +6386,7 @@ repository:
       - include: "#system-tf-call"
       - include: "#tf-call"
       - include: "#method-call"
-      - match: \b(std)\b\s*(\:\:)\s*
+      - match: ${startOfIdentifier}(std)${endOfIdentifier}\s*(\:\:)\s*
         captures:
           "1": { name: entity.name.function.sv }
           "2": { name: punctuation.separator.scope-resolution.sv }
@@ -6378,7 +6396,7 @@ repository:
       - include: "#subroutine-call"
   list-of-arguments:
     patterns:
-      - begin: (?<!\w)(\.)\s*(${identifier})\s*(\()\s*
+      - begin: (?<!${identifierCharacter})(\.)\s*(${identifier})\s*(\()\s*
         end: (\))\s*|${bracketsFailSafe}
         beginCaptures:
           "1": { name: punctuation.definition.named-parameter-assignment.sv }
@@ -6405,7 +6423,7 @@ repository:
       - include: "#randomize-call"
   array-manipulation-call:
     patterns:
-      - begin: \b(with)\b\s*(\()\s*
+      - begin: ${startOfIdentifier}(with)${endOfIdentifier}\s*(\()\s*
         end: (\))\s*|${bracketsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.with.sv }
@@ -6414,7 +6432,7 @@ repository:
           "1": { name: punctuation.section.group.end.sv }
         patterns:
           - include: "#expression"
-      - begin: ${functionIdentifierStart}(${functionIdentifier}|\b(?:unique|and|or|xor))\b\s*(\()\s*
+      - begin: ${functionIdentifierStart}(${functionIdentifier}|${startOfIdentifier}(?:unique|and|or|xor))${endOfIdentifier}\s*(\()\s*
         end: (\))\s*|${bracketsFailSafe}
         beginCaptures:
           "1": { name: entity.name.function.sv }
@@ -6425,7 +6443,7 @@ repository:
           - include: "#list-of-arguments"
   randomize-call:
     patterns:
-      - begin: \b(randomize)\b\s*(\()\s*
+      - begin: ${startOfIdentifier}(randomize)${endOfIdentifier}\s*(\()\s*
         end: (\))\s*|${bracketsFailSafe}
         beginCaptures:
           "1": { name: entity.name.function.sv }
@@ -6434,10 +6452,10 @@ repository:
           "1": { name: punctuation.section.group.end.sv }
         patterns:
           - include: "#variable-identifier-list"
-          - match: \b(null)\b\s*
+          - match: ${startOfIdentifier}(null)${endOfIdentifier}\s*
             captures:
               "1": { name: constant.language.null.sv }
-      - begin: \b(with)\b\s*(\()\s*
+      - begin: ${startOfIdentifier}(with)${endOfIdentifier}\s*(\()\s*
         end: (\))\s*|${bracketsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.with.sv }
@@ -6451,7 +6469,7 @@ repository:
       # subroutine call can appear, stealing streaming concatenations. The
       # region holds only that block, so it ends as soon as the block does,
       # whatever whitespace the block's own end took with it.
-      - begin: \b(with)\b\s*(?=\{)
+      - begin: ${startOfIdentifier}(with)${endOfIdentifier}\s*(?=\{)
         end: (?!\G)|${bracketsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.with.sv }
@@ -6461,7 +6479,7 @@ repository:
     patterns:
       - include: "#implicit-class-handle"
   array-method-name:
-    match: \b(unique|and|or|xor|${functionIdentifier})\b\s*
+    match: ${startOfIdentifier}(unique|and|or|xor|${functionIdentifier})${endOfIdentifier}\s*
     captures:
       "1": { name: entity.name.function.sv }
   # A.8.3 Expressions
@@ -6507,14 +6525,14 @@ repository:
       - include: "#constant-expression"
   constant-param-expression:
     patterns:
-      - match: (\$)\s*(?!\w)
+      - match: (\$)\s*(?!${identifierCharacter})
         captures:
           "1": { name: variable.language.dollar.sv }
       - include: "#constant-mintypmax-expression"
       - include: "#data-type"
   param-expression:
     patterns:
-      - match: (\$)\s*(?!\w)
+      - match: (\$)\s*(?!${identifierCharacter})
         captures:
           "1": { name: variable.language.dollar.sv }
       - include: "#mintypmax-expression"
@@ -6571,7 +6589,7 @@ repository:
           - include: "#operator-assignment"
           - include: "#expression"
           - include: "#macro-text"
-      - begin: \b(with)\b\s*(\[)\s*
+      - begin: ${startOfIdentifier}(with)${endOfIdentifier}\s*(\[)\s*
         end: (\])\s*|${bracketsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.with.sv }
@@ -6589,13 +6607,13 @@ repository:
       - include: "#primary"
       - include: "#conditional-expression"
   tagged-union-expression:
-    match: \b(tagged)\b\s+(${identifier})\s*
+    match: ${startOfIdentifier}(tagged)${endOfIdentifier}\s+(${identifier})\s*
     captures:
       "1": { name: keyword.other.tagged.sv }
       "2": { name: variable.other.enummember.sv }
   inside-expression:
     patterns:
-      - match: \b(inside)\b\s*
+      - match: ${startOfIdentifier}(inside)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.inside.sv }
       - include: "#open-range-list"
@@ -6649,7 +6667,7 @@ repository:
       # Two special identifier for type casting:
       # 1. If the identifier starts with an uppercase letter, we guess it is a parameter name
       # 2. Otherwise, we guess it is a type name
-      - match: (\b[A-Z][a-zA-Z0-9_\$]*)\s*(?=\')
+      - match: (${startOfIdentifier}[A-Z]${identifierCharacter}*)\s*(?=\')
         captures:
           "1": { name: variable.other.constant.sv }
       # Keywords (like 'return') followed by '{ should not match as type cast
@@ -6681,7 +6699,7 @@ repository:
       - include: "#constant-cast"
       - include: "#constant-assignment-pattern-expression"
       - include: "#type-reference"
-      - match: \b(null)\b\s*
+      - match: ${startOfIdentifier}(null)${endOfIdentifier}\s*
         captures:
           "1": { name: constant.language.null.sv }
   module-path-primary:
@@ -6704,7 +6722,7 @@ repository:
       # Two special identifier for type casting:
       # 1. If the identifier starts with an uppercase letter, we guess it is a parameter name
       # 2. Otherwise, we guess it is a type name
-      - match: (\b[A-Z][a-zA-Z0-9_\$]*)\s*(?=\')
+      - match: (${startOfIdentifier}[A-Z]${identifierCharacter}*)\s*(?=\')
         captures:
           "1": { name: variable.other.constant.sv }
       # Keywords (like 'return') followed by '{ should not match as type cast
@@ -6740,18 +6758,18 @@ repository:
       - include: "#assignment-pattern-expression"
       - include: "#streaming-concatenation"
       - include: "#sequence-method-call"
-      - match: \b(this)\b\s*
+      - match: ${startOfIdentifier}(this)${endOfIdentifier}\s*
         captures:
           "1": { name: variable.language.this.sv }
-      - match: (\$)\s*(?!\w)
+      - match: (\$)\s*(?!${identifierCharacter})
         captures:
           "1": { name: variable.language.dollar.sv }
-      - match: \b(null)\b\s*
+      - match: ${startOfIdentifier}(null)${endOfIdentifier}\s*
         captures:
           "1": { name: constant.language.null.sv }
   class-qualifier:
     patterns:
-      - match: \b(local)\b\s*
+      - match: ${startOfIdentifier}(local)${endOfIdentifier}\s*
         captures:
           "1": { name: entity.name.namespace.sv }
       - match: (\:\:)\s*
@@ -6774,21 +6792,21 @@ repository:
   time-literal:
     patterns:
       - name: meta.time-literal.sv
-        match: \b([0-9][0-9_]*)\s*(s|ms|us|ns|ps|fs)\b
+        match: ${startOfIdentifier}([0-9][0-9_]*)\s*(s|ms|us|ns|ps|fs)${endOfIdentifier}
         captures:
           "1": { name: constant.numeric.integer.sv }
           "2": { name: constant.numeric.time-unit.sv }
       - name: meta.time-literal.sv
-        match: \b([0-9_]+\.[0-9_]+)\s*(s|ms|us|ns|ps|fs)\b
+        match: ${startOfIdentifier}([0-9_]+\.[0-9_]+)\s*(s|ms|us|ns|ps|fs)${endOfIdentifier}
         captures:
           "1": { name: constant.numeric.real.sv }
           "2": { name: constant.numeric.time-unit.sv }
       - include: "#number"
   time-unit:
     name: constant.numeric.time-unit.sv
-    match: (?<=[0-9][0-9_]*\s*)(s|ms|us|ns|ps|fs)\b
+    match: (?<=[0-9][0-9_]*\s*)(s|ms|us|ns|ps|fs)${endOfIdentifier}
   implicit-class-handle:
-    match: \b(this|super)\b\s*
+    match: ${startOfIdentifier}(this|super)${endOfIdentifier}\s*
     captures:
       "1": { name: variable.language.$1.sv }
   bit-select:
@@ -6820,10 +6838,10 @@ repository:
       - include: "#integer-type"
       - include: "#non-integer-type"
       - include: "#signing"
-      - match: \b(void|string)\b\s*
+      - match: ${startOfIdentifier}(void|string)${endOfIdentifier}\s*
         captures:
           "1": { name: entity.name.type.sv }
-      - match: \b(const)\b\s*
+      - match: ${startOfIdentifier}(const)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.const.sv }
   constant-cast:
@@ -6896,30 +6914,30 @@ repository:
       - include: "#decimal-number"
   decimal-number:
     patterns:
-      - match: (\b[1-9][0-9_]*)?\s*(\')[sS]?[dD]\s*([0-9_xXzZ\?]+)
+      - match: (${startOfIdentifier}[1-9][0-9_]*)?\s*(\')[sS]?[dD]\s*([0-9_xXzZ\?]+)
         name: constant.numeric.decimal.sv
-      - match: (?<!\.)\b([0-9_]+)\b(?!\.)
+      - match: (?<!\.)${startOfIdentifier}([0-9_]+)${endOfIdentifier}(?!\.)
         name: constant.numeric.integer.sv
   binary-number:
-    match: (\b[1-9][0-9_]*)?\s*(\')[sS]?[bB]\s*([0-1_xXzZ\?]+)
+    match: (${startOfIdentifier}[1-9][0-9_]*)?\s*(\')[sS]?[bB]\s*([0-1_xXzZ\?]+)
     name: constant.numeric.binary.sv
   octal-number:
-    match: (\b[1-9][0-9_]*)?\s*(\')[sS]?[oO]\s*([0-7_xXzZ\?]+)
+    match: (${startOfIdentifier}[1-9][0-9_]*)?\s*(\')[sS]?[oO]\s*([0-7_xXzZ\?]+)
     name: constant.numeric.octal.sv
   hex-number:
-    match: (\b[1-9][0-9_]*)?\s*(\')[sS]?[hH]\s*([0-9a-fA-F_xXzZ\?]+)
+    match: (${startOfIdentifier}[1-9][0-9_]*)?\s*(\')[sS]?[hH]\s*([0-9a-fA-F_xXzZ\?]+)
     name: constant.numeric.hex.sv
   real-number:
     name: meta.real-number.sv
     patterns:
       - include: "#fixed-point-number"
-      - match: (?<!\.)\b[0-9_]+(\.[0-9_]+)?[eE][+-]?[0-9_]+
+      - match: (?<!\.)${startOfIdentifier}[0-9_]+(\.[0-9_]+)?[eE][+-]?[0-9_]+
         name: constant.numeric.real.sv
   fixed-point-number:
-    match: \b[0-9_]+\.[0-9_]+\b
+    match: ${startOfIdentifier}[0-9_]+\.[0-9_]+${endOfIdentifier}
     name: constant.numeric.real.sv
   unbased-unsized-literal:
-    match: (\'[01xXzZ])\b
+    match: (\'[01xXzZ])${endOfIdentifier}
     name: constant.numeric.unbased-unsized.sv
   # A.9 General
   # A.9.1 Attributes
@@ -6936,7 +6954,7 @@ repository:
       - include: "#comma"
   att-spec:
     name: meta.att-spec.sv
-    begin: \b([a-zA-Z_][a-zA-Z0-9_]*)\s*(\=)?
+    begin: ${startOfIdentifier}([a-zA-Z_][a-zA-Z0-9_]*)\s*(\=)?
     end: (?=(\*\))|\,)\s*
     beginCaptures:
       "1": { name: entity.other.attribute-name.sv }
@@ -7001,7 +7019,7 @@ repository:
     patterns:
       - include: "#identifier"
   block-identifier:
-    match: (${identifierNotKeyword})\s*${identifierEnd}
+    match: (${identifierNotKeyword})\s*${variableIdentifierEnd}
     captures:
       "1":
         name: variable.other.block.sv
@@ -7012,7 +7030,7 @@ repository:
     patterns:
       - include: "#identifier"
   c-identifier:
-    match: \b([a-zA-Z_][a-zA-Z0-9_]*)\b\s*
+    match: ${startOfIdentifier}([a-zA-Z_][a-zA-Z0-9_]*)${endOfIdentifier}\s*
     captures:
       "1": { name: variable.other.sv }
   cell-identifier:
@@ -7135,16 +7153,16 @@ repository:
       # 5. Array reduction: sum, product, and, or, xor
       # 6. Iterator index querying: index
       # 7. randomize method: randomize, pre_randomize, post_randomize, rand_mode, constraint_mode, srandom, get_randstate, set_randstate
-      - match: (?<=\.)\b(num|size|delete|exists|first|last|next|prev|insert|pop_front|pop_back|push_front|push_back|find|find_index|find_first|find_first_index|find_last|find_last_index|min|max|unique|unique_index|reverse|sort|rsort|shuffle|sum|product|and|or|xor|index|randomize|pre_randomize|post_randomize|rand_mode|constraint_mode|srandom|get_randstate|set_randstate)\b(?!\s*\=)
+      - match: (?<=\.)${startOfIdentifier}(num|size|delete|exists|first|last|next|prev|insert|pop_front|pop_back|push_front|push_back|find|find_index|find_first|find_first_index|find_last|find_last_index|min|max|unique|unique_index|reverse|sort|rsort|shuffle|sum|product|and|or|xor|index|randomize|pre_randomize|post_randomize|rand_mode|constraint_mode|srandom|get_randstate|set_randstate)${endOfIdentifier}(?!\s*\=)
         captures:
           "1": { name: entity.name.function.sv }
-      - match: \b([A-Z][a-zA-Z0-9_$]*)(?![a-zA-Z0-9_$])\s*${identifierEnd}
+      - match: ${startOfIdentifier}([A-Z]${identifierCharacter}*)${endOfIdentifier}\s*${variableIdentifierEnd}
         captures:
           "1": { name: variable.other.constant.sv }
-      - match: \b(t_[a-zA-Z0-9_$]*|[a-zA-Z0-9_$]*_t)(?![a-zA-Z0-9_$])\s*(?!\s*\()
+      - match: ${startOfIdentifier}(t_${identifierCharacter}*|${identifierCharacter}*_t)${endOfIdentifier}\s*(?!\s*\()
         captures:
           "1": { name: entity.name.type.sv }
-      - match: (${identifierNotKeyword})\s*${identifierEnd}
+      - match: (${identifierNotKeyword})\s*${variableIdentifierEnd}
         captures:
           "1":
             name: variable.other.sv
@@ -7209,7 +7227,7 @@ repository:
           "1": { name: entity.name.namespace.sv }
           "2": { name: punctuation.separator.scope-resolution.sv }
   parameter-identifier:
-    match: (${identifierNotKeyword})\s*${identifierEnd}
+    match: (${identifierNotKeyword})\s*${variableIdentifierEnd}
     captures:
       "1": { name: variable.other.constant.sv }
   port-identifier:
@@ -7284,14 +7302,14 @@ repository:
   ps-type-identifier:
     patterns:
       - include: "#type-identifier"
-      - match: (\b(local)\b)\s*(::)\s*
+      - match: (${startOfIdentifier}(local)${endOfIdentifier})\s*(::)\s*
         captures:
           "1": { name: keyword.other.local.sv }
           "2": { name: punctuation.separator.scope-resolution.sv }
       - include: "#package-scope"
       - include: "#class-scope"
   sequence-identifier:
-    match: (${identifierNotKeyword})\s*${identifierEnd}
+    match: (${identifierNotKeyword})\s*${variableIdentifierEnd}
     captures:
       "1": { name: variable.other.sv }
   signal-identifier:
@@ -7304,7 +7322,7 @@ repository:
     patterns:
       - include: "#parameter-identifier"
   system-tf-identifier:
-    match: (\$[a-zA-Z0-9_\$]+)\b
+    match: (\$${identifierCharacter}+)${endOfIdentifier}
     captures:
       "1": { name: entity.name.function.sv }
   task-identifier:
@@ -7330,7 +7348,7 @@ repository:
       - include: "#identifier"
   variable-identifier:
     patterns:
-      - match: (${identifierNotKeyword})\s*${identifierEnd}
+      - match: (${identifierNotKeyword})\s*${variableIdentifierEnd}
         captures:
           "1":
             name: variable.other.sv
@@ -7366,29 +7384,29 @@ repository:
       - include: "#macro-__file__"
       - include: "#text-macro-usage"
   macro-resetall:
-    match: (`resetall)\b
+    match: (`resetall)${endOfIdentifier}
     name: keyword.control.resetall.sv
   macro-include:
     patterns:
       # `include "..."
-      - match: (`include)\b\s*(?:(".*")\s*)?
+      - match: (`include)${endOfIdentifier}\s*(?:(".*")\s*)?
         captures:
           "1": { name: keyword.control.include.sv }
           "2": { name: string.quoted.double.sv }
       # `include <...>
-      - match: (`include)\b\s*(?:(<.*>)\s*)?
+      - match: (`include)${endOfIdentifier}\s*(?:(<.*>)\s*)?
         captures:
           "1": { name: keyword.control.include.sv }
           "2": { name: string.quoted.angle.include.sv }
       # In macro definition, the string might be used as a parameter
-      - match: (`include)\b\s*(?:(${simpleIdentifier})\s*)?
+      - match: (`include)${endOfIdentifier}\s*(?:(${simpleIdentifier})\s*)?
         captures:
           "1": { name: keyword.control.include.sv }
           "2": { name: variable.other.sv }
   macro-define:
     patterns:
       - name: meta.macro-definition.sv
-        begin: (`define)\b\s*\b([a-zA-Z_][a-zA-Z0-9_$]*)\b\s*(?:(\()\s*(.*?)\s*(\))\s*)?
+        begin: (`define)${endOfIdentifier}\s*${startOfIdentifier}([a-zA-Z_]${identifierCharacter}*)${endOfIdentifier}\s*(?:(\()\s*(.*?)\s*(\))\s*)?
         end: (?<!\\\s*)$
         beginCaptures:
           "1": { name: keyword.control.define.sv }
@@ -7404,7 +7422,7 @@ repository:
           - include: "#macro-text"
           - include: "#compiler-directive"
       - name: meta.macro-definition.sv
-        match: (`define)\b\s*
+        match: (`define)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.define.sv }
   macro-continuation:
@@ -7438,7 +7456,7 @@ repository:
             name: constant.other.placeholder.sv
           - match: \\\n
             name: punctuation.separator.continuation.sv
-      - match: ((?<!\\|\$)\b[a-zA-Z_][`a-zA-Z0-9_\$]*\b|\\\S+(?=\s|$))(?<!\b(?:accept_on|alias|always|always_comb|always_ff|always_latch|and|assert|assign|assume|automatic|before|begin|bind|bins|binsof|bit|break|buf|bufif0|bufif1|byte|case|casex|casez|cell|chandle|checker|class|clocking|cmos|config|const|constraint|context|continue|cover|covergroup|coverpoint|cross|deassign|default|defparam|design|disable|dist|do|edge|else|end|endcase|endchecker|endclass|endclocking|endconfig|endfunction|endgenerate|endgroup|endinterface|endmodule|endpackage|endprimitive|endprogram|endproperty|endspecify|endsequence|endtable|endtask|enum|event|eventually|expect|export|extends|extern|final|first_match|for|force|foreach|forever|fork|forkjoin|function|generate|genvar|global|highz0|highz1|if|iff|ifnone|ignore_bins|illegal_bins|implements|implies|import|incdir|include|initial|inout|input|inside|instance|int|integer|interconnect|interface|intersect|join|join_any|join_none|large|let|liblist|library|local|localparam|logic|longint|macromodule|matches|medium|modport|module|nand|negedge|nettype|new|nexttime|nmos|nor|noshowcancelled|not|notif0|notif1|null|or|output|package|packed|parameter|pmos|posedge|primitive|priority|program|property|protected|pull0|pull1|pulldown|pullup|pulsestyle_ondetect|pulsestyle_onevent|pure|rand|randc|randcase|randsequence|rcmos|real|realtime|ref|reg|reject_on|release|repeat|restrict|return|rnmos|rpmos|rtran|rtranif0|rtranif1|s_always|s_eventually|s_nexttime|s_until|s_until_with|scalared|sequence|shortint|shortreal|showcancelled|signed|small|soft|solve|specify|specparam|static|string|strong|strong0|strong1|struct|super|supply0|supply1|sync_accept_on|sync_reject_on|table|tagged|task|this|throughout|time|timeprecision|timeunit|tran|tranif0|tranif1|tri|tri0|tri1|triand|trior|trireg|type|typedef|union|unique|unique0|unsigned|until|until_with|untyped|use|uwire|var|vectored|virtual|void|wait|wait_order|wand|weak|weak0|weak1|while|wildcard|wire|with|within|wor|xnor|xor)\b)
+      - match: (${identifierNotKeyword})
         captures:
           "1":
             name: variable.other.sv
@@ -7456,11 +7474,11 @@ repository:
       - include: "#expression"
       - include: "#gate-instantiation"
       - include: "#description"
-      - match: (${keywords})
+      - match: (${keywords})${endOfIdentifier}
         name: keyword.other.$1.sv
   formal-argument:
     patterns:
-      - match: \b([a-zA-Z_][a-zA-Z0-9_\$]*)\b
+      - match: ${startOfIdentifier}([a-zA-Z_]${identifierCharacter}*)${endOfIdentifier}
         name: variable.other.sv
       - include: "#equals"
       - include: "#expression"
@@ -7470,7 +7488,7 @@ repository:
       # before a lone backtick can start a bogus macro reference, e.g.
       # PREFIX``_bus. The fragment can't reuse ${simpleIdentifier} because that
       # rejects a leading backtick, which would leave the suffix unhighlighted.
-      - match: (\`\`)([a-zA-Z_][a-zA-Z0-9_\$]*)?
+      - match: (\`\`)([a-zA-Z_]${identifierCharacter}*)?
         captures:
           "1": { name: keyword.operator.macro-concatenation.sv }
           "2": { name: variable.other.sv }
@@ -7490,36 +7508,36 @@ repository:
       - match: (${macro})\s*(?!\s*[(])
         name: meta.preprocessor.text-macro-usage.sv meta.preprocessor.macro-name.sv
   macro-undef:
-    match: (`undef)\b\s*(?:([a-zA-Z_][a-zA-Z0-9_\$]*)\s*)?
+    match: (`undef)${endOfIdentifier}\s*(?:([a-zA-Z_]${identifierCharacter}*)\s*)?
     captures:
       "1": { name: keyword.control.undef.sv }
       "2": { name: meta.preprocessor.macro-name.sv }
   macro-undefineall:
-    match: (`undefineall)\b
+    match: (`undefineall)${endOfIdentifier}
     name: keyword.control.undefineall.sv
   macro-ifdef:
-    match: (`ifdef)\b\s*(?:([a-zA-Z_][a-zA-Z0-9_\$]*)\s*)?
+    match: (`ifdef)${endOfIdentifier}\s*(?:([a-zA-Z_]${identifierCharacter}*)\s*)?
     captures:
       "1": { name: keyword.control.ifdef.sv }
       "2": { name: meta.preprocessor.macro-name.sv }
   macro-elsif:
-    match: (`elsif)\b\s*(?:([a-zA-Z_][a-zA-Z0-9_\$]*)\s*)?
+    match: (`elsif)${endOfIdentifier}\s*(?:([a-zA-Z_]${identifierCharacter}*)\s*)?
     captures:
       "1": { name: keyword.control.elsif.sv }
       "2": { name: meta.preprocessor.macro-name.sv }
   macro-else:
-    match: (`else)\b
+    match: (`else)${endOfIdentifier}
     name: keyword.control.else.sv
   macro-ifndef:
-    match: (`ifndef)\b\s*(?:([a-zA-Z_][a-zA-Z0-9_\$]*)\s*)?
+    match: (`ifndef)${endOfIdentifier}\s*(?:([a-zA-Z_]${identifierCharacter}*)\s*)?
     captures:
       "1": { name: keyword.control.ifndef.sv }
       "2": { name: meta.preprocessor.macro-name.sv }
   macro-endif:
-    match: (`endif)\b
+    match: (`endif)${endOfIdentifier}
     name: keyword.control.endif.sv
   macro-timescale:
-    begin: (`timescale)\b\s*
+    begin: (`timescale)${endOfIdentifier}\s*
     end: $
     beginCaptures:
       "1": { name: keyword.control.timescale.sv }
@@ -7528,24 +7546,24 @@ repository:
         name: punctuation.separator.slash.sv
       - include: "#time-literal"
   macro-default-nettype:
-    match: (`default_nettype)\b\s*(?:\b(wire|tri|tri0|tri1|wand|triand|wor|trior|trireg|uwire|none)\b)?
+    match: (`default_nettype)${endOfIdentifier}\s*(?:${startOfIdentifier}(wire|tri|tri0|tri1|wand|triand|wor|trior|trireg|uwire|none)${endOfIdentifier})?
     captures:
       "1": { name: keyword.control.default-nettype.sv }
       "2": { name: entity.name.type.sv }
   macro-nounconnected-drive:
-    match: (`nounconnected_drive)\b\s*
+    match: (`nounconnected_drive)${endOfIdentifier}\s*
     captures:
       "1": { name: keyword.control.nounconnected-drive.sv }
   macro-unconnected-drive:
-    match: (`unconnected_drive)\b\s*(?:\b(pull0|pull1)\b)?\s*
+    match: (`unconnected_drive)${endOfIdentifier}\s*(?:${startOfIdentifier}(pull0|pull1)${endOfIdentifier})?\s*
     captures:
       "1": { name: keyword.control.unconnected-drive.sv }
       "2": { name: storage.modifier.$2.sv }
   macro-celldefine:
-    match: (`celldefine)\b
+    match: (`celldefine)${endOfIdentifier}
     name: keyword.control.celldefine.sv
   macro-endcelldefine:
-    match: (`endcelldefine)\b
+    match: (`endcelldefine)${endOfIdentifier}
     name: keyword.control.endcelldefine.sv
   # The encoded data of a key_block, digest_block or data_block begins on the next
   # line (LRM 34.5.15, 34.5.22, 34.5.27) and runs up to the next pragma. Any
@@ -7553,11 +7571,11 @@ repository:
   protect-encoded-block:
     name: meta.encoded-block.sv
     contextKind: literal
-    begin: (`pragma)\b\s*\b(protect)\b(?=.*\b(?:key_block|digest_block|data_block)\b\s*(?:\,|$))
+    begin: (`pragma)${endOfIdentifier}\s*${startOfIdentifier}(protect)${endOfIdentifier}(?=.*${startOfIdentifier}(?:key_block|digest_block|data_block)${endOfIdentifier}\s*(?:\,|$))
     beginCaptures:
       "1": { name: keyword.control.pragma.sv }
       "2": { name: entity.other.attribute-name.sv }
-    end: ^(?=\s*`pragma\b)
+    end: ^(?=\s*`pragma${endOfIdentifier})
     patterns:
       - begin: \G
         end: $
@@ -7567,7 +7585,7 @@ repository:
       - match: .+
         name: string.unquoted.encoded.sv
   macro-pragma:
-    begin: (`pragma)\b\s*(?:\b([a-zA-Z_][a-zA-Z0-9_$]*)\b\s*)?
+    begin: (`pragma)${endOfIdentifier}\s*(?:${startOfIdentifier}([a-zA-Z_]${identifierCharacter}*)${endOfIdentifier}\s*)?
     beginCaptures:
       "1": { name: keyword.control.pragma.sv }
       "2": { name: entity.other.attribute-name.sv }
@@ -7603,37 +7621,37 @@ repository:
       - include: "#simple-identifier"
   macro-line:
     patterns:
-      - match: (`line)\b\s*(?:\b([0-9]+)\b\s*)?(?:([^"\s]+)\s*)?(?:\b([0-9]+)\b\s*)?
+      - match: (`line)${endOfIdentifier}\s*(?:${startOfIdentifier}([0-9]+)${endOfIdentifier}\s*)?(?:([^"\s]+)\s*)?(?:${startOfIdentifier}([0-9]+)${endOfIdentifier}\s*)?
         captures:
           "1": { name: keyword.control.line.sv }
           "2": { name: constant.numeric.integer.sv }
           "3": { name: invalid.illegal.sv }
           "4": { name: constant.numeric.integer.sv }
-      - match: (`line)\b\s*(?:(\-[0-9]+)\b\s*)?(?:(\"[^"]+\")\s*)?(?:\b([0-9]+)\b\s*)?
+      - match: (`line)${endOfIdentifier}\s*(?:(\-[0-9]+)${endOfIdentifier}\s*)?(?:(\"[^"]+\")\s*)?(?:${startOfIdentifier}([0-9]+)${endOfIdentifier}\s*)?
         captures:
           "1": { name: keyword.control.line.sv }
           "2": { name: invalid.illegal.sv }
           "3": { name: string.quoted.double.sv }
           "4": { name: constant.numeric.integer.sv }
-      - match: (`line)\b\s*(?:\b([0-9]+)\b\s*)?(?:(\"[^"]+\")\s*)?(?:\b([0-9]+)\b\s*)?
+      - match: (`line)${endOfIdentifier}\s*(?:${startOfIdentifier}([0-9]+)${endOfIdentifier}\s*)?(?:(\"[^"]+\")\s*)?(?:${startOfIdentifier}([0-9]+)${endOfIdentifier}\s*)?
         captures:
           "1": { name: keyword.control.line.sv }
           "2": { name: constant.numeric.integer.sv }
           "3": { name: string.quoted.double.sv }
           "4": { name: constant.numeric.integer.sv }
   macro-begin-keywords:
-    match: (`begin_keywords)\b\s*(\"[^"]+\")?\s*
+    match: (`begin_keywords)${endOfIdentifier}\s*(\"[^"]+\")?\s*
     captures:
       "1": { name: keyword.control.begin-keywords.sv }
       "2": { name: string.quoted.double.sv }
   macro-end-keywords:
-    match: (`end_keywords)\b
+    match: (`end_keywords)${endOfIdentifier}
     name: keyword.control.end-keywords.sv
   macro-__line__:
-    match: (`__LINE__)\b
+    match: (`__LINE__)${endOfIdentifier}
     name: meta.preprocessor.macro-name.sv
   macro-__file__:
-    match: (`__FILE__)\b
+    match: (`__FILE__)${endOfIdentifier}
     name: meta.preprocessor.macro-name.sv
   # Misc
   semicolon:

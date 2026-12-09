@@ -13,7 +13,7 @@ Open an issue with the smallest code that shows the wrong highlighting. Say whic
 3. Run `npm run test`. It builds the grammar and runs every test.
 4. Leave "Allow edits by maintainers" checked when you open the pull request, so a maintainer can push small fixes to your branch.
 
-The maintainer writes the `CHANGELOG.md` entry and credits you there, so you do not need to edit it.
+The maintainer writes the `CHANGELOG.md` entry and credits you there by your GitHub username, so you do not need to edit it. If you would rather not be named, say so in the pull request.
 
 ## Tests
 
