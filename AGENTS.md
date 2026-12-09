@@ -33,8 +33,10 @@ npm run package
    - `systemverilog-libmap.tmLanguage.yaml` - Library map files, LRM 33.3 (`library-text.sv`)
 2. **Build**: `npm run build` runs `src/index.ts` which, for each grammar:
    - Reads the YAML grammar
-   - Processes variables (interpolation)
-   - Validates patterns
+   - Validates patterns, so every region's bracket end has a fail-safe and every keyword a word boundary
+   - Processes variables (interpolation), failing on an unknown or unclosed `${name}`
+   - Prepends `#comment`, `#compiler-directive` and `#git-conflict-marker` to every begin/end region, so a region never includes `#comment` itself
+   - Checks that every include resolves
    - Minifies repository names for smaller output
    - Writes the `.tmLanguage.json` beside the YAML
 

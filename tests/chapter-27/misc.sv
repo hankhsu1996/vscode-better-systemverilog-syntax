@@ -38,3 +38,34 @@ checker c;
 //     ^^^^^^ storage.modifier.genvar.sv
   end
 endchecker
+
+// A generate construct whose parenthesis starts on a later line keeps its
+// parenthesis, and ends at the parenthesis that closes it
+module generate_paren_on_next_line;
+  for
+//^^^ keyword.control.for.sv
+    (genvar i = 0; i < 4; i++) begin : g
+//  ^ meta.for.sv punctuation.section.group.begin.sv
+//   ^^^^^^ meta.for.sv storage.modifier.genvar.sv
+//                           ^ meta.for.sv punctuation.section.group.end.sv
+  end
+  if
+//^^ keyword.control.if.sv
+    (P) begin : h
+//  ^ punctuation.section.group.begin.sv - meta.parenthesis.sv
+//    ^ punctuation.section.group.end.sv - meta.parenthesis.sv
+  end
+  case
+//^^^^ keyword.control.case.sv
+    (P)
+//  ^ punctuation.section.group.begin.sv - meta.parenthesis.sv
+//    ^ punctuation.section.group.end.sv - meta.parenthesis.sv
+    0 : begin : k
+//    ^ punctuation.separator.colon.sv
+//      ^^^^^ keyword.control.begin.sv
+    end
+  endcase
+//^^^^^^^ keyword.control.endcase.sv
+  assign x = 1;
+//^^^^^^ keyword.control.assign.sv
+endmodule

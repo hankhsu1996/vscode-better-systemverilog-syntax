@@ -31,10 +31,28 @@ variables:
   itemsFailSafe: (?=\b(?:endmodule|endprimitive|endinterface|endpackage|endconfig|endtask|endfunction|endchecker|endclass|endgroup|endproperty|endsequence|endgenerate|endtable|endclocking|endspecify)\b)|${blocksFailSafe}
   # Inside a config, the start of the next statement ends an unfinished one
   configItemsFailSafe: (?=\b(?:design|default|instance|cell|localparam)\b)|${itemsFailSafe}
-  statementStart: \b(?:assign|deassign|force|release|case|casez|casex|if|else|disable(?!\s*\biff\b)|forever|repeat|while|for|do|foreach|return|break|continue|fork|begin|wait|wait_order|assert|assume|cover|randsequence|randcase|expect)\b
+  # A statement keyword that a property never holds. A property has its own
+  # if, else and case, so those start a statement only outside one
+  statementStartOutsideProperty: \b(?:assign|deassign|force|release|disable(?!\s*\biff\b)|forever|repeat|while|for|do|foreach|return|break|continue|fork|begin|wait|wait_order|assert|assume|cover|randsequence|randcase|expect)\b
+  statementStart: \b(?:case|casez|casex|if|else)\b|${statementStartOutsideProperty}
   statementsFailSafe: ${itemsFailSafe}|(?=${statementStart})
   bracketsFailSafe: (?=\b(?:end|endcase)\b)|${itemsFailSafe}|(?=${statementStart})
+  # The fail-safe of a parenthesis that holds a property
+  propertyFailSafe: (?=\bend\b)|${itemsFailSafe}|(?=${statementStartOutsideProperty})
   assignmentEnd: (?=\,|\)|\;)|${bracketsFailSafe}|(?=${statementStart})
+  # A keyword the standard always follows with a parenthesized group, such as
+  # `if (`, is a region from the keyword holding that group as a child region.
+  # The region ends as the group closes, or at anything that can start neither
+  # the group nor a comment, so the group may begin on a later line. The
+  # child's end takes no space after the `)`, or the lookbehind would miss it.
+  keywordGroupEnd: (?<=\))|(?=[^\s(/])
+  # The same for a group in braces, such as `dist {`
+  keywordBracesEnd: (?<=\})|(?=[^\s{/])
+  # The same for a system timing check, which ends at its semicolon
+  timingCheckEnd: (\;)\s*|(?=[^\s(/;])
+  # The body after a keyword's group, such as the items of a case, begins as
+  # the group closes, or where the group is missing at the next thing
+  keywordGroupBodyStart: (?<=\))|(?=\S)
   keywordStart: (?<!(?:\.|\=))
 
 patterns:
@@ -1041,35 +1059,36 @@ repository:
       - match: ${keywordStart}\b(soft)\b\s+
         captures:
           "1": { name: keyword.other.soft.sv }
-      - begin: ${keywordStart}\b(if)\b\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+      - begin: ${keywordStart}\b(if)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.if.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#expression"
+          - include: "#keyword-expression-group"
       - match: ${keywordStart}\b(else)\b\s*
         captures:
           "1": { name: keyword.control.else.sv }
-      - begin: ${keywordStart}\b(foreach)\b\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+      - begin: ${keywordStart}\b(foreach)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.foreach.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#ps-or-hierarchical-array-identifier"
-          - begin: (\[)\s*
-            end: (\])\s*|${bracketsFailSafe}
+          - begin: (\()\s*
+            end: (\))|${bracketsFailSafe}
             beginCaptures:
-              "1": { name: punctuation.section.brackets.begin.sv }
+              "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
-              "1": { name: punctuation.section.brackets.end.sv }
+              "1": { name: punctuation.section.group.end.sv }
             patterns:
-              - include: "#loop-variables"
+              - include: "#ps-or-hierarchical-array-identifier"
+              - begin: (\[)\s*
+                end: (\])\s*|${bracketsFailSafe}
+                beginCaptures:
+                  "1": { name: punctuation.section.brackets.begin.sv }
+                endCaptures:
+                  "1": { name: punctuation.section.brackets.end.sv }
+                patterns:
+                  - include: "#loop-variables"
       - begin: ${keywordStart}\b(disable)\b\s+\b(soft)\b\s*
         end: (\;)\s*
         beginCaptures:
@@ -1086,16 +1105,20 @@ repository:
       - include: "#expression"
   uniqueness-constraint:
     patterns:
-      - begin: ${keywordStart}\b(unique)\b\s*(\{)\s*
-        end: (\})\s*|${bracketsFailSafe}
+      - begin: ${keywordStart}\b(unique)\b\s*
+        end: ${keywordBracesEnd}
         beginCaptures:
           "1": { name: keyword.other.unique.sv }
-          "2": { name: punctuation.section.braces.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.braces.end.sv }
         patterns:
-          - include: "#open-range-list"
-          - include: "#expression"
+          - begin: (\{)\s*
+            end: (\})|${bracketsFailSafe}
+            beginCaptures:
+              "1": { name: punctuation.section.braces.begin.sv }
+            endCaptures:
+              "1": { name: punctuation.section.braces.end.sv }
+            patterns:
+              - include: "#open-range-list"
+              - include: "#expression"
   constraint-set:
     patterns:
       - begin: (\{)\s*
@@ -2335,97 +2358,90 @@ repository:
       - include: "#restrict-property-statement"
   assert-property-statement:
     patterns:
-      - begin: \b(assert)\b\s+\b(property)\b\s*(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
+      - begin: \b(assert)\b\s+\b(property)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.assert.sv }
           "2": { name: keyword.control.property.sv }
-          "3": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#property-spec"
+          - include: "#property-spec-group"
       - include: "#action-block"
   assume-property-statement:
     patterns:
-      - begin: \b(assume)\b\s+\b(property)\b\s*(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
+      - begin: \b(assume)\b\s+\b(property)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.assume.sv }
           "2": { name: keyword.control.property.sv }
-          "3": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#property-spec"
+          - include: "#property-spec-group"
       - include: "#action-block"
   cover-property-statement:
     patterns:
-      - begin: \b(cover)\b\s+\b(property)\b\s*(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
+      - begin: \b(cover)\b\s+\b(property)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.cover.sv }
           "2": { name: keyword.control.property.sv }
-          "3": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#property-spec"
+          - include: "#property-spec-group"
       # - include: "#statement-or-null"
   expect-property-statement:
     patterns:
-      - begin: \b(expect)\b\s*(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
+      - begin: \b(expect)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.expect.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#property-spec"
+          - include: "#property-spec-group"
       - include: "#action-block"
   cover-sequence-statement:
     patterns:
-      - begin: \b(cover)\b\s+\b(sequence)\b\s*(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
+      - begin: \b(cover)\b\s+\b(sequence)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.cover.sv }
           "2": { name: keyword.control.sequence.sv }
-          "3": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#clocking-event"
-          - begin: ${keywordStart}\b(disable)\b\s+\b(iff)\b\s*(?:(\()\s*)?
-            end: (\))\s*|${bracketsFailSafe}
+          - begin: (\()\s*
+            end: (\))|${bracketsFailSafe}
             beginCaptures:
-              "1": { name: keyword.control.disable.sv }
-              "2": { name: keyword.control.iff.sv }
-              "3": { name: punctuation.section.group.begin.sv }
+              "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
               "1": { name: punctuation.section.group.end.sv }
             patterns:
-              - include: "#expression-or-dist"
-          - include: "#sequence-expr"
+              - include: "#clocking-event"
+              - begin: ${keywordStart}\b(disable)\b\s+\b(iff)\b\s*
+                end: ${keywordGroupEnd}
+                beginCaptures:
+                  "1": { name: keyword.control.disable.sv }
+                  "2": { name: keyword.control.iff.sv }
+                patterns:
+                  - begin: (\()\s*
+                    end: (\))|${bracketsFailSafe}
+                    beginCaptures:
+                      "1": { name: punctuation.section.group.begin.sv }
+                    endCaptures:
+                      "1": { name: punctuation.section.group.end.sv }
+                    patterns:
+                      - include: "#expression-or-dist"
+              - include: "#sequence-expr"
   restrict-property-statement:
     patterns:
-      - begin: \b(restrict)\b\s*(?:\b(property)\b\s*)?(?:(\()\s*)?
-        end: (\))\s*|${blocksFailSafe}
+      - begin: \b(restrict)\b\s*(?:\b(property)\b\s*)?
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.restrict.sv }
           "2": { name: keyword.control.property.sv }
-          "3": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#property-spec"
+          - include: "#property-spec-group"
       - include: "#semicolon"
   property-instance:
     patterns:
       - include: "#ps-or-hierarchical-property-identifier"
       - name: meta.property-instance.sv
         begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${propertyFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -2435,7 +2451,7 @@ repository:
   property-list-of-arguments:
     patterns:
       - begin: (\.)\s*(${identifier})\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${propertyFailSafe}
         beginCaptures:
           "1": { name: punctuation.separator.dot.sv }
           "2": { name: entity.name.function.sv }
@@ -2517,43 +2533,54 @@ repository:
       - match: \b(property)\b\s*
         captures:
           "1": { name: entity.name.type.sv }
-  property-spec:
+  # The parenthesized property of an assertion statement, as the group of a
+  # region from the keyword that ends at keywordGroupEnd
+  property-spec-group:
     patterns:
-      - name: meta.property-spec.sv
-        begin: ${keywordStart}\b(disable)\b\s+\b(iff)\b\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+      - begin: (\()\s*
+        end: (\))|${propertyFailSafe}
         beginCaptures:
-          "1": { name: keyword.control.disable.sv }
-          "2": { name: keyword.control.iff.sv }
-          "3": { name: punctuation.section.group.begin.sv }
+          "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
           "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#expression-or-dist"
+          - include: "#property-spec"
+  property-spec:
+    patterns:
+      - name: meta.property-spec.sv
+        begin: ${keywordStart}\b(disable)\b\s+\b(iff)\b\s*
+        end: ${keywordGroupEnd}
+        beginCaptures:
+          "1": { name: keyword.control.disable.sv }
+          "2": { name: keyword.control.iff.sv }
+        patterns:
+          - begin: (\()\s*
+            end: (\))|${bracketsFailSafe}
+            beginCaptures:
+              "1": { name: punctuation.section.group.begin.sv }
+            endCaptures:
+              "1": { name: punctuation.section.group.end.sv }
+            patterns:
+              - include: "#expression-or-dist"
       - include: "#clocking-event"
       - include: "#property-expr"
   property-expr:
     patterns:
-      - begin: \b(strong)\b\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+      - begin: \b(strong|weak)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
-          "1": { name: keyword.other.strong.sv }
-          "2": { name: punctuation.section.braces.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.braces.end.sv }
+          "1": { name: keyword.other.$1.sv }
         patterns:
-          - include: "#sequence-expr"
-      - begin: \b(weak)\b\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
-        beginCaptures:
-          "1": { name: keyword.other.weak.sv }
-          "2": { name: punctuation.section.braces.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.braces.end.sv }
-        patterns:
-          - include: "#sequence-expr"
+          - begin: (\()\s*
+            end: (\))|${bracketsFailSafe}
+            beginCaptures:
+              "1": { name: punctuation.section.group.begin.sv }
+            endCaptures:
+              "1": { name: punctuation.section.group.end.sv }
+            patterns:
+              - include: "#sequence-expr"
       - begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${propertyFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -2575,37 +2602,42 @@ repository:
       - match: (\|=>)\s*
         captures:
           "1": { name: keyword.operator.property.sv }
-      - begin: \b(if)\b\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+      - begin: \b(if)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#expression-or-dist"
+          - begin: (\()\s*
+            end: (\))|${bracketsFailSafe}
+            beginCaptures:
+              "1": { name: punctuation.section.group.begin.sv }
+            endCaptures:
+              "1": { name: punctuation.section.group.end.sv }
+            patterns:
+              - include: "#expression-or-dist"
       - match: \b(else)\b\s*
         captures:
           "1": { name: keyword.control.$1.sv }
-      - begin: (?=\b(case)\b\s*(\()\s*)
-        end: \b(endcase)\b\s*
-        beginCaptures:
-          "1": { name: keyword.control.$1.sv }
-          "2": { name: punctuation.section.group.begin.sv }
+      - begin: (?=\b(case)\b)
+        end: \b(endcase)\b\s*|${itemsFailSafe}
         endCaptures:
           "1": { name: keyword.control.endcase.sv }
         patterns:
-          - begin: \b(case)\b\s*(\()\s*
-            end: (?=\))
+          - begin: \b(case)\b\s*
+            end: ${keywordGroupEnd}
             beginCaptures:
               "1": { name: keyword.control.$1.sv }
-              "2": { name: punctuation.section.group.begin.sv }
             patterns:
-              - include: "#expression-or-dist"
-          - begin: (\))\s*|${bracketsFailSafe}
-            end: (?=\b(endcase)\b)
-            beginCaptures:
-              "1": { name: punctuation.section.group.end.sv }
+              - begin: (\()\s*
+                end: (\))|${bracketsFailSafe}
+                beginCaptures:
+                  "1": { name: punctuation.section.group.begin.sv }
+                endCaptures:
+                  "1": { name: punctuation.section.group.end.sv }
+                patterns:
+                  - include: "#expression-or-dist"
+          - begin: ${keywordGroupBodyStart}
+            end: (?=\b(endcase)\b)|${itemsFailSafe}
             patterns:
               - include: "#property-case-item"
       - match: (#-#)\s*
@@ -2701,42 +2733,19 @@ repository:
       - match: \b(iff)\b\s*
         captures:
           "1": { name: keyword.control.iff.sv }
-      - begin: \b(accept_on)\b\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+      - begin: \b(accept_on|reject_on|sync_accept_on|sync_reject_on)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
-          "1": { name: keyword.control.accept_on.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
+          "1": { name: keyword.control.$1.sv }
         patterns:
-          - include: "#expression-or-dist"
-      - begin: \b(reject_on)\b\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
-        beginCaptures:
-          "1": { name: keyword.control.reject_on.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
-        patterns:
-          - include: "#expression-or-dist"
-      - begin: \b(sync_accept_on)\b\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
-        beginCaptures:
-          "1": { name: keyword.control.sync_accept_on.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
-        patterns:
-          - include: "#expression-or-dist"
-      - begin: \b(sync_reject_on)\b\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
-        beginCaptures:
-          "1": { name: keyword.control.sync_reject_on.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
-        patterns:
-          - include: "#expression-or-dist"
+          - begin: (\()\s*
+            end: (\))|${bracketsFailSafe}
+            beginCaptures:
+              "1": { name: punctuation.section.group.begin.sv }
+            endCaptures:
+              "1": { name: punctuation.section.group.end.sv }
+            patterns:
+              - include: "#expression-or-dist"
       - include: "#sequence-expr"
       - include: "#property-instance"
       - include: "#clocking-event"
@@ -2825,7 +2834,7 @@ repository:
     patterns:
       - name: meta.sequence-expr-parenthesis.sv
         begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${propertyFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -2845,16 +2854,20 @@ repository:
       - match: \b(or)\b\s*
         captures:
           "1": { name: keyword.other.or.sv }
-      - begin: \b(first_match)\b\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+      - begin: \b(first_match)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.other.first_match.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#sequence-expr"
-          - include: "#comma"
+          - begin: (\()\s*
+            end: (\))|${bracketsFailSafe}
+            beginCaptures:
+              "1": { name: punctuation.section.group.begin.sv }
+            endCaptures:
+              "1": { name: punctuation.section.group.end.sv }
+            patterns:
+              - include: "#sequence-expr"
+              - include: "#comma"
       - match: \b(throughout)\b\s*
         captures:
           "1": { name: keyword.other.throughout.sv }
@@ -3000,15 +3013,19 @@ repository:
   expression-or-dist:
     patterns:
       - include: "#expression"
-      - begin: \b(dist)\b\s*(\{)\s*
-        end: (\})\s*|${bracketsFailSafe}
+      - begin: \b(dist)\b\s*
+        end: ${keywordBracesEnd}
         beginCaptures:
           "1": { name: keyword.other.dist.sv }
-          "2": { name: punctuation.section.braces.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.braces.end.sv }
         patterns:
-          - include: "#dist-list"
+          - begin: (\{)\s*
+            end: (\})|${bracketsFailSafe}
+            beginCaptures:
+              "1": { name: punctuation.section.braces.begin.sv }
+            endCaptures:
+              "1": { name: punctuation.section.braces.end.sv }
+            patterns:
+              - include: "#dist-list"
   assertion-variable-declaration:
     patterns:
       - include: "#list-of-variable-decl-assignments"
@@ -3084,26 +3101,36 @@ repository:
   coverage-event:
     patterns:
       - include: "#clocking-event"
-      - begin: \b(with)\b\s+\b(function)\b\s+\b(sample)\b\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+      - begin: \b(with)\b\s+\b(function)\b\s+\b(sample)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.other.with.sv }
           "2": { name: storage.type.function.sv }
           "3": { name: entity.name.function.sv }
-          "4": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#tf-port-list"
-      - begin: (\@\@)\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+          - begin: (\()\s*
+            end: (\))|${bracketsFailSafe}
+            beginCaptures:
+              "1": { name: punctuation.section.group.begin.sv }
+            endCaptures:
+              "1": { name: punctuation.section.group.end.sv }
+            patterns:
+              - include: "#tf-port-list"
+      - begin: (\@\@)\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: punctuation.definition.block-event.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#block-event-expression"
+          # A block event expression holds `begin` and `end` as keywords, so
+          # the statement fail-safe would end it at its own operands
+          - begin: (\()\s*
+            end: (\))|(?=\;)|${itemsFailSafe}
+            beginCaptures:
+              "1": { name: punctuation.section.group.begin.sv }
+            endCaptures:
+              "1": { name: punctuation.section.group.end.sv }
+            patterns:
+              - include: "#block-event-expression"
   block-event-expression:
     patterns:
       - match: \b(or)\b\s*
@@ -3136,15 +3163,7 @@ repository:
         beginCaptures:
           "1": { name: storage.type.coverpoint.sv }
         patterns:
-          - begin: \b(iff)\b\s*(?:(\()\s*)?
-            end: (\))\s*|${bracketsFailSafe}
-            beginCaptures:
-              "1": { name: keyword.control.iff.sv }
-              "2": { name: punctuation.section.group.begin.sv }
-            endCaptures:
-              "1": { name: punctuation.section.group.end.sv }
-            patterns:
-              - include: "#expression"
+          - include: "#coverage-iff"
           - include: "#expression"
           - include: "#bins-or-empty"
       - include: "#data-type-or-implicit"
@@ -3209,24 +3228,8 @@ repository:
                 captures:
                   "1": { name: keyword.other.default.sv }
                   "2": { name: keyword.other.sequence.sv }
-              - begin: \b(with)\b\s*(\()\s*
-                end: (\))\s*|${bracketsFailSafe}
-                beginCaptures:
-                  "1": { name: keyword.other.with.sv }
-                  "2": { name: punctuation.section.group.begin.sv }
-                endCaptures:
-                  "1": { name: punctuation.section.group.end.sv }
-                patterns:
-                  - include: "#with-covergroup-expression"
-              - begin: \b(iff)\b\s*(?:(\()\s*)?
-                end: (\))\s*|${bracketsFailSafe}
-                beginCaptures:
-                  "1": { name: keyword.control.iff.sv }
-                  "2": { name: punctuation.section.group.begin.sv }
-                endCaptures:
-                  "1": { name: punctuation.section.group.end.sv }
-                patterns:
-                  - include: "#expression"
+              - include: "#covergroup-with"
+              - include: "#coverage-iff"
   bins-keyword:
     match: \b(bins|illegal_bins|ignore_bins)\b\s*
     captures:
@@ -3293,15 +3296,7 @@ repository:
           "1": { name: storage.type.cross.sv }
         patterns:
           - include: "#list-of-cross-items"
-          - begin: \b(iff)\b\s*(?:(\()\s*)?
-            end: (\))\s*|${bracketsFailSafe}
-            beginCaptures:
-              "1": { name: keyword.control.iff.sv }
-              "2": { name: punctuation.section.group.begin.sv }
-            endCaptures:
-              "1": { name: punctuation.section.group.end.sv }
-            patterns:
-              - include: "#expression"
+          - include: "#coverage-iff"
           - include: "#cross-body"
       - include: "#cross-identifier"
       - include: "#colon"
@@ -3342,15 +3337,30 @@ repository:
       - include: "#bin-identifier"
       - include: "#equals"
       - include: "#select-expression"
-      - begin: \b(iff)\b\s*(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
+      - include: "#coverage-iff"
+  # The `iff (expression)` guard of a coverpoint, a cross and their bins
+  coverage-iff:
+    begin: \b(iff)\b\s*
+    end: ${keywordGroupEnd}
+    beginCaptures:
+      "1": { name: keyword.control.iff.sv }
+    patterns:
+      - include: "#keyword-expression-group"
+  # The `with (expression)` filter of a bins declaration or a cross selection
+  covergroup-with:
+    begin: \b(with)\b\s*
+    end: ${keywordGroupEnd}
+    beginCaptures:
+      "1": { name: keyword.other.with.sv }
+    patterns:
+      - begin: (\()\s*
+        end: (\))|${bracketsFailSafe}
         beginCaptures:
-          "1": { name: keyword.control.iff.sv }
-          "2": { name: punctuation.section.group.begin.sv }
+          "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
           "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#expression"
+          - include: "#with-covergroup-expression"
   select-expression:
     patterns:
       - include: "#select-condition"
@@ -3371,15 +3381,7 @@ repository:
           "1": { name: punctuation.section.group.end.sv }
         patterns:
           - include: "#select-expression"
-      - begin: \b(with)\b\s*(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
-        beginCaptures:
-          "1": { name: keyword.other.with.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
-        patterns:
-          - include: "#with-covergroup-expression"
+      - include: "#covergroup-with"
       - begin: \b(matches)\b\s*
         end: (?=\;)
         beginCaptures:
@@ -3390,24 +3392,32 @@ repository:
       - include: "#cross-set-expression"
   select-condition:
     patterns:
-      - begin: \b(binsof)\b\s*(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
+      - begin: \b(binsof)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.other.binsof.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#bins-expression"
-      - begin: \b(intersect)\b\s*(?:(\{)\s*)?
-        end: (\})\s*|${bracketsFailSafe}
+          - begin: (\()\s*
+            end: (\))|${bracketsFailSafe}
+            beginCaptures:
+              "1": { name: punctuation.section.group.begin.sv }
+            endCaptures:
+              "1": { name: punctuation.section.group.end.sv }
+            patterns:
+              - include: "#bins-expression"
+      - begin: \b(intersect)\b\s*
+        end: ${keywordBracesEnd}
         beginCaptures:
           "1": { name: keyword.other.intersect.sv }
-          "2": { name: punctuation.section.braces.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.braces.end.sv }
         patterns:
-          - include: "#covergroup-range-list"
+          - begin: (\{)\s*
+            end: (\})|${bracketsFailSafe}
+            beginCaptures:
+              "1": { name: punctuation.section.braces.begin.sv }
+            endCaptures:
+              "1": { name: punctuation.section.braces.end.sv }
+            patterns:
+              - include: "#covergroup-range-list"
   bins-expression:
     patterns:
       - include: "#variable-identifier"
@@ -3963,21 +3973,25 @@ repository:
   # module, interface, program or checker, so one rule reads both headers
   loop-generate-construct-or-for-loop:
     name: meta.for.sv
-    begin: ${keywordStart}\b(for)\b\s*(\()\s*
-    end: (\))\s*|${bracketsFailSafe}
+    begin: ${keywordStart}\b(for)\b\s*
+    end: ${keywordGroupEnd}
     beginCaptures:
       "1": { name: keyword.control.for.sv }
-      "2": { name: punctuation.section.group.begin.sv }
-    endCaptures:
-      "1": { name: punctuation.section.group.end.sv }
     patterns:
-      - include: "#genvar-initialization"
-      - include: "#genvar-iteration"
-      - include: "#genvar-expression"
-      - include: "#semicolon"
-      - include: "#for-initialization"
-      - include: "#for-step"
-      - include: "#expression"
+      - begin: (\()\s*
+        end: (\))|${bracketsFailSafe}
+        beginCaptures:
+          "1": { name: punctuation.section.group.begin.sv }
+        endCaptures:
+          "1": { name: punctuation.section.group.end.sv }
+        patterns:
+          - include: "#genvar-initialization"
+          - include: "#genvar-iteration"
+          - include: "#genvar-expression"
+          - include: "#semicolon"
+          - include: "#for-initialization"
+          - include: "#for-step"
+          - include: "#expression"
   genvar-initialization:
     patterns:
       - match: ${keywordStart}\b(genvar)\b\s*
@@ -3996,39 +4010,47 @@ repository:
       - include: "#case-generate-construct"
   if-generate-construct:
     patterns:
-      - begin: ${keywordStart}\b(if)\b\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+      - begin: ${keywordStart}\b(if)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#constant-expression"
+          - begin: (\()\s*
+            end: (\))|${bracketsFailSafe}
+            beginCaptures:
+              "1": { name: punctuation.section.group.begin.sv }
+            endCaptures:
+              "1": { name: punctuation.section.group.end.sv }
+            patterns:
+              - include: "#constant-expression"
       - match: ${keywordStart}\b(else)\b\s*
         captures:
           "1": { name: keyword.control.$1.sv }
   case-generate-construct:
     begin: (?=\b(case)\b)
-    end: \b(endcase)\b\s*
+    end: \b(endcase)\b\s*|${itemsFailSafe}
     endCaptures:
       "1": { name: keyword.control.$1.sv }
     patterns:
       # Header
       - name: meta.case-generate-construct-header.sv
-        begin: ${keywordStart}\b(case)\b\s*(\()\s*
-        end: (?=\))
+        begin: ${keywordStart}\b(case)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
-          "2": { name: punctuation.section.group.begin.sv }
         patterns:
-          - include: "#constant-expression"
+          - begin: (\()\s*
+            end: (\))|${bracketsFailSafe}
+            beginCaptures:
+              "1": { name: punctuation.section.group.begin.sv }
+            endCaptures:
+              "1": { name: punctuation.section.group.end.sv }
+            patterns:
+              - include: "#constant-expression"
       # Body
       - name: meta.case-generate-construct-body.sv
-        begin: (\))\s*|${bracketsFailSafe}
-        end: (?=\b(endcase)\b)
-        beginCaptures:
-          "1": { name: punctuation.section.group.end.sv }
+        begin: ${keywordGroupBodyStart}
+        end: (?=\b(endcase)\b)|${itemsFailSafe}
         patterns:
           - include: "#case-generate-item"
   case-generate-item:
@@ -4254,15 +4276,12 @@ repository:
     patterns:
       - include: "#delay-control"
       - include: "#event-control"
-      - begin: ${keywordStart}\b(repeat)\b\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+      - begin: ${keywordStart}\b(repeat)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#expression"
+          - include: "#keyword-expression-group"
   delay-control:
     patterns:
       - name: meta.delay-control.sv
@@ -4359,25 +4378,26 @@ repository:
         captures:
           "1": { name: keyword.control.$1.sv }
           "2": { name: keyword.control.$2.sv }
-      - begin: \b(wait)\b\s*(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
+      - begin: \b(wait)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#expression"
-      - begin: \b(wait_order)\b\s*(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
+          - include: "#keyword-expression-group"
+      - begin: \b(wait_order)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#hierarchical-identifier"
-          - include: "#comma"
+          - begin: (\()\s*
+            end: (\))|${bracketsFailSafe}
+            beginCaptures:
+              "1": { name: punctuation.section.group.begin.sv }
+            endCaptures:
+              "1": { name: punctuation.section.group.end.sv }
+            patterns:
+              - include: "#hierarchical-identifier"
+              - include: "#comma"
       - include: "#action-block"
   event-trigger:
     patterns:
@@ -4423,16 +4443,20 @@ repository:
     patterns:
       - include: "#unique-priority"
       - name: meta.conditional-statement.sv
-        begin: ${keywordStart}\b(if)\b\s*(?:(\()\s*)?
+        begin: ${keywordStart}\b(if)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        end: (\))\s*|${bracketsFailSafe}
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#cond-predicate"
-          - include: "#expression"
+          - begin: (\()\s*
+            end: (\))|${bracketsFailSafe}
+            beginCaptures:
+              "1": { name: punctuation.section.group.begin.sv }
+            endCaptures:
+              "1": { name: punctuation.section.group.end.sv }
+            patterns:
+              - include: "#cond-predicate"
+              - include: "#expression"
       - match: ${keywordStart}\b(else)\b\s*
         captures:
           "1": { name: keyword.control.$1.sv }
@@ -4469,18 +4493,22 @@ repository:
         patterns:
           # Header
           - name: meta.case-statement-header.sv
-            begin: \b(case|casex|casez)\b\s*(?:(\()\s*)?
-            end: (?=\))|${bracketsFailSafe}
+            begin: \b(case|casex|casez)\b\s*
+            end: ${keywordGroupEnd}
             beginCaptures:
               "1": { name: keyword.control.$1.sv }
-              "2": { name: punctuation.section.group.begin.sv }
             patterns:
-              - include: "#case-expression"
+              - begin: (\()\s*
+                end: (\))|${bracketsFailSafe}
+                beginCaptures:
+                  "1": { name: punctuation.section.group.begin.sv }
+                endCaptures:
+                  "1": { name: punctuation.section.group.end.sv }
+                patterns:
+                  - include: "#case-expression"
           # Body
           - name: meta.case-statement-body.sv
-            begin: (\))\s*|${bracketsFailSafe}
-            beginCaptures:
-              "1": { name: punctuation.section.group.end.sv }
+            begin: ${keywordGroupBodyStart}
             end: (?=\b(endcase)\b)|${itemsFailSafe}
             patterns:
               - match: \b(matches)\b\s*
@@ -4654,52 +4682,32 @@ repository:
         captures:
           "1": { name: keyword.control.$1.sv }
       - name: meta.loop-statement.sv
-        begin: ${keywordStart}\b(repeat)\b\s*(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
+        begin: ${keywordStart}\b(repeat|while)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#expression"
-      - name: meta.loop-statement.sv
-        begin: ${keywordStart}\b(while)\b\s*(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
-        beginCaptures:
-          "1": { name: keyword.control.$1.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
-        patterns:
-          - include: "#expression"
-      - name: meta.loop-statement.sv
-        begin: ${keywordStart}\b(for)\b\s*(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
-        beginCaptures:
-          "1": { name: keyword.control.$1.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
-        patterns:
-          - include: "#for-initialization"
-          - include: "#expression"
-          - include: "#for-step"
-          - include: "#semicolon"
+          - include: "#keyword-expression-group"
+      # A for loop is read by #loop-generate-construct-or-for-loop, which
+      # #statement-item tries first
       - match: ${keywordStart}\b(do)\b\s*
         captures:
           "1": { name: keyword.control.$1.sv }
       - name: meta.loop-statement.sv
-        begin: ${keywordStart}\b(foreach)\b\s*(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
+        begin: ${keywordStart}\b(foreach)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#ps-or-hierarchical-array-identifier"
-          - include: "#dimension"
+          - begin: (\()\s*
+            end: (\))|${bracketsFailSafe}
+            beginCaptures:
+              "1": { name: punctuation.section.group.begin.sv }
+            endCaptures:
+              "1": { name: punctuation.section.group.end.sv }
+            patterns:
+              - include: "#ps-or-hierarchical-array-identifier"
+              - include: "#dimension"
   for-initialization:
     patterns:
       - include: "#for-variable-declaration"
@@ -4761,41 +4769,32 @@ repository:
   simple-immediate-assert-statement:
     patterns:
       - name: meta.assertion-statement.sv
-        begin: ${keywordStart}\b(assert)\b\s*(?!\s*(?:#0|\bfinal\b))(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
+        begin: ${keywordStart}\b(assert)\b\s*(?!\s*(?:#0|\bfinal\b))
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.assert.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#expression"
+          - include: "#keyword-expression-group"
       - include: "#action-block"
   simple-immediate-assume-statement:
     patterns:
       - name: meta.assumption-statement.sv
-        begin: ${keywordStart}\b(assume)\b\s*(?!\s*(?:#0|\bfinal\b))(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
+        begin: ${keywordStart}\b(assume)\b\s*(?!\s*(?:#0|\bfinal\b))
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#expression"
+          - include: "#keyword-expression-group"
       - include: "#action-block"
   simple-immediate-cover-statement:
     patterns:
       - name: meta.cover-statement.sv
-        begin: ${keywordStart}\b(cover)\b\s*(?!\s*(?:#0|\bfinal\b))(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
+        begin: ${keywordStart}\b(cover)\b\s*(?!\s*(?:#0|\bfinal\b))
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#expression"
+          - include: "#keyword-expression-group"
   deferred-immediate-assertion-statement:
     patterns:
       - include: "#deferred-immediate-assert-statement"
@@ -4804,80 +4803,62 @@ repository:
   deferred-immediate-assert-statement:
     patterns:
       - name: meta.assertion-statement.sv
-        begin: ${keywordStart}\b(assert)\b\s*(\#)\s*(0)\s*(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
+        begin: ${keywordStart}\b(assert)\b\s*(\#)\s*(0)\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.assert.sv }
           "2": { name: punctuation.definition.delay.sv }
           "3": { name: constant.numeric.integer.sv }
-          "4": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#expression"
+          - include: "#keyword-expression-group"
       - name: meta.assertion-statement.sv
-        begin: ${keywordStart}\b(assert)\b\s*\b(final)\b\s*(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
+        begin: ${keywordStart}\b(assert)\b\s*\b(final)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.assert.sv }
           "2": { name: keyword.control.final.sv }
-          "3": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#expression"
+          - include: "#keyword-expression-group"
       - include: "#action-block"
   deferred-immediate-assume-statement:
     patterns:
       - name: meta.assumption-statement.sv
-        begin: ${keywordStart}\b(assume)\b\s*(\#)\s*(0)\s*(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
+        begin: ${keywordStart}\b(assume)\b\s*(\#)\s*(0)\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.assume.sv }
           "2": { name: punctuation.definition.delay.sv }
           "3": { name: constant.numeric.integer.sv }
-          "4": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#expression"
+          - include: "#keyword-expression-group"
       - name: meta.assumption-statement.sv
-        begin: ${keywordStart}\b(assume)\b\s*\b(final)\b\s*(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
+        begin: ${keywordStart}\b(assume)\b\s*\b(final)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.assume.sv }
           "2": { name: keyword.control.final.sv }
-          "3": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#expression"
+          - include: "#keyword-expression-group"
       - include: "#action-block"
   deferred-immediate-cover-statement:
     patterns:
       - name: meta.cover-statement.sv
-        begin: ${keywordStart}\b(cover)\b\s*(\#)\s*(0)\s*(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
+        begin: ${keywordStart}\b(cover)\b\s*(\#)\s*(0)\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.cover.sv }
           "2": { name: punctuation.definition.delay.sv }
           "3": { name: constant.numeric.integer.sv }
-          "4": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#expression"
+          - include: "#keyword-expression-group"
       - name: meta.cover-statement.sv
-        begin: ${keywordStart}\b(cover)\b\s*\b(final)\b\s*(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
+        begin: ${keywordStart}\b(cover)\b\s*\b(final)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.cover.sv }
           "2": { name: keyword.control.final.sv }
-          "3": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#expression"
+          - include: "#keyword-expression-group"
   # A.6.11 Clocking block
   clocking-declaration:
     patterns:
@@ -5014,17 +4995,21 @@ repository:
     endCaptures:
       "1": { name: keyword.control.$1.sv }
     patterns:
-      - begin: \b(randsequence)\b\s*(?:(\()\s*)?
-        end: (?=\))|${bracketsFailSafe}
+      - begin: \b(randsequence)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
-          "2": { name: punctuation.section.group.begin.sv }
         patterns:
-          - include: "#production-identifier"
-      - begin: (\))\s*|${bracketsFailSafe}
+          - begin: (\()\s*
+            end: (\))|${bracketsFailSafe}
+            beginCaptures:
+              "1": { name: punctuation.section.group.begin.sv }
+            endCaptures:
+              "1": { name: punctuation.section.group.end.sv }
+            patterns:
+              - include: "#production-identifier"
+      - begin: ${keywordGroupBodyStart}
         end: (?=\b(endsequence)\b)|${itemsFailSafe}
-        beginCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
           - include: "#production"
   production:
@@ -5121,47 +5106,45 @@ repository:
   rs-if-else:
     patterns:
       - name: meta.rs-if-else.sv
-        begin: \b(if)\b\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        begin: \b(if)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#expression"
+          - include: "#keyword-expression-group"
       - match: \b(else)\b\s*
         captures:
           "1": { name: keyword.control.$1.sv }
   rs-repeat:
     patterns:
       - name: meta.rs-repeat.sv
-        begin: \b(repeat)\b\s*(?:(\()\s*)?
-        end: (\))\s*|${bracketsFailSafe}
+        begin: \b(repeat)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#expression"
+          - include: "#keyword-expression-group"
   rs-case:
     begin: (?=\b(case)\b)
-    end: \b(endcase)\b\s*
+    end: \b(endcase)\b\s*|${itemsFailSafe}
     endCaptures:
       "1": { name: keyword.control.$1.sv }
     patterns:
-      - begin: \b(case)\b\s*(\()\s*
-        end: (?=\))
+      - begin: \b(case)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
-          "2": { name: punctuation.section.group.begin.sv }
         patterns:
-          - include: "#case-expression"
-      - begin: (\))\s*|${bracketsFailSafe}
-        end: (?=\b(endcase)\b)
-        beginCaptures:
-          "1": { name: punctuation.section.group.end.sv }
+          - begin: (\()\s*
+            end: (\))|${bracketsFailSafe}
+            beginCaptures:
+              "1": { name: punctuation.section.group.begin.sv }
+            endCaptures:
+              "1": { name: punctuation.section.group.end.sv }
+            patterns:
+              - include: "#case-expression"
+      - begin: ${keywordGroupBodyStart}
+        end: (?=\b(endcase)\b)|${itemsFailSafe}
         patterns:
           - include: "#rs-case-item"
   rs-case-item:
@@ -5537,15 +5520,19 @@ repository:
   state-dependent-path-declaration:
     patterns:
       - name: meta.state-dependent-path-declaration.sv
-        begin: \b(if)\b\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        begin: \b(if)\b\s*
+        end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#module-path-expression"
+          - begin: (\()\s*
+            end: (\))|${bracketsFailSafe}
+            beginCaptures:
+              "1": { name: punctuation.section.group.begin.sv }
+            endCaptures:
+              "1": { name: punctuation.section.group.end.sv }
+            patterns:
+              - include: "#module-path-expression"
       - match: \b(ifnone)\b\s*
         captures:
           "1": { name: keyword.control.ifnone.sv }
@@ -5570,17 +5557,26 @@ repository:
       - include: "#period-timing-check"
       - include: "#width-timing-check"
       - include: "#nochange-timing-check"
+  # Each timing check is a region from its keyword, ending at the semicolon after
+  # its arguments, and holding the parenthesized arguments as a child region
   setup-timing-check:
+    name: meta.setup-timing-check.sv
+    begin: (\$setup)\b\s*
+    end: ${timingCheckEnd}
+    beginCaptures:
+      "1": { name: keyword.other.setup.sv }
+    endCaptures:
+      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
-      - name: meta.setup-timing-check.sv
-        begin: (\$setup)\b\s*(?:(\()\s*)?
-        end: (\))\s*(\;)\s*|${bracketsFailSafe}
+      - include: "#setup-timing-check-arguments"
+  setup-timing-check-arguments:
+    patterns:
+      - begin: (\()\s*
+        end: (\))|${bracketsFailSafe}
         beginCaptures:
-          "1": { name: keyword.other.setup.sv }
-          "2": { name: punctuation.section.group.begin.sv }
+          "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
           "1": { name: punctuation.section.group.end.sv }
-          "2": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#data-event"
           - begin: (\,)\s*
@@ -5602,16 +5598,23 @@ repository:
                     patterns:
                       - include: "#notifier"
   hold-timing-check:
+    name: meta.hold-timing-check.sv
+    begin: (\$hold)\b\s*
+    end: ${timingCheckEnd}
+    beginCaptures:
+      "1": { name: keyword.other.hold.sv }
+    endCaptures:
+      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
-      - name: meta.hold-timing-check.sv
-        begin: (\$hold)\b\s*(?:(\()\s*)?
-        end: (\))\s*(\;)\s*|${bracketsFailSafe}
+      - include: "#hold-timing-check-arguments"
+  hold-timing-check-arguments:
+    patterns:
+      - begin: (\()\s*
+        end: (\))|${bracketsFailSafe}
         beginCaptures:
-          "1": { name: keyword.other.hold.sv }
-          "2": { name: punctuation.section.group.begin.sv }
+          "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
           "1": { name: punctuation.section.group.end.sv }
-          "2": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#reference-event"
           - begin: (\,)\s*
@@ -5633,16 +5636,23 @@ repository:
                     patterns:
                       - include: "#notifier"
   setuphold-timing-check:
+    name: meta.setuphold-timing-check.sv
+    begin: (\$setuphold)\b\s*
+    end: ${timingCheckEnd}
+    beginCaptures:
+      "1": { name: keyword.other.setuphold.sv }
+    endCaptures:
+      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
-      - name: meta.setuphold-timing-check.sv
-        begin: (\$setuphold)\b\s*(?:(\()\s*)?
-        end: (\))\s*(\;)\s*|${bracketsFailSafe}
+      - include: "#setuphold-timing-check-arguments"
+  setuphold-timing-check-arguments:
+    patterns:
+      - begin: (\()\s*
+        end: (\))|${bracketsFailSafe}
         beginCaptures:
-          "1": { name: keyword.other.setuphold.sv }
-          "2": { name: punctuation.section.group.begin.sv }
+          "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
           "1": { name: punctuation.section.group.end.sv }
-          "2": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#reference-event"
           - begin: (\,)\s*
@@ -5688,22 +5698,29 @@ repository:
                                     patterns:
                                       - include: "#delayed-reference"
                                       - begin: (\,)\s*
-                                        end: (?=\))|${bracketsFailSafe
+                                        end: (?=\))|${bracketsFailSafe}
                                         beginCaptures:
                                           "1": { name: punctuation.separator.comma.sv }
                                         patterns:
                                           - include: "#delayed-data"
   recovery-timing-check:
+    name: meta.recovery-timing-check.sv
+    begin: (\$recovery)\b\s*
+    end: ${timingCheckEnd}
+    beginCaptures:
+      "1": { name: keyword.other.recovery.sv }
+    endCaptures:
+      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
-      - name: meta.recovery-timing-check.sv
-        begin: (\$recovery)\b\s*(?:(\()\s*)?
-        end: (\))\s*(\;)\s*|${bracketsFailSafe}
+      - include: "#recovery-timing-check-arguments"
+  recovery-timing-check-arguments:
+    patterns:
+      - begin: (\()\s*
+        end: (\))|${bracketsFailSafe}
         beginCaptures:
-          "1": { name: keyword.other.recovery.sv }
-          "2": { name: punctuation.section.group.begin.sv }
+          "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
           "1": { name: punctuation.section.group.end.sv }
-          "2": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#reference-event"
           - begin: (\,)\s*
@@ -5725,16 +5742,23 @@ repository:
                     patterns:
                       - include: "#notifier"
   removal-timing-check:
+    name: meta.removal-timing-check.sv
+    begin: (\$removal)\b\s*
+    end: ${timingCheckEnd}
+    beginCaptures:
+      "1": { name: keyword.other.removal.sv }
+    endCaptures:
+      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
-      - name: meta.removal-timing-check.sv
-        begin: (\$removal)\b\s*(?:(\()\s*)?
-        end: (\))\s*(\;)\s*|${bracketsFailSafe}
+      - include: "#removal-timing-check-arguments"
+  removal-timing-check-arguments:
+    patterns:
+      - begin: (\()\s*
+        end: (\))|${bracketsFailSafe}
         beginCaptures:
-          "1": { name: keyword.other.removal.sv }
-          "2": { name: punctuation.section.group.begin.sv }
+          "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
           "1": { name: punctuation.section.group.end.sv }
-          "2": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#reference-event"
           - begin: (\,)\s*
@@ -5756,16 +5780,23 @@ repository:
                     patterns:
                       - include: "#notifier"
   recrem-timing-check:
+    name: meta.recrem-timing-check.sv
+    begin: (\$recrem)\b\s*
+    end: ${timingCheckEnd}
+    beginCaptures:
+      "1": { name: keyword.other.recrem.sv }
+    endCaptures:
+      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
-      - name: meta.recrem-timing-check.sv
-        begin: (\$recrem)\b\s*(?:(\()\s*)?
-        end: (\))\s*(\;)\s*|${bracketsFailSafe}
+      - include: "#recrem-timing-check-arguments"
+  recrem-timing-check-arguments:
+    patterns:
+      - begin: (\()\s*
+        end: (\))|${bracketsFailSafe}
         beginCaptures:
-          "1": { name: keyword.other.recrem.sv }
-          "2": { name: punctuation.section.group.begin.sv }
+          "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
           "1": { name: punctuation.section.group.end.sv }
-          "2": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#reference-event"
           - begin: (\,)\s*
@@ -5817,16 +5848,23 @@ repository:
                                         patterns:
                                           - include: "#delayed-data"
   skew-timing-check:
+    name: meta.skew-timing-check.sv
+    begin: (\$skew)\b\s*
+    end: ${timingCheckEnd}
+    beginCaptures:
+      "1": { name: keyword.other.skew.sv }
+    endCaptures:
+      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
-      - name: meta.skew-timing-check.sv
-        begin: (\$skew)\b\s*(?:(\()\s*)?
-        end: (\))\s*(\;)\s*|${bracketsFailSafe}
+      - include: "#skew-timing-check-arguments"
+  skew-timing-check-arguments:
+    patterns:
+      - begin: (\()\s*
+        end: (\))|${bracketsFailSafe}
         beginCaptures:
-          "1": { name: keyword.other.skew.sv }
-          "2": { name: punctuation.section.group.begin.sv }
+          "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
           "1": { name: punctuation.section.group.end.sv }
-          "2": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#reference-event"
           - begin: (\,)\s*
@@ -5848,16 +5886,23 @@ repository:
                     patterns:
                       - include: "#notifier"
   timeskew-timing-check:
+    name: meta.timeskew-timing-check.sv
+    begin: (\$timeskew)\b\s*
+    end: ${timingCheckEnd}
+    beginCaptures:
+      "1": { name: keyword.other.timeskew.sv }
+    endCaptures:
+      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
-      - name: meta.timeskew-timing-check.sv
-        begin: (\$timeskew)\b\s*(?:(\()\s*)?
-        end: (\))\s*(\;)\s*|${bracketsFailSafe}
+      - include: "#timeskew-timing-check-arguments"
+  timeskew-timing-check-arguments:
+    patterns:
+      - begin: (\()\s*
+        end: (\))|${bracketsFailSafe}
         beginCaptures:
-          "1": { name: keyword.other.timeskew.sv }
-          "2": { name: punctuation.section.group.begin.sv }
+          "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
           "1": { name: punctuation.section.group.end.sv }
-          "2": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#reference-event"
           - begin: (\,)\s*
@@ -5891,16 +5936,23 @@ repository:
                             patterns:
                               - include: "#remain-active-flag"
   fullskew-timing-check:
+    name: meta.fullskew-timing-check.sv
+    begin: (\$fullskew)\b\s*
+    end: ${timingCheckEnd}
+    beginCaptures:
+      "1": { name: keyword.other.fullskew.sv }
+    endCaptures:
+      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
-      - name: meta.fullskew-timing-check.sv
-        begin: (\$fullskew)\b\s*(?:(\()\s*)?
-        end: (\))\s*(\;)\s*|${bracketsFailSafe}
+      - include: "#fullskew-timing-check-arguments"
+  fullskew-timing-check-arguments:
+    patterns:
+      - begin: (\()\s*
+        end: (\))|${bracketsFailSafe}
         beginCaptures:
-          "1": { name: keyword.other.fullskew.sv }
-          "2": { name: punctuation.section.group.begin.sv }
+          "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
           "1": { name: punctuation.section.group.end.sv }
-          "2": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#reference-event"
           - begin: (\,)\s*
@@ -5940,16 +5992,23 @@ repository:
                                 patterns:
                                   - include: "#remain-active-flag"
   period-timing-check:
+    name: meta.period-timing-check.sv
+    begin: (\$period)\b\s*
+    end: ${timingCheckEnd}
+    beginCaptures:
+      "1": { name: keyword.other.period.sv }
+    endCaptures:
+      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
-      - name: meta.period-timing-check.sv
-        begin: (\$period)\b\s*(?:(\()\s*)?
-        end: (\))\s*(\;)\s*|${bracketsFailSafe}
+      - include: "#period-timing-check-arguments"
+  period-timing-check-arguments:
+    patterns:
+      - begin: (\()\s*
+        end: (\))|${bracketsFailSafe}
         beginCaptures:
-          "1": { name: keyword.other.period.sv }
-          "2": { name: punctuation.section.group.begin.sv }
+          "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
           "1": { name: punctuation.section.group.end.sv }
-          "2": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#controlled-reference-event"
           - begin: (\,)\s*
@@ -5965,16 +6024,23 @@ repository:
                 patterns:
                   - include: "#notifier"
   width-timing-check:
+    name: meta.width-timing-check.sv
+    begin: (\$width)\b\s*
+    end: ${timingCheckEnd}
+    beginCaptures:
+      "1": { name: keyword.other.width.sv }
+    endCaptures:
+      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
-      - name: meta.width-timing-check.sv
-        begin: (\$width)\b\s*(?:(\()\s*)?
-        end: (\))\s*(\;)\s*|${bracketsFailSafe}
+      - include: "#width-timing-check-arguments"
+  width-timing-check-arguments:
+    patterns:
+      - begin: (\()\s*
+        end: (\))|${bracketsFailSafe}
         beginCaptures:
-          "1": { name: keyword.other.width.sv }
-          "2": { name: punctuation.section.group.begin.sv }
+          "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
           "1": { name: punctuation.section.group.end.sv }
-          "2": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#controlled-reference-event"
           - begin: (\,)\s*
@@ -5996,16 +6062,23 @@ repository:
                     patterns:
                       - include: "#notifier"
   nochange-timing-check:
+    name: meta.nochange-timing-check.sv
+    begin: (\$nochange)\b\s*
+    end: ${timingCheckEnd}
+    beginCaptures:
+      "1": { name: keyword.other.nochange.sv }
+    endCaptures:
+      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
-      - name: meta.nochange-timing-check.sv
-        begin: (\$nochange)\b\s*(?:(\()\s*)?
-        end: (\))\s*(\;)\s*|${bracketsFailSafe}
+      - include: "#nochange-timing-check-arguments"
+  nochange-timing-check-arguments:
+    patterns:
+      - begin: (\()\s*
+        end: (\))|${bracketsFailSafe}
         beginCaptures:
-          "1": { name: keyword.other.nochange.sv }
-          "2": { name: punctuation.section.group.begin.sv }
+          "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
           "1": { name: punctuation.section.group.end.sv }
-          "2": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#reference-event"
           - begin: (\,)\s*
@@ -6465,6 +6538,18 @@ repository:
         captures:
           "1": { name: punctuation.separator.minuscolon.sv }
       - include: "#constant-expression"
+  # The parenthesized expression after a keyword such as `wait` or `iff`, as
+  # the group of a region from the keyword that ends at keywordGroupEnd
+  keyword-expression-group:
+    patterns:
+      - begin: (\()\s*
+        end: (\))|${bracketsFailSafe}
+        beginCaptures:
+          "1": { name: punctuation.section.group.begin.sv }
+        endCaptures:
+          "1": { name: punctuation.section.group.end.sv }
+        patterns:
+          - include: "#expression"
   expression:
     patterns:
       # This section of code handles the expression in different types of declarations,
