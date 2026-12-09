@@ -26,8 +26,8 @@ variables:
   identifierNotKeyword: (?:${simpleIdentifier}(?<!${keywords})|${escapeIdentifier})
   # A macro name ends before a "``" that pastes text on after it is expanded.
   macro: (?:`[a-zA-Z_]${identifierCharacter}*(?!${identifierCharacter})(?:\(.*?\))?)(?<!`${directiveNames})
-  # Function identifiers cannot be keywords (if, case, for, etc.)
-  # Array methods like unique, and, or, xor are explicitly added where needed
+  # Array methods named like keywords (unique, and, or, xor) are added where a
+  # method call is read
   functionIdentifier: ${identifierNotKeyword}
   classScope: (?:${identifier}\s*(?:\#\(.*?\)\s*)?::\s*)+
   # A variable's name can be followed by ":" (ternary statement, label, etc.)
@@ -86,7 +86,6 @@ patterns:
   - include: "#package-item"
   - include: "#class-item"
   - include: "#interface-class-item"
-  - include: "#interface-item"
 repository:
   # A.1.2 SystemVerilog source text
   description:
@@ -148,7 +147,6 @@ repository:
         patterns:
           - include: "#timeunits-declaration"
           - include: "#module-item"
-          - include: "#non-port-module-item"
   interface-declaration:
     begin: (?=${startOfIdentifier}(interface)${endOfIdentifier}(?!\s*${startOfIdentifier}class${endOfIdentifier}))
     end: ${startOfIdentifier}(endinterface)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?
@@ -176,7 +174,6 @@ repository:
         patterns:
           - include: "#timeunits-declaration"
           - include: "#interface-item"
-          - include: "#non-port-interface-item"
   program-declaration:
     # `program;` is an anonymous program, a package item
     begin: (?=${startOfIdentifier}(program)${endOfIdentifier}(?!\s*\;))
@@ -205,7 +202,6 @@ repository:
         patterns:
           - include: "#timeunits-declaration"
           - include: "#program-item"
-          - include: "#non-port-program-item"
   checker-declaration:
     name: meta.checker-declaration.sv
     begin: (?=${startOfIdentifier}(checker)${endOfIdentifier})
@@ -246,7 +242,6 @@ repository:
       "2": { name: punctuation.separator.colon.sv }
       "3": { name: entity.name.type.sv }
     patterns:
-      # Header
       - name: meta.class-header.sv
         begin: (?:${startOfIdentifier}(virtual)${endOfIdentifier}\s+)?${startOfIdentifier}(class)${endOfIdentifier}\s*
         end: (?=\;)|${blocksFailSafe}
@@ -257,7 +252,6 @@ repository:
           - include: "#lifetime"
           - include: "#class-identifier"
           - include: "#parameter-port-list"
-          # Extends
           - begin: ${startOfIdentifier}(extends)${endOfIdentifier}\s*
             end: (?=\;|${startOfIdentifier}(implements)${endOfIdentifier})
             beginCaptures:
@@ -265,7 +259,6 @@ repository:
             patterns:
               - include: "#class-type"
               - include: "#list-of-arguments"
-          # Implements
           - begin: ${startOfIdentifier}(implements)${endOfIdentifier}\s*
             end: (?=\;)
             beginCaptures:
@@ -273,7 +266,6 @@ repository:
             patterns:
               - include: "#interface-class-type"
               - include: "#comma"
-      # Body
       - name: meta.class-body.sv
         begin: (\;)\s*
         end: (?=${startOfIdentifier}(endclass)${endOfIdentifier})|${blocksFailSafe}
@@ -508,12 +500,11 @@ repository:
       # An elaboration-time severity task ($fatal, $error, $warning, $info) is
       # an ordinary system task call textually, so #system-tf-call covers it.
       - include: "#module-or-generate-item-declaration"
-  # Hnadle a tricky case:
-  # Data (class/interface/program) declaration / module instantiation
-  # Begin with identifier #...
-  # End with ;
-  # Module instantiation: id #(param-assignment) ( id ( dimension ) '(' list-of-port ')' )* ;
-  # Data declaration: id #(param-assignment) ( id ( dimention ) [ = ... ] )* ;
+  # A module instantiation and a data declaration both begin with a type name,
+  # its parameters "#(...)" if it has any, and the name of an instance or a
+  # variable. Only an instance name is followed by "(", after any dimension.
+  #   module instantiation: id #(...) name [dimension] ( ports ) {, ...} ;
+  #   data declaration:     id #(...) name [dimension] [= expression] {, ...} ;
   data-declaration-or-module-instantiation:
     patterns:
       - name: meta.data-declaration-or-module-instantiation.sv
@@ -525,18 +516,12 @@ repository:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#parameter-value-assignment"
-          # The first identifier is the instance name or the variable name.
-          # If it is followed by a parenthesis, it is a module instantiation.
           - begin: (${identifier})\s*
             end: (?=\,|\)|\;)
             beginCaptures:
               "1": { name: variable.other.sv }
-              "2": { name: punctuation.section.group.begin.sv }
-            endCaptures:
-              "1": { name: punctuation.section.group.end.sv }
             patterns:
               - include: "#dimension"
-              # If it's a module instantiation, the next token should be "("
               - begin: (\()\s*
                 end: (\))\s*|${bracketsFailSafe}
                 beginCaptures:
@@ -545,7 +530,6 @@ repository:
                   "1": { name: punctuation.section.group.end.sv }
                 patterns:
                   - include: "#list-of-port-connections"
-              # Otherwise, it's a data declaration
               - begin: (\=)\s*
                 end: ${assignmentEnd}
                 beginCaptures:
@@ -567,7 +551,7 @@ repository:
   module-item:
     patterns:
       - include: "#data-declaration-or-module-instantiation"
-      # The original include items in LRM
+      # The two alternatives of module_item in A.1.4
       - include: "#non-port-module-item"
       - include: "#port-declaration"
   module-or-generate-item:
@@ -646,7 +630,6 @@ repository:
       - include: "#interface-identifier"
   bind-target-instance:
     patterns:
-      # ',' hierarchical-identifier
       - begin: (\,)\s*
         end: \s
         beginCaptures:
@@ -722,14 +705,13 @@ repository:
       "1": { name: keyword.other.instance.sv }
     patterns:
       - include: "#inst-name"
+  # topmodule_identifier { . instance_identifier }
   inst-name:
     patterns:
-      # Instance identifier
       - match: (\.)\s*(?:(${identifierNotKeyword})\s*)?
         captures:
           "1": { name: punctuation.accessor.dot.sv }
           "2": { name: variable.other.sv }
-      # Topmodule identifier
       - match: (${identifierNotKeyword})\s*
         captures:
           "1": { name: variable.other.sv }
@@ -748,7 +730,6 @@ repository:
     beginCaptures:
       "1": { name: keyword.other.liblist.sv }
     patterns:
-      # Library identifier
       - match: (${identifierNotKeyword})\s*
         captures:
           "1": { name: entity.name.type.sv }
@@ -769,12 +750,10 @@ repository:
   # [ library_identifier . ] cell_identifier
   library-cell:
     patterns:
-      # Library identifier
       - match: (${identifierNotKeyword})\s*(\.)\s*
         captures:
           "1": { name: entity.name.type.sv }
           "2": { name: punctuation.accessor.dot.sv }
-      # Cell identifier
       - match: (${identifierNotKeyword})\s*
         captures:
           "1": { name: entity.name.type.sv }
@@ -954,8 +933,6 @@ repository:
           - include: "#method-qualifier"
           - include: "#method-prototype"
           - include: "#class-constructor-prototype"
-      - include: "#method-qualifier"
-      - include: "#class-constructor-declaration"
   class-constructor-prototype:
     name: meta.class-constructor-prototype.sv
     begin: ${startOfIdentifier}(function)${endOfIdentifier}\s+${startOfIdentifier}(new)${endOfIdentifier}\s*
@@ -1001,10 +978,6 @@ repository:
     patterns:
       - include: "#task-prototype"
       - include: "#function-prototype"
-  # Move the 'super.new' pattern to function declaration
-  class-constructor-declaration:
-    patterns:
-      - include: "#function-declaration"
   # A.1.10 Constraints
   constraint-declaration:
     name: meta.constraint-declaration.sv
@@ -1193,8 +1166,9 @@ repository:
       - include: "#timeunits-declaration"
   package-or-generate-item-declaration:
     patterns:
-      # This section handles assignments for both nets and data.
-      # The assignment logic has been moved here for better organization.
+      # The "= expression" after a name in an item list. It reads the initializer
+      # of a declared net or variable, and the right side of assign, which
+      # #continuous-assign leaves to this rule
       - name: meta.assignments.sv
         begin: (\=)\s*(?!\=)
         end: ${assignmentEnd}
@@ -1214,7 +1188,6 @@ repository:
       - include: "#constraint-declaration"
       - include: "#interface-class-declaration"
       - include: "#class-declaration"
-      - include: "#class-constructor-declaration"
       - include: "#local-parameter-declaration"
       - include: "#parameter-declaration"
       - include: "#covergroup-declaration"
@@ -1238,7 +1211,6 @@ repository:
       - include: "#interface-class-declaration"
       - include: "#class-declaration"
       - include: "#covergroup-declaration"
-      - include: "#class-constructor-declaration"
       - include: "#semicolon"
   # A.2 Declarations
   # A.2.1 Declaration types
@@ -1565,8 +1537,6 @@ repository:
               "1": { name: storage.type.enum.sv }
             patterns:
               - include: "#enum-base-type"
-          # enum to beginning of '{'
-          # '{' to beginning of '}'
           - name: meta.enum-body.sv
             begin: (\{)\s*
             end: (?=\})|${bracketsFailSafe}
@@ -1646,7 +1616,8 @@ repository:
             patterns:
               - include: "#parameter-value-assignment"
           "3": { name: punctuation.separator.scope-resolution.sv }
-      # If an identifier is followed by '#(', we 'guess' it is a class type
+      # A module or interface name can also come before "#(", so reading it as a
+      # class type is a guess
       - match: (${identifier})\s*(?=\#\s*\()
         captures:
           "1": { name: entity.name.type.sv }
@@ -2073,6 +2044,8 @@ repository:
     patterns:
       - include: "#data-type-or-void"
       - include: "#implicit-data-type"
+  # Also reads a class constructor (A.1.9), a function named new whose body may
+  # call super.new after its declarations
   function-declaration:
     name: meta.function-declaration.sv
     begin: (?=${startOfIdentifier}(function)${endOfIdentifier}\s*)
@@ -2089,7 +2062,6 @@ repository:
           "1": { name: storage.type.$1.sv }
         patterns:
           - include: "#lifetime"
-          # In class, the function name can be 'new'
           - match: ${startOfIdentifier}(new)${endOfIdentifier}\s*
             captures:
               "1": { name: entity.name.function.sv }
@@ -2109,7 +2081,6 @@ repository:
         begin: (?<=\;\s*)
         end: (?=${startOfIdentifier}(endfunction)${endOfIdentifier}\s*)|${blocksFailSafe}
         patterns:
-          # super.new is copied from class constructor declaration
           - begin: ${startOfIdentifier}(super)${endOfIdentifier}\s*(\.)\s*${startOfIdentifier}(new)${endOfIdentifier}\s*
             end: (\;)\s*
             beginCaptures:
@@ -2340,7 +2311,6 @@ repository:
           "1": { name: punctuation.section.group.end.sv }
         patterns:
           - include: "#expression"
-      # Port identifier
       - match: (${identifier})\s*
         captures:
           "1": { name: variable.other.sv }
@@ -2407,7 +2377,6 @@ repository:
           "2": { name: keyword.control.property.sv }
         patterns:
           - include: "#property-spec-group"
-      # - include: "#statement-or-null"
   expect-property-statement:
     patterns:
       - begin: ${startOfIdentifier}(expect)${endOfIdentifier}\s*
@@ -3855,8 +3824,10 @@ repository:
   # A.4 Instantiations
   # A.4.1 Instantiation
   # A.4.1.1 Module instantiation
-  # Module instantiation has been included in data-declaration-or-module-instantiation,
-  # but many syntax still include this one.
+  # Where a description or a module item is read,
+  # data-declaration-or-module-instantiation is tried first and reads most
+  # instantiations. This rule reads the rest, and every one in a generate block,
+  # a bind directive, or an interface, program or checker instantiation.
   module-instantiation:
     # 1. module_identifier # ...
     # 2. module_identifier name_of_instance ( ...
@@ -3945,7 +3916,6 @@ repository:
       - include: "#expression"
   named-port-connection:
     patterns:
-      # .*
       - match: (\.\*)\s*
         captures:
           "1": { name: punctuation.definition.wildcard.sv }
@@ -4054,7 +4024,6 @@ repository:
     endCaptures:
       "1": { name: keyword.control.$1.sv }
     patterns:
-      # Header
       - name: meta.case-generate-construct-header.sv
         begin: ${keywordStart}${startOfIdentifier}(case)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
@@ -4069,7 +4038,6 @@ repository:
               "1": { name: punctuation.section.group.end.sv }
             patterns:
               - include: "#constant-expression"
-      # Body
       - name: meta.case-generate-construct-body.sv
         begin: ${keywordGroupBodyStart}
         end: (?=${startOfIdentifier}(endcase)${endOfIdentifier})|${itemsFailSafe}
@@ -4085,7 +4053,6 @@ repository:
       - include: "#generate-block"
   generate-block:
     patterns:
-      # The seq-block and generate-block have the same beginning ('begin'). Therefore, include 'generate-item' in seq-block.
       - include: "#generate-item"
       - match: (${identifier})\s*(\:)\s*(?!\:)
         captures:
@@ -4203,6 +4170,7 @@ repository:
         patterns:
           - include: "#block-identifier"
     patterns:
+      # A generate block also begins with "begin", and this rule reads it too
       - include: "#generate-item"
       - include: "#block-item-declaration"
       - include: "#statement-or-null"
@@ -4443,10 +4411,10 @@ repository:
   disable-statement:
     patterns:
       # "disable fork ;" is its own form of the statement, so the fork is an
-      # operand and never opens a block. It has to be matched whole, here:
-      # inside the region below it is unreachable, because that region's
-      # fail-safe end counts fork as the start of the next statement and an end
-      # outranks the region's own patterns.
+      # operand and never opens a block. It has to be matched whole here. Inside
+      # the region below it is unreachable, because that region's fail-safe end
+      # counts fork as the start of the next statement, and an end outranks the
+      # region's own patterns.
       - match: ${keywordStart}${startOfIdentifier}(disable)${endOfIdentifier}\s+${startOfIdentifier}(fork)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.$1.sv }
@@ -4513,7 +4481,6 @@ repository:
         endCaptures:
           "1": { name: keyword.control.$1.sv }
         patterns:
-          # Header
           - name: meta.case-statement-header.sv
             begin: ${startOfIdentifier}(case|casex|casez)${endOfIdentifier}\s*
             end: ${keywordGroupEnd}
@@ -4528,7 +4495,6 @@ repository:
                   "1": { name: punctuation.section.group.end.sv }
                 patterns:
                   - include: "#case-expression"
-          # Body
           - name: meta.case-statement-body.sv
             begin: ${keywordGroupBodyStart}
             end: (?=${startOfIdentifier}(endcase)${endOfIdentifier})|${itemsFailSafe}
@@ -4633,7 +4599,6 @@ repository:
       - match: ${startOfIdentifier}(default)${endOfIdentifier}\s*
         name: keyword.other.default.sv
       - include: "#pattern"
-      # Replication case
       - name: meta.assignment-pattern-replication.sv
         begin: (?<=[^{,'\s])\s*(\{)\s*
         end: (\})\s*|${bracketsFailSafe}
@@ -4651,7 +4616,6 @@ repository:
           "1": { name: punctuation.separator.colon.sv }
         patterns:
           - include: "#expression"
-      # Special case for member identifier
       - match: (${identifier})\s*(?=\:)
         captures:
           "1": { name: variable.other.member.sv }
@@ -5365,7 +5329,7 @@ repository:
     patterns:
       - include: "#input-port-identifier"
       - include: "#inout-port-identifier"
-      # Interface identifier
+      # interface_identifier . port_identifier
       - match: (${identifier})(\.)
         captures:
           "1": { name: variable.other.sv }
@@ -5375,7 +5339,7 @@ repository:
     patterns:
       - include: "#output-port-identifier"
       - include: "#inout-port-identifier"
-      # Interface identifier
+      # interface_identifier . port_identifier
       - match: (${identifier})(\.)
         captures:
           "1": { name: variable.other.sv }
@@ -6465,8 +6429,8 @@ repository:
         patterns:
           - include: "#identifier-list"
       # The constraint block is reached only through 'with', never as a bare
-      # '{': a plain brace here would outrank #concatenation wherever a
-      # subroutine call can appear, stealing streaming concatenations. The
+      # '{'. A plain brace here would outrank #concatenation wherever a
+      # subroutine call can appear, and take streaming concatenations from it. The
       # region holds only that block, so it ends as soon as the block does,
       # whatever whitespace the block's own end took with it.
       - begin: ${startOfIdentifier}(with)${endOfIdentifier}\s*(?=\{)
@@ -6499,7 +6463,7 @@ repository:
           "1": { name: punctuation.separator.colon.sv }
       - include: "#attribute-instance"
   constant-expression:
-    # NOTE: LRM formal syntax (Annex A) does not include inside_expression or
+    # LRM formal syntax (Annex A) does not include inside_expression or
     # tagged_union_expression in constant_expression. However, most tools
     # (VCS, Questa, etc.) accept these in parameter contexts, so we include
     # them here for practical syntax highlighting.
@@ -6574,9 +6538,6 @@ repository:
           - include: "#expression"
   expression:
     patterns:
-      # This section of code handles the expression in different types of declarations,
-      # such as data declaration and net declaration. By moving this code here, it
-      # improves the organization of the syntax file.
       - name: meta.parenthesis.sv
         begin: (\()\s*(?!\s*\*)
         end: (\))\s*|${bracketsFailSafe}
@@ -6619,7 +6580,6 @@ repository:
       - include: "#open-range-list"
   value-range:
     patterns:
-      # - include: "#expression"
       - include: "#dimension"
   mintypmax-expression:
     patterns:
@@ -6664,16 +6624,7 @@ repository:
   # A.8.4 Primaries
   constant-primary:
     patterns:
-      # Two special identifier for type casting:
-      # 1. If the identifier starts with an uppercase letter, we guess it is a parameter name
-      # 2. Otherwise, we guess it is a type name
-      - match: (${startOfIdentifier}[A-Z]${identifierCharacter}*)\s*(?=\')
-        captures:
-          "1": { name: variable.other.constant.sv }
-      # Keywords (like 'return') followed by '{ should not match as type cast
-      - match: (${identifierNotKeyword})\s*(?=\')
-        captures:
-          "1": { name: entity.name.type.sv }
+      - include: "#casting-type-identifier"
       - include: "#primary-literal"
       - include: "#ps-parameter-identifier"
       - include: "#constant-select"
@@ -6719,16 +6670,7 @@ repository:
           - include: "#module-path-mintypmax-expression"
   primary:
     patterns:
-      # Two special identifier for type casting:
-      # 1. If the identifier starts with an uppercase letter, we guess it is a parameter name
-      # 2. Otherwise, we guess it is a type name
-      - match: (${startOfIdentifier}[A-Z]${identifierCharacter}*)\s*(?=\')
-        captures:
-          "1": { name: variable.other.constant.sv }
-      # Keywords (like 'return') followed by '{ should not match as type cast
-      - match: (${identifierNotKeyword})\s*(?=\')
-        captures:
-          "1": { name: entity.name.type.sv }
+      - include: "#casting-type-identifier"
       - include: "#primary-literal"
       - include: "#class-qualifier"
       - include: "#package-scope"
@@ -6832,9 +6774,24 @@ repository:
       - include: "#dimension"
       - include: "#dot"
       - include: "#member-identifier"
+  # An identifier before a "'" is the type of a cast or of an assignment
+  # pattern, or a constant that gives the width of a cast. Only elaboration
+  # tells a type from a constant, so one that starts with an uppercase letter is
+  # read as a parameter and any other as a type. A keyword is neither, so the
+  # "return" of `return '{...}` is left to its own rule.
+  casting-type-identifier:
+    patterns:
+      - match: (${startOfIdentifier}[A-Z]${identifierCharacter}*)\s*(?=\')
+        captures:
+          "1": { name: variable.other.constant.sv }
+      - match: (${identifierNotKeyword})\s*(?=\')
+        captures:
+          "1": { name: entity.name.type.sv }
   casting-type:
     patterns:
-      # casting_type ::= simple_type | signing | string | const | void
+      # casting_type ::= simple_type | constant_primary | signing | string | const
+      # (A.2.2.1). #casting-type-identifier reads a constant_primary, and void
+      # is here for void'(f())
       - include: "#integer-type"
       - include: "#non-integer-type"
       - include: "#signing"
@@ -6939,28 +6896,6 @@ repository:
   unbased-unsized-literal:
     match: (\'[01xXzZ])${endOfIdentifier}
     name: constant.numeric.unbased-unsized.sv
-  # A.9 General
-  # A.9.1 Attributes
-  attribute-instance:
-    name: meta.attribute-instance.sv
-    begin: \(\*
-    end: \*\)
-    beginCaptures:
-      "0": { name: punctuation.definition.attribute.begin.sv }
-    endCaptures:
-      "0": { name: punctuation.definition.attribute.end.sv }
-    patterns:
-      - include: "#att-spec"
-      - include: "#comma"
-  att-spec:
-    name: meta.att-spec.sv
-    begin: ${startOfIdentifier}([a-zA-Z_][a-zA-Z0-9_]*)\s*(\=)?
-    end: (?=(\*\))|\,)\s*
-    beginCaptures:
-      "1": { name: entity.other.attribute-name.sv }
-      "2": { name: keyword.operator.assignment.sv }
-    patterns:
-      - include: "#constant-expression"
   # A.8.8 Strings
   triple-quoted-string-literal:
     name: string.quoted.triple.sv
@@ -6993,6 +6928,28 @@ repository:
         name: constant.other.placeholder.sv
       - match: \\\n
         name: punctuation.separator.continuation.sv
+  # A.9 General
+  # A.9.1 Attributes
+  attribute-instance:
+    name: meta.attribute-instance.sv
+    begin: \(\*
+    end: \*\)
+    beginCaptures:
+      "0": { name: punctuation.definition.attribute.begin.sv }
+    endCaptures:
+      "0": { name: punctuation.definition.attribute.end.sv }
+    patterns:
+      - include: "#att-spec"
+      - include: "#comma"
+  att-spec:
+    name: meta.att-spec.sv
+    begin: ${startOfIdentifier}([a-zA-Z_][a-zA-Z0-9_]*)\s*(\=)?
+    end: (?=(\*\))|\,)\s*
+    beginCaptures:
+      "1": { name: entity.other.attribute-name.sv }
+      "2": { name: keyword.operator.assignment.sv }
+    patterns:
+      - include: "#constant-expression"
   # A.9.2 Comments
   comment:
     patterns:
@@ -7115,8 +7072,8 @@ repository:
         captures:
           "1": { name: variable.language.root.sv }
       - include: "#dot"
-      # Match identifier followed by dot (for hierarchical paths like foo.bar.baz)
-      # Use identifierNotKeyword to avoid matching this/super as variable.other
+      # Not a keyword, so a this or super before a dot is left to the rules
+      # that mark it as a keyword
       - match: (${identifierNotKeyword})\s*(\.)\s*
         captures:
           "1": { name: variable.other.sv }
@@ -7145,14 +7102,8 @@ repository:
       - include: "#hierarchical-identifier"
   identifier:
     patterns:
-      # For built-in methods, we use an educated guess to highlight them as functions
-      # 1. Associative array methods: num, size, delete, exists, first, last, next, prev
-      # 2. Queue: size, insert, delete, pop_front, pop_back, push_front, push_back
-      # 3. Array locator: find, find_index, find_first, find_first_index, find_last, find_last_index, min, max, unique, unique_index
-      # 4. Array ordering: reverse, sort, rsort, shuffle
-      # 5. Array reduction: sum, product, and, or, xor
-      # 6. Iterator index querying: index
-      # 7. randomize method: randomize, pre_randomize, post_randomize, rand_mode, constraint_mode, srandom, get_randstate, set_randstate
+      # A method built into arrays, queues or classes, after a dot, is read as a
+      # function, though a member of a user's own type can have the same name
       - match: (?<=\.)${startOfIdentifier}(num|size|delete|exists|first|last|next|prev|insert|pop_front|pop_back|push_front|push_back|find|find_index|find_first|find_first_index|find_last|find_last_index|min|max|unique|unique_index|reverse|sort|rsort|shuffle|sum|product|and|or|xor|index|randomize|pre_randomize|post_randomize|rand_mode|constraint_mode|srandom|get_randstate|set_randstate)${endOfIdentifier}(?!\s*\=)
         captures:
           "1": { name: entity.name.function.sv }
@@ -7388,17 +7339,15 @@ repository:
     name: keyword.control.resetall.sv
   macro-include:
     patterns:
-      # `include "..."
       - match: (`include)${endOfIdentifier}\s*(?:(".*")\s*)?
         captures:
           "1": { name: keyword.control.include.sv }
           "2": { name: string.quoted.double.sv }
-      # `include <...>
       - match: (`include)${endOfIdentifier}\s*(?:(<.*>)\s*)?
         captures:
           "1": { name: keyword.control.include.sv }
           "2": { name: string.quoted.angle.include.sv }
-      # In macro definition, the string might be used as a parameter
+      # Inside a macro definition, the file name can be a macro argument
       - match: (`include)${endOfIdentifier}\s*(?:(${simpleIdentifier})\s*)?
         captures:
           "1": { name: keyword.control.include.sv }
@@ -7430,7 +7379,6 @@ repository:
     name: punctuation.separator.continuation.sv
   macro-text:
     patterns:
-      # Escaped quotation mark
       - name: string.quoted.macro.sv
         contextKind: macroString
         begin: \`\"
@@ -7470,7 +7418,6 @@ repository:
       - include: "#package-item"
       - include: "#class-item"
       - include: "#interface-class-item"
-      - include: "#interface-item"
       - include: "#expression"
       - include: "#gate-instantiation"
       - include: "#description"
@@ -7492,7 +7439,6 @@ repository:
         captures:
           "1": { name: keyword.operator.macro-concatenation.sv }
           "2": { name: variable.other.sv }
-      # Macro function
       - begin: (${macro})\s*(\()\s*
         end: (\))\s*|${bracketsFailSafe}
         beginCaptures:
@@ -7504,7 +7450,6 @@ repository:
           - include: "#expression"
           - include: "#statement-item"
           - include: "#description"
-      # Macro variable
       - match: (${macro})\s*(?!\s*[(])
         name: meta.preprocessor.text-macro-usage.sv meta.preprocessor.macro-name.sv
   macro-undef:

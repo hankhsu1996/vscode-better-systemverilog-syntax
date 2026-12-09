@@ -21,7 +21,7 @@ repository:
     patterns:
       - include: "#library-declaration"
       - include: "#include-statement"
-      # config_declaration, and the comments between descriptions. The
+      # Reads config_declaration and the comments between descriptions. The
       # SystemVerilog grammar is included whole because its rules cannot be
       # named one at a time from here.
       - include: source-text.sv
