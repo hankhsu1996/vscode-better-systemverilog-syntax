@@ -12,6 +12,8 @@ out/test/**
 
 AGENTS.md
 CLAUDE.md
+CONTRIBUTING.md
+LICENSES/**
 CLAUDE.local.md
 docs/**
 **/*.yml
