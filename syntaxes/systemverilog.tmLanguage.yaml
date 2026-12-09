@@ -346,7 +346,7 @@ repository:
     endCaptures:
       "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
-      - match: (\/)]\s*
+      - match: (\/)\s*
         captures:
           "1": { name: punctuation.separator.slash.sv }
       - include: "#time-literal"
