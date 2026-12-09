@@ -30,3 +30,8 @@ library work_lib $ROOT/src/.../*.sv;
 library \esc.lib a.v;
 //      ^^^^^^^^ entity.name.type.sv
 //               ^^^ string.unquoted.file-path.sv
+
+// "$" can end a library name.
+library cells$ cells.v;
+//      ^^^^^^ entity.name.type.sv
+//             ^^^^^^^ string.unquoted.file-path.sv

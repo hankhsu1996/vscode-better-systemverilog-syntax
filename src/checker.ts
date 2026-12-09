@@ -40,7 +40,8 @@ export class IncludeResolutionChecker implements TmLanguageVisitor {
 
 export class PatternChecker implements TmLanguageVisitor {
   private static waivedNodeNames: string[] = [
-    // The following two patterns contains keywords that can be preceded by numbers (s, ns, etc.)
+    // These two patterns hold time units (s, ns, etc.), which follow a number
+    // with no boundary between them
     "meta.time-literal.sv",
     "constant.numeric.time-unit.sv",
   ];
@@ -52,38 +53,49 @@ export class PatternChecker implements TmLanguageVisitor {
     );
   }
 
-  private checkPattern(pattern: string, regex: RegExp): void {
-    const match = pattern.match(regex);
-    if (match) {
-      throw new Error(`Invalid pattern ${pattern}`);
+  private checkPattern(pattern: string, regex: RegExp, problem: string): void {
+    if (regex.test(pattern)) {
+      throw new Error(`Pattern ${pattern} ${problem}`);
     }
   }
 
   visitBeginEnd(node: TmLanguagePatternBeginEnd): void {
     if (this.isWaived(node)) return;
 
-    // Begin/end should not be a single bracket
-    // It should at least be followed by a \s*
-    this.checkPattern(node.begin, /^\\(\(|\{|\[)$/);
-    this.checkPattern(node.end, /^\\(\)|\}|\])$/);
+    const lone = "is a lone bracket; follow it with \\s*";
+    this.checkPattern(node.begin, /^\\(\(|\{|\[)$/, lone);
+    this.checkPattern(node.end, /^\\(\)|\}|\])$/, lone);
 
     // A region that ends only on its closing bracket runs past the enclosing
     // block while the code is half typed, so the end needs a fail-safe
-    this.checkPattern(node.end, /^\(\\(\)|\]|\})\)(\\s\*)?$/);
+    this.checkPattern(
+      node.end,
+      /^\(\\(\)|\]|\})\)(\\s\*)?$/,
+      "ends only on its bracket; give it a fail-safe end"
+    );
 
-    // All the keywords should be guarded by word boundary
-    this.checkPattern(node.begin, /\([a-z_\|\`]+\)(?!\\b)/);
-    this.checkPattern(node.begin, /(?<!\\b)\([a-z_\|]+\)/);
-    this.checkPattern(node.end, /\([a-z_\|\`]+\)(?!\\b)/);
-    this.checkPattern(node.end, /(?<!\\b)\([a-z_\|]+\)/);
+    this.checkKeywordsAreWholeTokens(node.begin);
+    this.checkKeywordsAreWholeTokens(node.end);
   }
 
   visitMatch(node: TmLanguagePatternMatch): void {
     if (this.isWaived(node)) return;
 
-    // All the keywords should be guarded by word boundary
-    this.checkPattern(node.match, /\([a-z_\|\`]+\)(?!\\b)/);
-    this.checkPattern(node.match, /(?<!\\b)\([a-z_\|]+\)/);
+    this.checkKeywordsAreWholeTokens(node.match);
+  }
+
+  // A keyword joined to more identifier characters is part of a longer name
+  private checkKeywordsAreWholeTokens(pattern: string): void {
+    this.checkPattern(
+      pattern,
+      /\([a-z_\|\`]+\)(?!\$\{endOfIdentifier\})/,
+      "has a keyword group not followed by ${endOfIdentifier}"
+    );
+    this.checkPattern(
+      pattern,
+      /(?<!\$\{startOfIdentifier\})\([a-z_\|]+\)/,
+      "has a keyword group not preceded by ${startOfIdentifier}"
+    );
   }
 
   visitPatterns(): void {}
@@ -91,4 +103,70 @@ export class PatternChecker implements TmLanguageVisitor {
   visitInclude(): void {}
 
   visitNameOnly(): void {}
+}
+
+// Checks each regex as Oniguruma receives it, with every variable expanded
+export class ExpandedPatternChecker implements TmLanguageVisitor {
+  visitBeginEnd(node: TmLanguagePatternBeginEnd): void {
+    checkExpandedPattern(node.begin);
+    checkExpandedPattern(node.end);
+  }
+  visitMatch(node: TmLanguagePatternMatch): void {
+    checkExpandedPattern(node.match);
+  }
+  visitPatterns(): void {}
+  visitInclude(): void {}
+  visitNameOnly(): void {}
+}
+
+function checkExpandedPattern(pattern: string): void {
+  const groupIsLookbehind: boolean[] = [];
+  let lookbehindDepth = 0;
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i];
+    if (c === "\\") {
+      // \b and \w count only letters, digits and "_" as word characters, but
+      // "$" is an identifier character too
+      if (pattern[i + 1] === "b" || pattern[i + 1] === "w") {
+        throw new Error(
+          `Pattern ${pattern} uses \\${pattern[i + 1]}; use \${startOfIdentifier}, \${endOfIdentifier} or \${identifierCharacter}`
+        );
+      }
+      i++;
+    } else if (c === "[") {
+      i = endOfCharacterClass(pattern, i);
+    } else if (c === "(") {
+      const lookbehind = /^\(\?<[=!]/.test(pattern.substring(i));
+      // Oniguruma accepts a lookahead inside a lookbehind and then matches
+      // wrongly, giving an empty match where the pattern cannot match
+      if (lookbehindDepth > 0 && /^\(\?[=!]/.test(pattern.substring(i))) {
+        throw new Error(`Pattern ${pattern} has a lookahead inside a lookbehind`);
+      }
+      groupIsLookbehind.push(lookbehind);
+      if (lookbehind) lookbehindDepth++;
+    } else if (c === ")") {
+      if (groupIsLookbehind.pop()) lookbehindDepth--;
+    }
+  }
+}
+
+// The index of the "]" that closes the class opened at `open`. A class may
+// hold escapes and classes of its own, and a "]" first in a class, after any
+// "^", is a literal.
+function endOfCharacterClass(pattern: string, open: number): number {
+  let depth = 0;
+  for (let i = open; i < pattern.length; i++) {
+    const c = pattern[i];
+    if (c === "\\") {
+      i++;
+    } else if (c === "[") {
+      depth++;
+      if (pattern[i + 1] === "^") i++;
+      if (pattern[i + 1] === "]") i++;
+    } else if (c === "]") {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  throw new Error(`Pattern ${pattern} has an unclosed character class`);
 }

@@ -59,6 +59,6 @@
 //                       ^^^^ variable.other.sv
 //                           ^^ keyword.operator.macro-concatenation.sv
 //                             ^^ variable.other.sv
-//                                  ^^^^ variable.other.constant.sv
+//                                  ^^^^ variable.other.sv
 //                                      ^^ keyword.operator.macro-concatenation.sv
 //                                        ^^ variable.other.sv
