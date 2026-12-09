@@ -17,6 +17,11 @@ npm run build
 # Run tests (builds first, then runs vscode-tmgrammar-test)
 npm run test
 
+# List every test token whose scopes differ from a git ref
+# (default: where this branch left origin/main)
+npm run compare
+npm run compare -- v1.4.0
+
 # Watch mode for development
 npm run test-watch
 
@@ -55,6 +60,7 @@ the library map grammar gets `config`.
 - `checker.ts` - Pattern validation
 - `minify.ts` - Minifies repository names to reduce file size
 - `fileOperations.ts` - YAML/JSON file I/O
+- `compare.ts` - Builds a git ref's grammars with that ref's own build code and lists every test token whose scopes differ from this tree's
 - `runTests.mjs` - Runs the test suite once; `npm run test-watch` reruns it on each change
 
 ### Testing
@@ -67,6 +73,11 @@ Tests use `vscode-tmgrammar-test` with annotated `.sv` files in `tests/`, and `.
 //^^ punctuation.definition.comment.sv
 //   ^^^^^^^^^^^^^^^^^^^ comment.block.sv
 ```
+
+A test checks only the tokens it asserts, and a change to a shared rule moves
+tokens no test asserts. `npm run compare` lists every one of them, and CI writes
+the same list for each pull request to the job summary of "Compare Scopes".
+Read it before calling a grammar change done.
 
 Where a test goes, what its file contains, where its code may come from, and
 how it is licensed are in `CONTRIBUTING.md`. Read it before creating or
