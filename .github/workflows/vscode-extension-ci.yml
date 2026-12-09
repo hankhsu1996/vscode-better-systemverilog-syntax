@@ -38,3 +38,34 @@ jobs:
       - name: Run Tests (macOS and Windows)
         if: matrix.os != 'ubuntu-latest'
         run: npm test
+
+  compare:
+    name: Compare Scopes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      # A pull request is checked out as its merge into the base branch, so the
+      # merge commit's first parent is the base the change lands on
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install Dependencies
+        run: npm install
+
+      - name: List the scopes this change moves
+        run: |
+          echo '```diff' >> "$GITHUB_STEP_SUMMARY"
+          npm run --silent compare -- HEAD^1 --max-entries 500 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
