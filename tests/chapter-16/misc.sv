@@ -451,3 +451,189 @@ property bounded_ops;
 //^^^^^^^^^^^^ keyword.other.s_eventually.sv
 //             ^ punctuation.section.brackets.begin.sv - meta.dimension.sv
 endproperty
+
+// An assertion header whose parenthesis starts on a later line keeps its
+// parenthesis, and ends at the parenthesis that closes it
+module assertion_paren_on_next_line;
+  assert property
+//^^^^^^ keyword.control.assert.sv
+    (p);
+//  ^ punctuation.section.group.begin.sv
+//    ^ punctuation.section.group.end.sv
+  always_comb y = 1;
+//              ^ keyword.operator.assignment.sv
+  assume property
+//^^^^^^ keyword.control.assume.sv
+    (p);
+//  ^ punctuation.section.group.begin.sv
+  always_comb y = 1;
+//              ^ keyword.operator.assignment.sv
+  cover property
+//^^^^^ keyword.control.cover.sv
+    (p);
+//  ^ punctuation.section.group.begin.sv
+  always_comb y = 1;
+//              ^ keyword.operator.assignment.sv
+  cover sequence
+//^^^^^ keyword.control.cover.sv
+    (@(posedge clk) disable iff
+//                  ^^^^^^^ keyword.control.disable.sv
+      (rst) a ##1 b);
+//    ^ punctuation.section.group.begin.sv
+//        ^ punctuation.section.group.end.sv
+//          ^ variable.other.sv
+  always_comb y = 1;
+//              ^ keyword.operator.assignment.sv
+  restrict property
+//^^^^^^^^ keyword.control.restrict.sv
+    (p);
+//  ^ punctuation.section.group.begin.sv
+  always_comb y = 1;
+//              ^ keyword.operator.assignment.sv
+
+  initial begin
+    expect
+//  ^^^^^^ keyword.control.expect.sv
+      (p);
+//    ^ punctuation.section.group.begin.sv
+    x = 1;
+//    ^ keyword.operator.assignment.sv
+    assert
+      (a);
+//    ^ meta.assertion-statement.sv punctuation.section.group.begin.sv
+    x = 1;
+//    ^ keyword.operator.assignment.sv
+    assert #0
+      (a);
+//    ^ meta.assertion-statement.sv punctuation.section.group.begin.sv
+    x = 1;
+//    ^ keyword.operator.assignment.sv
+    assert final
+      (a);
+//    ^ meta.assertion-statement.sv punctuation.section.group.begin.sv
+    x = 1;
+//    ^ keyword.operator.assignment.sv
+    assume
+      (a);
+//    ^ meta.assumption-statement.sv punctuation.section.group.begin.sv
+    x = 1;
+//    ^ keyword.operator.assignment.sv
+    assume #0
+      (a);
+//    ^ meta.assumption-statement.sv punctuation.section.group.begin.sv
+    x = 1;
+//    ^ keyword.operator.assignment.sv
+    assume final
+      (a);
+//    ^ meta.assumption-statement.sv punctuation.section.group.begin.sv
+    x = 1;
+//    ^ keyword.operator.assignment.sv
+    cover
+      (a);
+//    ^ meta.cover-statement.sv punctuation.section.group.begin.sv
+    x = 1;
+//    ^ keyword.operator.assignment.sv
+    cover #0
+      (a);
+//    ^ meta.cover-statement.sv punctuation.section.group.begin.sv
+    x = 1;
+//    ^ keyword.operator.assignment.sv
+    cover final
+      (a);
+//    ^ meta.cover-statement.sv punctuation.section.group.begin.sv
+    x = 1;
+//    ^ keyword.operator.assignment.sv
+  end
+endmodule
+
+property disable_iff_paren_on_next_line;
+  @(posedge clk) disable iff
+//               ^^^^^^^ keyword.control.disable.sv
+    (rst) a;
+//  ^ meta.property-spec.sv punctuation.section.group.begin.sv
+//      ^ meta.property-spec.sv punctuation.section.group.end.sv
+//        ^ variable.other.sv - meta.property-spec.sv
+endproperty
+
+property strong_paren_on_next_line;
+  strong
+//^^^^^^ keyword.other.strong.sv
+    (a ##1 b);
+//  ^ punctuation.section.group.begin.sv
+//          ^ punctuation.section.group.end.sv
+endproperty
+
+property weak_paren_on_next_line;
+  weak
+//^^^^ keyword.other.weak.sv
+    (a ##1 b);
+//  ^ punctuation.section.group.begin.sv
+//          ^ punctuation.section.group.end.sv
+endproperty
+
+property first_match_paren_on_next_line;
+  first_match
+//^^^^^^^^^^^ keyword.other.first_match.sv
+    (a ##1 b);
+//  ^ punctuation.section.group.begin.sv
+//          ^ punctuation.section.group.end.sv
+endproperty
+
+property abort_paren_on_next_line;
+  accept_on
+//^^^^^^^^^ keyword.control.accept_on.sv
+    (a) reject_on
+//  ^ punctuation.section.group.begin.sv
+//      ^^^^^^^^^ keyword.control.reject_on.sv
+    (b) sync_accept_on
+//  ^ punctuation.section.group.begin.sv
+//      ^^^^^^^^^^^^^^ keyword.control.sync_accept_on.sv
+    (c) sync_reject_on
+//  ^ punctuation.section.group.begin.sv
+//      ^^^^^^^^^^^^^^ keyword.control.sync_reject_on.sv
+    (d) e;
+//  ^ punctuation.section.group.begin.sv
+endproperty
+
+property if_paren_on_next_line;
+  @(posedge clk) a |-> if
+//                     ^^ keyword.control.if.sv
+    (b) c else d;
+//  ^ punctuation.section.group.begin.sv
+//    ^ punctuation.section.group.end.sv
+//        ^^^^ keyword.control.else.sv
+endproperty
+
+property case_paren_on_next_line;
+  case
+//^^^^ keyword.control.case.sv
+    (a)
+//  ^ punctuation.section.group.begin.sv
+//    ^ punctuation.section.group.end.sv
+    1 : b;
+//    ^ punctuation.separator.colon.sv
+    default : c;
+//  ^^^^^^^ keyword.control.default.sv
+  endcase
+//^^^^^^^ keyword.control.endcase.sv
+endproperty
+
+// A property inside a parenthesis may hold its own if, else and case, which
+// do not end the parenthesis
+module property_keywords_in_parenthesis;
+  assert property (@(posedge clk) a |-> if (b) c else d);
+//                ^ punctuation.section.group.begin.sv
+//                                      ^^ keyword.control.if.sv - meta.conditional-statement.sv
+//                                               ^^^^ keyword.control.else.sv
+//                                                     ^ punctuation.section.group.end.sv
+  cover property ((a) |-> (if (b) c else d));
+//                         ^^ keyword.control.if.sv - meta.conditional-statement.sv
+//                                        ^ punctuation.section.group.end.sv
+//                                         ^ punctuation.section.group.end.sv
+  assume property (case (s) 0 : a; default : b; endcase);
+//                 ^^^^ keyword.control.case.sv - meta.case-statement.sv
+//                                              ^^^^^^^ keyword.control.endcase.sv
+//                                                     ^ punctuation.section.group.end.sv
+  always_comb y = 1;
+//              ^ keyword.operator.assignment.sv
+endmodule

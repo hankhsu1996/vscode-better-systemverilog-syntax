@@ -11,6 +11,9 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Fix code after `randomize() with { ... }` going unhighlighted when the closing brace is followed by a space or a line break, as in `if (obj.randomize() with { ... } == 1)`
 - Fix `specparam PATHPULSE$ = (1, 2) ;` with a space before the semicolon leaving the rest of the specify block unhighlighted
 - Fix `genvar` in `for (genvar i = 0; ...)` being highlighted as a type, unlike `genvar` in a genvar declaration
+- Fix a statement such as `if`, `case`, `for`, `while`, `wait` or `assert` leaving the code after it unhighlighted when its parenthesis starts on the next line. This covers the same keywords in generate blocks, properties, covergroups, constraints, randsequence and specify blocks, and the system timing checks such as `$setup`
+- Fix a property's own `if`, `else` and `case` ending the parenthesis around it early, as in `assert property (a |-> if (b) c else d)`
+- Fix `@@(begin f)` and `@@(end f)` in a covergroup losing the highlighting of `begin`, `end` and the closing parenthesis
 
 ## [1.4.0] - 2026-10-17
 

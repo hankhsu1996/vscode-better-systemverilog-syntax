@@ -56,4 +56,23 @@ module process_control;
   end
 //^^^ keyword.control.end.sv
 
+  // A wait or an intra-assignment repeat whose parenthesis starts on a later
+  // line still ends at the parenthesis that closes it
+  initial begin
+    wait
+//  ^^^^ keyword.control.wait.sv
+      (done);
+//    ^ punctuation.section.group.begin.sv - meta.parenthesis.sv
+//         ^ punctuation.section.group.end.sv - meta.parenthesis.sv
+    counter = 1;
+//          ^ keyword.operator.assignment.sv
+    counter = repeat
+//            ^^^^^^ keyword.control.repeat.sv
+      (2) @(posedge clk) 1;
+//    ^ punctuation.section.group.begin.sv - meta.parenthesis.sv
+//      ^ punctuation.section.group.end.sv - meta.parenthesis.sv
+    done = 1'b1;
+//       ^ keyword.operator.assignment.sv
+  end
+
 endmodule

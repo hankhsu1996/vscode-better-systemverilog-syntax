@@ -46,7 +46,10 @@ export class PatternChecker implements TmLanguageVisitor {
   ];
 
   private isWaived(node: TmLanguagePattern): boolean {
-    return !node.name || PatternChecker.waivedNodeNames.includes(node.name);
+    return (
+      node.name !== undefined &&
+      PatternChecker.waivedNodeNames.includes(node.name)
+    );
   }
 
   private checkPattern(pattern: string, regex: RegExp): void {
@@ -64,8 +67,9 @@ export class PatternChecker implements TmLanguageVisitor {
     this.checkPattern(node.begin, /^\\(\(|\{|\[)$/);
     this.checkPattern(node.end, /^\\(\)|\}|\])$/);
 
-    // All the brackets end should be guarded by bracketsFailSafe
-    this.checkPattern(node.begin, /^\(\\(\)|\]|\})\)\\s\*$/);
+    // A region that ends only on its closing bracket runs past the enclosing
+    // block while the code is half typed, so the end needs a fail-safe
+    this.checkPattern(node.end, /^\(\\(\)|\]|\})\)(\\s\*)?$/);
 
     // All the keywords should be guarded by word boundary
     this.checkPattern(node.begin, /\([a-z_\|\`]+\)(?!\\b)/);

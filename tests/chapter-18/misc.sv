@@ -186,3 +186,71 @@ module inline_constraint_then_more;
 //  ^^ variable.other.sv
   end
 endmodule
+
+// A constraint header whose parenthesis or brace starts on a later line keeps
+// it, and ends where it closes
+class header_paren_on_next_line;
+  rand int a, b, arr[4];
+  constraint c {
+    if
+//  ^^ keyword.control.if.sv
+      (a > 0) b == 1;
+//    ^ punctuation.section.group.begin.sv
+//          ^ punctuation.section.group.end.sv
+    foreach
+//  ^^^^^^^ keyword.control.foreach.sv
+      (arr[i]) arr[i] < 4;
+//    ^ punctuation.section.group.begin.sv
+//           ^ punctuation.section.group.end.sv
+    unique
+//  ^^^^^^ keyword.other.unique.sv
+      {a, b};
+//    ^ punctuation.section.braces.begin.sv
+//         ^ punctuation.section.braces.end.sv
+    a dist
+//    ^^^^ keyword.other.dist.sv
+      {0 := 1, 1 := 2};
+//    ^ punctuation.section.braces.begin.sv
+//                   ^ punctuation.section.braces.end.sv
+  }
+//^ punctuation.section.braces.end.sv
+endclass
+
+// A randsequence header whose parenthesis starts on a later line
+module randsequence_paren_on_next_line;
+  initial begin
+    randsequence
+//  ^^^^^^^^^^^^ keyword.control.randsequence.sv
+      (main)
+//    ^ punctuation.section.group.begin.sv
+//         ^ punctuation.section.group.end.sv
+      main : if
+//           ^^ keyword.control.if.sv
+        (a) x else y;
+//      ^ meta.rs-if-else.sv punctuation.section.group.begin.sv
+//        ^ meta.rs-if-else.sv punctuation.section.group.end.sv
+//            ^^^^ keyword.control.else.sv
+      x : repeat
+//        ^^^^^^ keyword.control.repeat.sv
+        (2) y;
+//      ^ meta.rs-repeat.sv punctuation.section.group.begin.sv
+//        ^ meta.rs-repeat.sv punctuation.section.group.end.sv
+//          ^ variable.other.sv - meta.rs-repeat.sv
+      y : case
+//        ^^^^ keyword.control.case.sv
+        (a)
+//      ^ punctuation.section.group.begin.sv
+//        ^ punctuation.section.group.end.sv
+        default : z;
+//      ^^^^^^^ keyword.control.default.sv
+      endcase;
+//    ^^^^^^^ keyword.control.endcase.sv
+      z : { ok = 1; };
+//    ^ variable.other.sv
+//             ^ keyword.operator.assignment.sv
+    endsequence
+//  ^^^^^^^^^^^ keyword.control.endsequence.sv
+    ok = 2;
+//     ^ keyword.operator.assignment.sv
+  end
+endmodule
