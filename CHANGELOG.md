@@ -14,6 +14,11 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Fix a statement such as `if`, `case`, `for`, `while`, `wait` or `assert` leaving the code after it unhighlighted when its parenthesis starts on the next line. This covers the same keywords in generate blocks, properties, covergroups, constraints, randsequence and specify blocks, and the system timing checks such as `$setup`
 - Fix a property's own `if`, `else` and `case` ending the parenthesis around it early, as in `assert property (a |-> if (b) c else d)`
 - Fix `@@(begin f)` and `@@(end f)` in a covergroup losing the highlighting of `begin`, `end` and the closing parenthesis
+- Fix an escaped name that spells a keyword, such as `\begin`, `\if` or `\endmodule`, being highlighted as that keyword, which could leave the rest of the file unhighlighted. Thanks to @PandaHUN777 (#63)
+- Fix a name that contains `$`, such as `count$`, `go$if` or `end$`, being split in two or read as a keyword, which could end a block early. Thanks to @whiteepronx (#64)
+- Fix the `/` in `timeunit 1ns / 1ps` not being highlighted. Thanks to @whiteepronx (#66)
+- Fix a `timeunit` or `timeprecision` left without its `;` leaving the rest of the file unhighlighted
+- Fix the `*` in `import pkg::*;`, `export pkg::*;` and `export *::*;` not being highlighted as a wildcard
 
 ## [1.4.0] - 2026-10-17
 

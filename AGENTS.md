@@ -33,8 +33,9 @@ npm run package
    - `systemverilog-libmap.tmLanguage.yaml` - Library map files, LRM 33.3 (`library-text.sv`)
 2. **Build**: `npm run build` runs `src/index.ts` which, for each grammar:
    - Reads the YAML grammar
-   - Validates patterns, so every region's bracket end has a fail-safe and every keyword a word boundary
+   - Validates patterns, so every region's bracket end has a fail-safe and every keyword is bounded by `${startOfIdentifier}` and `${endOfIdentifier}`. A regex `\b` does not count `$` as part of a name, so `a$if` would contain the keyword `if`
    - Processes variables (interpolation), failing on an unknown or unclosed `${name}`
+   - Rejects `\b`, `\w`, and a lookahead inside a lookbehind in the expanded patterns. Oniguruma accepts the last one but then matches wrongly
    - Prepends `#comment`, `#compiler-directive` and `#git-conflict-marker` to every begin/end region, so a region never includes `#comment` itself
    - Checks that every include resolves
    - Minifies repository names for smaller output
