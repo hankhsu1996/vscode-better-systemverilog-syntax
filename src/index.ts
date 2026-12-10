@@ -1,15 +1,21 @@
 import * as fs from "fs";
 import { readGrammarSources, scopeNamesOf } from "./grammarSources";
 import { loadOniguruma } from "./oniguruma";
+import { checkProductions } from "./productionChecker";
+import { readProductionList } from "./productions";
 import { TmLanguageProcessor } from "./tmLanguageProcessor";
 
 async function main(): Promise<void> {
   const grammars = readGrammarSources();
   const scopeNames = scopeNamesOf(grammars);
   await loadOniguruma();
-  for (const { file, source } of grammars) {
+  const processors = grammars.map(({ file, source }) => {
     const processor = new TmLanguageProcessor(source, scopeNames, file);
     processor.process();
+    return { file, processor };
+  });
+  checkProductions(readProductionList(), grammars);
+  for (const { file, processor } of processors) {
     processor.minify();
     fs.writeFileSync(file.replace(/\.yaml$/, ".json"), JSON.stringify(processor.tmLanguage));
   }

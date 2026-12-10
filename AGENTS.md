@@ -25,6 +25,9 @@ npm run compare -- v1.4.0
 # List every grammar rule that no test reaches
 npm run coverage
 
+# Write syntaxes/annex-a.yaml from a copy of IEEE 1800 (needs pdftotext)
+npm run annex-a -- <the standard as a PDF>
+
 # Watch mode for development
 npm run test-watch
 
@@ -41,13 +44,14 @@ npm run package
    - `systemverilog-libmap.tmLanguage.yaml` - Library map files, LRM 33.3 (`library-text.sv`)
 2. **Build**: `npm run build` runs `src/index.ts` which, for each grammar:
    - Reads the YAML grammar, refusing a rule kept in a comment and a top-level key other than `name`, `scopeName`, `variables`, `patterns` and `repository`
-   - Takes the variables and the regex productions out of the grammar it writes
+   - Takes the variables, the regex productions and the production records out of the grammar it writes. A record stands alone in its entry, and the entry that its `readBy` or `fragmentOf` names has to hold a rule
    - Validates patterns, so every region's bracket end has a fail-safe and every keyword is bounded by `${startOfIdentifier}` and `${endOfIdentifier}`. A regex `\b` does not count `$` as part of a name, so `a$if` would contain the keyword `if`
    - Processes variables (interpolation), failing on an unknown or unclosed `${name}`, a name in braces without its `$`, a variable that refers to one below it, or a variable or regex production nothing uses
    - Rejects `\b`, `\w`, and a lookahead inside a lookbehind in the expanded patterns. Oniguruma accepts the last one but then matches wrongly
    - Compiles every expanded regex with Oniguruma. VS Code's Oniguruma does not refuse a regex it cannot compile, and matches the empty string with it instead
    - Prepends `#comment`, `#compiler-directive` and `#git-conflict-marker` to every begin/end region, so a region never includes `#comment` itself
-   - Checks that every include resolves and that none names an entry that holds only a regex production
+   - Replaces an include of a production that holds `readBy` with an include of the entry that reads it. Where two includes of one list reach the same entry, only the first is kept
+   - Checks that every include resolves and that none names an entry that holds only a regex production, or a production that holds `fragmentOf` or `unread`
    - Refuses what TextMate would ignore without an error. That is a key it does
      not read, a capture of a group the regex does not have, a pattern with
      none of `match`, `begin`, `include` and `patterns`, and a repository entry
@@ -55,6 +59,7 @@ npm run package
      one list, because the first copy always wins. A pattern that holds the
      keys of two kinds of rule is refused too, since TextMate reads one or the
      other by where the pattern is written, and so is a begin with no end
+   - Checks the grammars against `syntaxes/annex-a.yaml`, as Grammar Development describes
    - Minifies repository names for smaller output
    - Writes the `.tmLanguage.json` beside the YAML
 
@@ -76,6 +81,10 @@ the library map grammar gets `config`.
 - `includePrepend.ts` - Handles include prepending
 - `checker.ts` - Pattern validation
 - `structureChecker.ts` - Refuses keys, captures, entries and patterns that TextMate would ignore
+- `recordIncludes.ts` - Replaces an include of a production that holds `readBy` with an include of the entry that reads it
+- `productions.ts` - Reads and writes `syntaxes/annex-a.yaml`, the productions of Annex A by subclause
+- `productionChecker.ts` - Checks that the grammars give every production of Annex A one entry, in Annex A's order
+- `annexA.ts` - Writes `syntaxes/annex-a.yaml` from a copy of IEEE 1800, for `npm run annex-a`
 - `minify.ts` - Minifies repository names to reduce file size
 - `walk.ts` - Visits every pattern of a grammar with where it is written in the YAML
 - `testTokens.ts` - Reads the tests and tokenizes their code, for `compare.ts` and `coverage.ts`
@@ -114,13 +123,39 @@ example from IEEE 1800.
 ## Grammar Development
 
 The repository takes its names and its order from the formal syntax of
-IEEE 1800 (Annex A). An entry for a production has the production's name and
-sits in the production's subclause. A production gets an entry of its own only
-where it changes a scope or where a region opens and closes. A production that
-highlights exactly like another has no copy, such as `cell_identifier`, which
-is read by `library-identifier`. Productions that TextMate cannot tell apart,
-because they start with the same token, share one entry such as
-`data-declaration-or-module-instantiation`.
+IEEE 1800 (Annex A). Every production has exactly one entry, named after it
+with a hyphen for each underscore and without the `$` that starts the name of
+a system timing check. The entries keep the order in which Annex A defines the
+productions. The entry holds one of four things:
+
+- The production's rule, where the production changes a scope or where a
+  region opens and closes.
+- `readBy`, naming an entry whose rule reads the production wherever it
+  stands. `cell-identifier` holds `readBy: library-identifier`.
+- `fragmentOf`, naming an entry whose rule reads the production only together
+  with the text around it, as a fragment rule of ANTLR is read only inside
+  another rule. `quoted-string-item` holds `fragmentOf: quoted-string`, since
+  that rule starts at the quote.
+- `unread`, the number of the issue that tracks the production, where no rule
+  reads it yet. The productions of user-defined primitives hold `unread: 41`.
+
+A rule includes a production by the production's own name, also where its
+entry holds `readBy`, so the rule reads like Annex A. The build gives TextMate
+the reader instead. An include of a production that holds `fragmentOf` or
+`unread` is refused, since no rule reads it alone. Such a production gets its
+own rule before anything includes it. An entry that only includes another entry, or
+that holds the same rule as another, is refused too. Where it is the entry of
+a production it becomes a record, and any other such entry is deleted.
+Productions that TextMate cannot tell apart, because they start with the same
+token, share one entry such as `loop-generate-construct-or-for-loop`, which
+reads `loop-generate-construct`.
+
+`syntaxes/annex-a.yaml` lists the productions by subclause, and the build
+checks the grammars against it. It holds the names alone, since the standard
+is licensed per user. `npm run annex-a -- <the standard as a PDF>` writes it
+from a copy of the standard. Run it when a new revision of IEEE 1800 comes
+out. `git diff` then shows what the revision renamed, added or removed, and
+the build lists every entry that no longer agrees with it.
 
 Some productions are contained in another regex, such as a set of keywords
 matched together with what follows it. A regex cannot include a rule, so such a

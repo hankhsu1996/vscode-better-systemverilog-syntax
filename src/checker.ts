@@ -5,7 +5,7 @@ import {
   TmLanguagePatternInclude,
   TmLanguagePatternMatch,
   TmLanguageVisitor,
-  isRepositoryInclude,
+  repositoryKeyOf,
 } from "./types";
 import { regexesOf } from "./walk";
 
@@ -15,9 +15,11 @@ import { regexesOf } from "./walk";
 // includes are checked too. An include is either "#name", a repository entry
 // of the same grammar, or the scope name of a grammar built alongside it.
 export class IncludeResolutionChecker implements TmLanguageVisitor {
+  // repositoryKeys are the entries an include can name. notIncludable says, of
+  // each other entry, why nothing can include it.
   constructor(
     private repositoryKeys: ReadonlySet<string>,
-    private regexProductions: ReadonlySet<string>,
+    private notIncludable: ReadonlyMap<string, string>,
     private scopeNames: ReadonlySet<string>
   ) {}
 
@@ -25,18 +27,17 @@ export class IncludeResolutionChecker implements TmLanguageVisitor {
   visitMatch(): void {}
   visitPatterns(): void {}
   visitInclude(node: TmLanguagePatternInclude): void {
-    if (!isRepositoryInclude(node.include)) {
+    const key = repositoryKeyOf(node.include);
+    if (key === undefined) {
       if (this.scopeNames.has(node.include)) return;
       throw new Error(
         `Include "${node.include}" must name a repository entry as "#name" or the scope of a grammar built here`
       );
     }
-    const key = node.include.substring(1);
     if (this.repositoryKeys.has(key)) return;
-    if (this.regexProductions.has(key)) {
-      throw new Error(
-        `Include "${node.include}" names an entry that holds only a regex production, which a regex contains as \${${key}} and nothing includes`
-      );
+    const why = this.notIncludable.get(key);
+    if (why !== undefined) {
+      throw new Error(`Include "${node.include}" names an entry that ${why}`);
     }
     throw new Error(
       `Include "${node.include}" has no repository entry; the rule would be silently ignored`
@@ -56,23 +57,33 @@ export function checkNoCommentedOutRule(source: string, file: string): void {
 
 export class PatternChecker implements TmLanguageVisitor {
   // A group of keywords, each written out or as the ${name} of a regex
-  // production. A keyword starts with a letter and may hold digits, as bufif0
-  // does, so a group that starts with a digit is a number.
+  // production that is itself a group of keywords. A keyword starts with a
+  // letter and may hold digits, as bufif0 does, so a group that starts with a
+  // digit is a number.
   private keywordGroup: string;
   private keywordGroupWithoutBacktick: string;
   // The ${name} of a regex production that is itself a group of keywords
   private keywordProductionReference: string;
 
   constructor(regexProductions: Readonly<Record<string, string>>) {
-    const names = Object.keys(regexProductions);
-    const references = names.map((name) => `|\\$\\{${name}\\}`).join("");
-    const group = (first: string, references: string): string =>
-      `\\((?:\\?:)?(?:[${first}]${references})(?:[${first}0-9|]${references})*\\)`;
-    this.keywordGroup = group("a-z_`", references);
-    this.keywordGroupWithoutBacktick = group("a-z_", references);
-    const keywordProductions = names.filter((name) =>
-      new RegExp(`^${group("a-z_", "")}$`).test(regexProductions[name])
-    );
+    const group = (first: string, names: readonly string[]): string => {
+      const references = names.map((name) => `|\\$\\{${name}\\}`).join("");
+      return `\\((?:\\?:)?(?:[${first}]${references})(?:[${first}0-9|]${references})*\\)`;
+    };
+    // A regex production is a group of keywords when its regex is one, and it
+    // may name other such productions, so they are found until none is added
+    const keywordProductions: string[] = [];
+    let found: string[];
+    do {
+      found = Object.keys(regexProductions).filter(
+        (name) =>
+          !keywordProductions.includes(name) &&
+          new RegExp(`^${group("a-z_", keywordProductions)}$`).test(regexProductions[name])
+      );
+      keywordProductions.push(...found);
+    } while (found.length > 0);
+    this.keywordGroup = group("a-z_`", keywordProductions);
+    this.keywordGroupWithoutBacktick = group("a-z_", keywordProductions);
     this.keywordProductionReference = `\\$\\{(?:${keywordProductions.join("|")})\\}`;
   }
 

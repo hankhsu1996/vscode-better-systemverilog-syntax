@@ -17,6 +17,7 @@
   },
   "publisher": "hankhsu1996",
   "scripts": {
+    "annex-a": "ts-node src/annexA.ts",
     "build": "ts-node src/index.ts",
     "compare": "npm run build && ts-node src/compare.ts",
     "coverage": "ts-node src/coverage.ts",
