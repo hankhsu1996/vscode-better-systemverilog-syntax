@@ -21,11 +21,13 @@ module top();
 //    ^^^^^^^^^^^^^^^^^^^^^ string.quoted.triple.sv
     """);
 
-    // Multi-line with backslashes (literal)
+    // A backslash escapes the character after it, as in a quoted string
     $display("""
       path: C:\Users\test
 //           ^^^^^^^^^^^^^ string.quoted.triple.sv
-//                ^ -constant.character.escape.sv
+//            ^^ constant.character.escape.sv
+//              ^^^^ -constant.character.escape.sv
+//                  ^^ constant.character.escape.sv
     """);
   end
 

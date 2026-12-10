@@ -14,22 +14,31 @@ import {
   IncludeResolutionChecker,
   PatternChecker,
 } from "./checker";
+import { includeReaders } from "./recordIncludes";
 import { checkStructure } from "./structureChecker";
 import { PatternPaths, forEachPattern, pathsOf, placed, visitPattern } from "./walk";
-import { TmLanguage, TmLanguagePattern, TmLanguageSource, TmLanguageVisitor } from "./types";
+import { TmLanguage, TmLanguagePattern, TmLanguageSource, TmLanguageVisitor, partsOf } from "./types";
 
 // The keys a grammar's YAML holds at its top level
 const sourceKeys = ["name", "scopeName", "variables", "patterns", "repository"];
 
 // A grammar's YAML taken apart into the grammar written out and what the
-// build expands into its regexes
+// build expands into its regexes. The production records are left out of the
+// grammar.
 interface SplitSource {
   tmLanguage: TmLanguage;
   variables: Record<string, string>;
   regexProductions: Record<string, string>;
+  // The entry that reads each production recorded as readBy
+  readers: Map<string, string>;
+  // Why nothing can include each entry that holds no rule and is not readBy
+  notIncludable: Map<string, string>;
 }
 
-function split(source: TmLanguageSource): SplitSource {
+// The build changes the grammar it writes in place, so it takes its own copy
+// and leaves the source as written for checkProductions
+function split(written: TmLanguageSource): SplitSource {
+  const source = structuredClone(written);
   const unknown = Object.keys(source).filter((key) => !sourceKeys.includes(key));
   if (unknown.length > 0) {
     throw new Error(`the top-level key ${unknown.join(", ")} is not one of ${sourceKeys.join(", ")}`);
@@ -37,40 +46,63 @@ function split(source: TmLanguageSource): SplitSource {
   const variables = source.variables ?? {};
   const regexProductions: Record<string, string> = {};
   const repository: Record<string, TmLanguagePattern> = {};
-  for (const [key, { regex, ...rule }] of Object.entries(source.repository)) {
+  const readers = new Map<string, string>();
+  const notIncludable = new Map<string, string>();
+  // The entry each record names, which has to hold a rule
+  const named = new Map<string, string>();
+  for (const [key, entry] of Object.entries(source.repository)) {
+    const { rule, regex, record } = placed(`repository.${key}`, () => partsOf(entry));
     if (regex !== undefined) {
       if (key in variables) {
         throw new Error(`${key} is both a variable and a regex production`);
       }
       regexProductions[key] = regex;
     }
-    // What is left beside a regex is a rule, whatever its keys, and
-    // checkStructure says what is wrong with one TextMate cannot read
-    if (regex === undefined || Object.keys(rule).length > 0) {
-      repository[key] = rule as TmLanguagePattern;
+    if (rule !== undefined) {
+      repository[key] = rule;
+    } else if (record === undefined) {
+      notIncludable.set(key, `holds only a regex production, which a regex contains as \${${key}} and nothing includes`);
+    } else if ("readBy" in record) {
+      readers.set(key, record.readBy);
+      named.set(key, record.readBy);
+    } else if ("fragmentOf" in record) {
+      notIncludable.set(key, `records a fragment of #${record.fragmentOf}, which has no rule of its own`);
+      named.set(key, record.fragmentOf);
+    } else {
+      notIncludable.set(key, `records a production nothing reads yet, issue #${record.unread}`);
+    }
+  }
+  for (const [key, entry] of named) {
+    if (!(entry in repository)) {
+      throw new Error(`repository.${key} names ${entry}, which is no entry of this grammar that holds a rule`);
     }
   }
   const { name, scopeName, patterns } = source;
-  return { tmLanguage: { name, scopeName, patterns, repository }, variables, regexProductions };
+  return { tmLanguage: { name, scopeName, patterns, repository }, variables, regexProductions, readers, notIncludable };
 }
 
 export class TmLanguageProcessor {
-  // The grammar this writes out, without the variables and regex productions
+  // The grammar this writes out, without the variables, regex productions and
+  // production records
   public readonly tmLanguage: TmLanguage;
   // Where the author wrote each pattern, taken before the build changes it
   public readonly paths: PatternPaths;
   private variables: Record<string, string>;
   private regexProductions: Record<string, string>;
+  private readers: Map<string, string>;
+  private notIncludable: Map<string, string>;
 
   constructor(
     source: TmLanguageSource,
     private scopeNames: ReadonlySet<string>,
     private file: string
   ) {
-    const { tmLanguage, variables, regexProductions } = placed(file, () => split(source));
+    const { tmLanguage, variables, regexProductions, readers, notIncludable } = placed(file, () => split(source));
     this.tmLanguage = tmLanguage;
     this.variables = variables;
     this.regexProductions = regexProductions;
+    this.readers = readers;
+    this.notIncludable = notIncludable;
     this.paths = pathsOf(tmLanguage);
   }
 
@@ -90,12 +122,9 @@ export class TmLanguageProcessor {
       this.apply(new InterpolationVisitor(symbolTable, names, used));
       this.apply(new ExpandedPatternChecker());
       this.apply(new IncludePrependVisitor());
+      includeReaders(this.tmLanguage, this.readers);
       this.apply(
-        new IncludeResolutionChecker(
-          new Set(Object.keys(this.tmLanguage.repository)),
-          new Set(Object.keys(this.regexProductions)),
-          this.scopeNames
-        )
+        new IncludeResolutionChecker(new Set(Object.keys(this.tmLanguage.repository)), this.notIncludable, this.scopeNames)
       );
       checkStructure(this.tmLanguage, this.paths);
       // Last, since a pattern of no kind is never interpolated, and what is

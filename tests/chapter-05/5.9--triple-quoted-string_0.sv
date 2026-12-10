@@ -21,10 +21,11 @@ module top();
 //           ^^^ punctuation.definition.string.begin.sv
 //                              ^^^ punctuation.definition.string.end.sv
 
-    // Backslashes are literal (no escape processing)
+    // Escape sequences work as in a quoted string
     $display("""backslash: \n and \t""");
 //           ^^^^^^^^^^^^^^^^^^^^^^^^^^ string.quoted.triple.sv
-//                         ^^ -constant.character.escape.sv
+//                         ^^ constant.character.escape.sv
+//                                ^^ constant.character.escape.sv
 //                                  ^^^ punctuation.definition.string.end.sv
 
     // Empty triple-quoted string

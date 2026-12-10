@@ -1,7 +1,7 @@
 import {
   TmLanguageVisitor,
   TmLanguagePatternInclude,
-  isRepositoryInclude,
+  repositoryKeyOf,
 } from "./types";
 
 // Only repository includes are counted and renamed. An include of another
@@ -14,8 +14,8 @@ export class IncludeFrequencyCounter implements TmLanguageVisitor {
   visitMatch(): void {}
   visitPatterns(): void {}
   visitInclude(node: TmLanguagePatternInclude): void {
-    if (!isRepositoryInclude(node.include)) return;
-    const includeKey = node.include.substring(1);
+    const includeKey = repositoryKeyOf(node.include);
+    if (includeKey === undefined) return;
     this.includeFrequency[includeKey] =
       (this.includeFrequency[includeKey] ?? 0) + 1;
   }
@@ -25,14 +25,6 @@ export class IncludeFrequencyCounter implements TmLanguageVisitor {
       (a, b) => this.includeFrequency[b] - this.includeFrequency[a]
     );
   }
-}
-
-// The new names were made from these same includes, so each one has a new name
-export function getNewInclude(
-  include: string,
-  patternNameMap: Record<string, string>
-): string {
-  return `#${patternNameMap[include.substring(1)]}`;
 }
 
 export class PatternRenamer implements TmLanguageVisitor {
@@ -46,8 +38,10 @@ export class PatternRenamer implements TmLanguageVisitor {
   visitMatch(): void {}
   visitPatterns(): void {}
   visitInclude(node: TmLanguagePatternInclude): void {
-    if (!isRepositoryInclude(node.include)) return;
-    node.include = getNewInclude(node.include, this.patternNameMap);
+    const key = repositoryKeyOf(node.include);
+    if (key === undefined) return;
+    // The new names were made from these same includes, so each one has a new name
+    node.include = `#${this.patternNameMap[key]}`;
   }
 }
 

@@ -4,9 +4,9 @@ import {
   TmLanguagePattern,
   TmLanguagePatternInclude,
   isPatternInclude,
-  isRepositoryInclude,
   kindOf,
   kindsOf,
+  repositoryKeyOf,
 } from "./types";
 import { PatternPaths, forEachPattern, forEachPatternIn, regexesOf } from "./walk";
 
@@ -125,9 +125,8 @@ function unreachedEntries(tmLanguage: TmLanguage): string[] {
       // entry it names going unreached
       if (!kindsOf(inner).includes("include")) return;
       const { include } = inner as TmLanguagePatternInclude;
-      if (!isRepositoryInclude(include)) return;
-      const key = include.substring(1);
-      if (reached.has(key)) return;
+      const key = repositoryKeyOf(include);
+      if (key === undefined || reached.has(key)) return;
       reached.add(key);
       reach(tmLanguage.repository[key], `repository.${key}`);
     });

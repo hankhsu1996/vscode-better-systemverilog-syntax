@@ -12,12 +12,60 @@ export interface TmLanguage {
 // cannot include a rule. An entry holds only the regex, or the regex beside a
 // rule for where the production stands alone. The build expands the variables
 // and the productions into the regexes and leaves both out of what it writes.
+//
+// Every production of Annex A has an entry, in the order the standard defines
+// them. Where it has no rule of its own, its entry is a production record,
+// which the build also leaves out.
 export interface TmLanguageSource {
   name: string;
   scopeName: string;
   variables?: Record<string, string>;
   patterns: TmLanguagePattern[];
-  repository: Record<string, (TmLanguagePattern & { regex?: string }) | { regex: string }>;
+  repository: Record<string, SourceEntry>;
+}
+
+export type SourceEntry = (TmLanguagePattern | Record<never, never>) & {
+  regex?: string;
+  readBy?: string;
+  fragmentOf?: string;
+  unread?: number;
+};
+
+// What becomes of a production that has no rule of its own. readBy names an
+// entry whose rule reads the production wherever it stands, so an include of
+// the production includes that entry. fragmentOf names an entry whose rule
+// reads it only together with the text around it, so nothing can include it
+// alone.
+// unread names the issue that tracks a production nothing reads yet.
+export type ProductionRecord = { readBy: string } | { fragmentOf: string } | { unread: number };
+
+// What one entry of the YAML holds. That is a rule, a regex production, or
+// both, or else a production record.
+export type EntryParts =
+  | { rule: TmLanguagePattern; regex?: string; record?: undefined }
+  | { rule?: undefined; regex: string; record?: undefined }
+  | { rule?: undefined; regex?: undefined; record: ProductionRecord };
+
+const recordKeys = ["readBy", "fragmentOf", "unread"] as const;
+
+export function partsOf(entry: SourceEntry): EntryParts {
+  const { regex, readBy, fragmentOf, unread, ...rest } = entry;
+  const records = recordKeys.filter((key) => entry[key] !== undefined);
+  if (records.length === 0) {
+    // What is left is a rule, whatever its keys, and checkStructure says what
+    // is wrong with one TextMate cannot read
+    return regex !== undefined && Object.keys(rest).length === 0 ? { regex } : { rule: rest as TmLanguagePattern, regex };
+  }
+  if (records.length > 1) {
+    throw new Error(`holds ${records.join(" and ")}; a production is read in one way`);
+  }
+  if (regex !== undefined || Object.keys(rest).length > 0) {
+    throw new Error(`holds ${records[0]} beside a rule or a regex; a record stands alone in its entry`);
+  }
+  if (readBy !== undefined) return { record: { readBy } };
+  if (fragmentOf !== undefined) return { record: { fragmentOf } };
+  if (unread !== undefined && Number.isInteger(unread) && unread > 0) return { record: { unread } };
+  throw new Error(`has unread: ${unread}, which should be the number of the issue that tracks it`);
 }
 
 // Build-only hint (stripped before output) telling IncludePrependVisitor which
@@ -131,9 +179,10 @@ export function isPatternInclude(
 }
 
 // An include names either an entry of its own grammar's repository, written
-// "#name", or another grammar whole, by that grammar's scope name.
-export function isRepositoryInclude(include: string): boolean {
-  return include.startsWith("#");
+// "#name", or another grammar whole, by that grammar's scope name. This gives
+// the name of the entry, or undefined for a grammar.
+export function repositoryKeyOf(include: string): string | undefined {
+  return include.startsWith("#") ? include.substring(1) : undefined;
 }
 
 export interface TmLanguageVisitor {

@@ -14,9 +14,11 @@ variables:
   descriptionsFailSafe: (?=^\s*(?:library|include|config)\s)
 
 patterns:
-  - include: "#library-description"
+  - include: "#library-text"
 repository:
   # A.1.1 Library source text
+  library-text:
+    readBy: library-description
   library-description:
     patterns:
       - include: "#library-declaration"
