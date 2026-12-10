@@ -1,23 +1,23 @@
-import { readYamlFile, writeJsonFile } from "./fileOperations";
+import * as fs from "fs";
+import { readGrammarSources, scopeNamesOf } from "./grammarSources";
+import { loadOniguruma } from "./oniguruma";
 import { TmLanguageProcessor } from "./tmLanguageProcessor";
-import { TmLanguage } from "./types";
 
-// Each grammar is authored as syntaxes/<name>.tmLanguage.yaml and built to the
-// .json beside it.
-const grammarNames = ["systemverilog", "systemverilog-libmap"];
-
-const grammars = grammarNames.map((name) => ({
-  name,
-  tmLanguage: readYamlFile<TmLanguage>(`syntaxes/${name}.tmLanguage.yaml`),
-}));
-
-// One grammar may include another by its scope name, so every scope built here
-// is known before any grammar is checked.
-const scopeNames = new Set(
-  grammars.map(({ tmLanguage }) => tmLanguage.scopeName)
-);
-
-for (const { name, tmLanguage } of grammars) {
-  new TmLanguageProcessor(tmLanguage, scopeNames).process();
-  writeJsonFile(`syntaxes/${name}.tmLanguage.json`, tmLanguage);
+async function main(): Promise<void> {
+  const grammars = readGrammarSources();
+  const scopeNames = scopeNamesOf(grammars);
+  await loadOniguruma();
+  for (const { file, source } of grammars) {
+    const processor = new TmLanguageProcessor(source, scopeNames, file);
+    processor.process();
+    processor.minify();
+    fs.writeFileSync(file.replace(/\.yaml$/, ".json"), JSON.stringify(processor.tmLanguage));
+  }
 }
+
+// A problem in a grammar is reported as its message alone, which names the
+// file and the place, since a stack trace through the build says nothing more
+main().catch((error: Error) => {
+  console.error(error.message);
+  process.exitCode = 1;
+});

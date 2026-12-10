@@ -22,6 +22,9 @@ npm run test
 npm run compare
 npm run compare -- v1.4.0
 
+# List every grammar rule that no test reaches
+npm run coverage
+
 # Watch mode for development
 npm run test-watch
 
@@ -37,14 +40,26 @@ npm run package
    - `systemverilog.tmLanguage.yaml` - The main grammar, for SystemVerilog source (`source-text.sv`)
    - `systemverilog-libmap.tmLanguage.yaml` - Library map files, LRM 33.3 (`library-text.sv`)
 2. **Build**: `npm run build` runs `src/index.ts` which, for each grammar:
-   - Reads the YAML grammar
+   - Reads the YAML grammar, refusing a rule kept in a comment and a top-level key other than `name`, `scopeName`, `variables`, `patterns` and `repository`
+   - Takes the variables and the regex productions out of the grammar it writes
    - Validates patterns, so every region's bracket end has a fail-safe and every keyword is bounded by `${startOfIdentifier}` and `${endOfIdentifier}`. A regex `\b` does not count `$` as part of a name, so `a$if` would contain the keyword `if`
-   - Processes variables (interpolation), failing on an unknown or unclosed `${name}`
+   - Processes variables (interpolation), failing on an unknown or unclosed `${name}`, a name in braces without its `$`, a variable that refers to one below it, or a variable or regex production nothing uses
    - Rejects `\b`, `\w`, and a lookahead inside a lookbehind in the expanded patterns. Oniguruma accepts the last one but then matches wrongly
+   - Compiles every expanded regex with Oniguruma. VS Code's Oniguruma does not refuse a regex it cannot compile, and matches the empty string with it instead
    - Prepends `#comment`, `#compiler-directive` and `#git-conflict-marker` to every begin/end region, so a region never includes `#comment` itself
-   - Checks that every include resolves
+   - Checks that every include resolves and that none names an entry that holds only a regex production
+   - Refuses what TextMate would ignore without an error. That is a key it does
+     not read, a capture of a group the regex does not have, a pattern with
+     none of `match`, `begin`, `include` and `patterns`, and a repository entry
+     the top-level patterns never reach. It is also an include written twice in
+     one list, because the first copy always wins. A pattern that holds the
+     keys of two kinds of rule is refused too, since TextMate reads one or the
+     other by where the pattern is written, and so is a begin with no end
    - Minifies repository names for smaller output
    - Writes the `.tmLanguage.json` beside the YAML
+
+Each refusal names the file and where in it the pattern is written, such as
+`repository.module-declaration.patterns[2]`.
 
 Repository names are minified, so one grammar cannot include a single rule of
 another. It can include the other grammar whole, by its scope name, which is how
@@ -53,14 +68,19 @@ the library map grammar gets `config`.
 ### Source Files (`src/`)
 
 - `index.ts` - Entry point for build process
-- `tmLanguageProcessor.ts` - Main processor with visitor pattern for traversing grammar
+- `grammarSources.ts` - Reads the YAML grammars the build and the coverage command start from
+- `tmLanguageProcessor.ts` - Takes one grammar's YAML apart, runs the checks and the expansion over it in order, and minifies it
+- `oniguruma.ts` - Loads Oniguruma, and tells whether it compiles a regex
 - `types.ts` - TypeScript types for TextMate grammar structures
 - `interpolation.ts` - Variable interpolation (e.g., `${identifier}`)
 - `includePrepend.ts` - Handles include prepending
 - `checker.ts` - Pattern validation
+- `structureChecker.ts` - Refuses keys, captures, entries and patterns that TextMate would ignore
 - `minify.ts` - Minifies repository names to reduce file size
-- `fileOperations.ts` - YAML/JSON file I/O
+- `walk.ts` - Visits every pattern of a grammar with where it is written in the YAML
+- `testTokens.ts` - Reads the tests and tokenizes their code, for `compare.ts` and `coverage.ts`
 - `compare.ts` - Builds a git ref's grammars with that ref's own build code and lists every test token whose scopes differ from this tree's
+- `coverage.ts` - Lists every match and begin/end rule that no test reaches
 - `runTests.mjs` - Runs the test suite once; `npm run test-watch` reruns it on each change
 
 ### Testing
@@ -79,6 +99,11 @@ tokens no test asserts. `npm run compare` lists every one of them, and CI writes
 the same list for each pull request to the job summary of "Compare Scopes".
 Read it before calling a grammar change done.
 
+`npm run coverage` lists each match and begin/end rule whose scope no token of
+the tests carries. A rule there is either untested or shadowed, which means the
+rules tried before it at the same position always win. A new rule should not
+appear in that list.
+
 Where a test goes, what its file contains, where its code may come from, and
 how it is licensed are in `CONTRIBUTING.md`. Read it before creating or
 changing a test. Never copy the header of a neighboring test. Many were
@@ -88,7 +113,30 @@ example from IEEE 1800.
 
 ## Grammar Development
 
-The YAML grammar uses variables for reusable regex patterns (defined at top of file). When adding new syntax rules:
+The repository takes its names and its order from the formal syntax of
+IEEE 1800 (Annex A). An entry for a production has the production's name and
+sits in the production's subclause. A production gets an entry of its own only
+where it changes a scope or where a region opens and closes. A production that
+highlights exactly like another has no copy, such as `cell_identifier`, which
+is read by `library-identifier`. Productions that TextMate cannot tell apart,
+because they start with the same token, share one entry such as
+`data-declaration-or-module-instantiation`.
+
+Some productions are contained in another regex, such as a set of keywords
+matched together with what follows it. A regex cannot include a rule, so such a
+production is an entry that holds a `regex`, a regex production. It is written
+`${name}` where it is used. Where the production also stands alone, the same
+entry holds its rule beside the regex, as `lifetime` does. Regex productions may
+refer to each other in any order.
+
+The variables at the top of the file are the lexical level. They hold the
+identifiers and keywords of 5.6, A.9.3 and Annex B, and where an identifier
+starts and ends. They also hold how a region after a keyword ends and the
+fail-safe ends. The guesses that tell a type from a variable by its neighbors
+are variables too. They read from the top down, so a variable refers only to
+the variables above it.
+
+When adding new syntax rules:
 
 1. Edit `syntaxes/systemverilog.tmLanguage.yaml`
 2. Run `npm run test` to build and verify

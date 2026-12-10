@@ -92,3 +92,19 @@ module d(input logic clk);
 //^^^^^^^^^^^ meta.clocking-declaration.sv storage.type.clocking.sv
 endmodule
 //<--------- storage.type.module.sv
+
+// A cycle delay may start a statement
+module cycle_delay_statement(input logic clk);
+  default clocking @(posedge clk);
+  endclocking
+  initial begin
+    ##2 req <= 1;
+//  ^^ keyword.operator.cycle-delay.sv
+//    ^ constant.numeric.integer.sv
+    ##(n + 1);
+//  ^^ keyword.operator.cycle-delay.sv
+//    ^ punctuation.section.group.begin.sv
+    x = 1;
+//    ^ keyword.operator.assignment.sv
+  end
+endmodule
