@@ -462,7 +462,7 @@ repository:
         captures:
           "1": { name: storage.type.interface.sv }
       - include: "#dot"
-      - match: (${identifier})
+      - match: (${identifierNotKeyword})
         captures:
           "1": { name: entity.name.type.interface.sv }
   ansi-port-declaration:
