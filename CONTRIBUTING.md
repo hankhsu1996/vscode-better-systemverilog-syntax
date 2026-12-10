@@ -10,7 +10,7 @@ Open an issue with the smallest code that shows the wrong highlighting. Say whic
 
 1. Change the grammar in `syntaxes/systemverilog.tmLanguage.yaml`. The `.json` file beside it is built from the YAML and is not committed.
 2. Add a test that fails without your change and passes with it.
-3. Run `npm run test`. It builds the grammar and runs every test.
+3. Run `npm run test`. It builds the grammar and runs every test. The build refuses a rule that TextMate would ignore without an error, and its message names the repository entry and what to change.
 4. Run `npm run compare`. It lists every token in the tests whose highlighting your change moves, including tokens no test checks. Each one should be a change you meant. CI posts the same list in the summary of the "Compare Scopes" job.
 5. Leave "Allow edits by maintainers" checked when you open the pull request, so a maintainer can push small fixes to your branch.
 

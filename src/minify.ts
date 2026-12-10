@@ -8,11 +8,7 @@ import {
 // grammar names nothing in this repository.
 
 export class IncludeFrequencyCounter implements TmLanguageVisitor {
-  private includeFrequency: Record<string, number>;
-
-  constructor(includeFrequency: Record<string, number>) {
-    this.includeFrequency = includeFrequency;
-  }
+  private includeFrequency: Record<string, number> = {};
 
   visitBeginEnd(): void {}
   visitMatch(): void {}
@@ -23,11 +19,6 @@ export class IncludeFrequencyCounter implements TmLanguageVisitor {
     this.includeFrequency[includeKey] =
       (this.includeFrequency[includeKey] ?? 0) + 1;
   }
-  visitNameOnly(): void {}
-
-  public printIncludeFrequency(): void {
-    console.log(this.includeFrequency);
-  }
 
   public getSortedIncludeKeys(): string[] {
     return Object.keys(this.includeFrequency).sort(
@@ -36,8 +27,7 @@ export class IncludeFrequencyCounter implements TmLanguageVisitor {
   }
 }
 
-// IncludeResolutionChecker has already established that every repository
-// include names an existing entry, so each one has a minified counterpart here.
+// The new names were made from these same includes, so each one has a new name
 export function getNewInclude(
   include: string,
   patternNameMap: Record<string, string>
@@ -59,7 +49,6 @@ export class PatternRenamer implements TmLanguageVisitor {
     if (!isRepositoryInclude(node.include)) return;
     node.include = getNewInclude(node.include, this.patternNameMap);
   }
-  visitNameOnly(): void {}
 }
 
 export function generateName(index: number): string {

@@ -74,3 +74,19 @@ module covergroup_paren_on_next_line;
 //       ^^^^^^^^^^ storage.type.coverpoint.sv
   endgroup
 endmodule
+
+// The set of a bins is any covergroup expression, such as a function call or
+// an operator
+module bins_set_expression;
+  covergroup cg;
+    coverpoint w {
+      bins b = pick_set(4);
+//             ^^^^^^^^ entity.name.function.sv
+      bins c = base + offset;
+//                  ^ keyword.operator.binary.sv
+      bins d[] = {[0:3]};
+//             ^ keyword.operator.assignment.sv
+    }
+//  ^ punctuation.section.braces.end.sv
+  endgroup
+endmodule

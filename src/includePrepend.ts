@@ -27,9 +27,7 @@ export class IncludePrependVisitor implements TmLanguageVisitor {
 
     if (raw !== undefined && !isContextKind(raw)) {
       throw new Error(
-        `Unknown contextKind "${String(raw)}"${
-          node.name ? ` on rule "${node.name}"` : ""
-        }. Expected one of: ${CONTEXT_KINDS.join(", ")}.`
+        `contextKind "${String(raw)}" is not one of ${CONTEXT_KINDS.join(", ")}`
       );
     }
     const kind: ContextKind = raw ?? "code";
@@ -45,5 +43,4 @@ export class IncludePrependVisitor implements TmLanguageVisitor {
   visitMatch(): void {}
   visitPatterns(): void {}
   visitInclude(): void {}
-  visitNameOnly(): void {}
 }

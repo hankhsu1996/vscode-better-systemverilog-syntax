@@ -1,3 +1,4 @@
+import { compileErrorOf } from "./oniguruma";
 import {
   TmLanguagePattern,
   TmLanguagePatternBeginEnd,
@@ -6,6 +7,7 @@ import {
   TmLanguageVisitor,
   isRepositoryInclude,
 } from "./types";
+import { regexesOf } from "./walk";
 
 // TextMate silently ignores an include whose repository entry does not exist,
 // so a misspelled name disables a rule with no error anywhere. Every include
@@ -15,6 +17,7 @@ import {
 export class IncludeResolutionChecker implements TmLanguageVisitor {
   constructor(
     private repositoryKeys: ReadonlySet<string>,
+    private regexProductions: ReadonlySet<string>,
     private scopeNames: ReadonlySet<string>
   ) {}
 
@@ -29,24 +32,57 @@ export class IncludeResolutionChecker implements TmLanguageVisitor {
       );
     }
     const key = node.include.substring(1);
-    if (!this.repositoryKeys.has(key)) {
+    if (this.repositoryKeys.has(key)) return;
+    if (this.regexProductions.has(key)) {
       throw new Error(
-        `Include "${node.include}" has no repository entry; the rule would be silently ignored`
+        `Include "${node.include}" names an entry that holds only a regex production, which a regex contains as \${${key}} and nothing includes`
       );
     }
+    throw new Error(
+      `Include "${node.include}" has no repository entry; the rule would be silently ignored`
+    );
   }
-  visitNameOnly(): void {}
+}
+
+// A rule kept in a comment is read by nothing and goes stale beside the rules
+// around it
+export function checkNoCommentedOutRule(source: string, file: string): void {
+  source.split(/\r?\n/).forEach((line, index) => {
+    if (/^\s*#\s*(- )?(include|match|begin|end|patterns|captures|beginCaptures|endCaptures|regex):/.test(line)) {
+      throw new Error(`${file}:${index + 1} holds a rule in a comment; delete it or restore it`);
+    }
+  });
 }
 
 export class PatternChecker implements TmLanguageVisitor {
+  // A group of keywords, each written out or as the ${name} of a regex
+  // production. A keyword starts with a letter and may hold digits, as bufif0
+  // does, so a group that starts with a digit is a number.
+  private keywordGroup: string;
+  private keywordGroupWithoutBacktick: string;
+  // The ${name} of a regex production that is itself a group of keywords
+  private keywordProductionReference: string;
+
+  constructor(regexProductions: Readonly<Record<string, string>>) {
+    const names = Object.keys(regexProductions);
+    const references = names.map((name) => `|\\$\\{${name}\\}`).join("");
+    const group = (first: string, references: string): string =>
+      `\\((?:\\?:)?(?:[${first}]${references})(?:[${first}0-9|]${references})*\\)`;
+    this.keywordGroup = group("a-z_`", references);
+    this.keywordGroupWithoutBacktick = group("a-z_", references);
+    const keywordProductions = names.filter((name) =>
+      new RegExp(`^${group("a-z_", "")}$`).test(regexProductions[name])
+    );
+    this.keywordProductionReference = `\\$\\{(?:${keywordProductions.join("|")})\\}`;
+  }
+
   private static waivedNodeNames: string[] = [
-    // These two patterns hold time units (s, ns, etc.), which follow a number
+    // A time literal holds a time unit (s, ns, etc.), which follows a number
     // with no boundary between them
     "meta.time-literal.sv",
-    "constant.numeric.time-unit.sv",
   ];
 
-  private isWaived(node: TmLanguagePattern): boolean {
+  private isWaived(node: TmLanguagePatternBeginEnd | TmLanguagePatternMatch): boolean {
     return (
       node.name !== undefined &&
       PatternChecker.waivedNodeNames.includes(node.name)
@@ -70,7 +106,7 @@ export class PatternChecker implements TmLanguageVisitor {
     // block while the code is half typed, so the end needs a fail-safe
     this.checkPattern(
       node.end,
-      /^\(\\(\)|\]|\})\)(\\s\*)?$/,
+      /^\(?\\[)\]}]\)?(\\s\*)?$/,
       "ends only on its bracket; give it a fail-safe end"
     );
 
@@ -84,44 +120,73 @@ export class PatternChecker implements TmLanguageVisitor {
     this.checkKeywordsAreWholeTokens(node.match);
   }
 
-  // A keyword joined to more identifier characters is part of a longer name
+  // A keyword joined to more identifier characters is part of a longer name.
+  // A keyword production written outside every group of keywords is a group
+  // of its own.
   private checkKeywordsAreWholeTokens(pattern: string): void {
-    this.checkPattern(
-      pattern,
-      /\([a-z_\|\`]+\)(?!\$\{endOfIdentifier\})/,
-      "has a keyword group not followed by ${endOfIdentifier}"
-    );
-    this.checkPattern(
-      pattern,
-      /(?<!\$\{startOfIdentifier\})\([a-z_\|]+\)/,
-      "has a keyword group not preceded by ${startOfIdentifier}"
-    );
+    const outsideGroups = pattern.replace(new RegExp(this.keywordGroup, "g"), "()");
+    const forms: [string, string, string][] = [
+      [pattern, this.keywordGroup, this.keywordGroupWithoutBacktick],
+      [outsideGroups, this.keywordProductionReference, this.keywordProductionReference],
+    ];
+    for (const [text, group, groupWithoutBacktick] of forms) {
+      if (new RegExp(`${group}(?!\\$\\{endOfIdentifier\\})`).test(text)) {
+        throw new Error(`Pattern ${pattern} has a keyword group not followed by \${endOfIdentifier}`);
+      }
+      if (new RegExp(`(?<!\\$\\{startOfIdentifier\\})${groupWithoutBacktick}`).test(text)) {
+        throw new Error(`Pattern ${pattern} has a keyword group not preceded by \${startOfIdentifier}`);
+      }
+    }
   }
 
   visitPatterns(): void {}
 
   visitInclude(): void {}
-
-  visitNameOnly(): void {}
 }
 
-// Checks each regex as Oniguruma receives it, with every variable expanded
+// Checks each regex as Oniguruma receives it, with every variable expanded.
+// Oniguruma has to compile it, and its captures have to number groups it has,
+// since TextMate ignores a capture of a group the regex does not have.
 export class ExpandedPatternChecker implements TmLanguageVisitor {
   visitBeginEnd(node: TmLanguagePatternBeginEnd): void {
-    checkExpandedPattern(node.begin);
-    checkExpandedPattern(node.end);
+    this.check(node);
   }
   visitMatch(node: TmLanguagePatternMatch): void {
-    checkExpandedPattern(node.match);
+    this.check(node);
   }
   visitPatterns(): void {}
   visitInclude(): void {}
-  visitNameOnly(): void {}
+
+  private check(pattern: TmLanguagePattern): void {
+    for (const { regexKey, regex, capturesKey, captures } of regexesOf(pattern)) {
+      const groups = groupCountOf(regex);
+      const error = compileErrorOf(regexKey === "end" ? withBackReferencesFilled(regex) : regex);
+      if (error !== undefined) {
+        throw new Error(`Oniguruma cannot compile the ${regexKey} ${regex}: ${error}`);
+      }
+      for (const group of Object.keys(captures ?? {})) {
+        if (!/^\d+$/.test(group) || Number(group) > groups) {
+          throw new Error(`${capturesKey}.${group} names a group the regex does not have; it has ${groups}`);
+        }
+      }
+    }
+  }
 }
 
-function checkExpandedPattern(pattern: string): void {
+// A back reference in an end names a group of the begin, and TextMate puts the
+// text that group matched in its place, escaped, before it compiles the end
+// (vscode-textmate, BeginEndRule.getEndWithResolvedBackReferences). One
+// literal character stands in for that text here.
+function withBackReferencesFilled(end: string): string {
+  return end.replace(/\\(\d+)/g, "a");
+}
+
+// The number of capturing groups, which number the captures. It refuses \b,
+// \w and a lookahead inside a lookbehind on the way.
+function groupCountOf(pattern: string): number {
   const groupIsLookbehind: boolean[] = [];
   let lookbehindDepth = 0;
+  let groups = 0;
   for (let i = 0; i < pattern.length; i++) {
     const c = pattern[i];
     if (c === "\\") {
@@ -144,10 +209,12 @@ function checkExpandedPattern(pattern: string): void {
       }
       groupIsLookbehind.push(lookbehind);
       if (lookbehind) lookbehindDepth++;
+      if (pattern[i + 1] !== "?") groups++;
     } else if (c === ")") {
       if (groupIsLookbehind.pop()) lookbehindDepth--;
     }
   }
+  return groups;
 }
 
 // The index of the "]" that closes the class opened at `open`. A class may

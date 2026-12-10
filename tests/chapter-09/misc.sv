@@ -75,4 +75,15 @@ module process_control;
 //       ^ keyword.operator.assignment.sv
   end
 
+  // LRM 9.4.2: an event expression in parentheses is still an event
+  // expression, so "or" and "iff" in it are operators
+  always @((posedge clk or negedge rst) iff enable) counter = 0;
+//          ^^^^^^^ keyword.other.posedge.sv
+//                      ^^ keyword.other.or.sv
+//                                    ^ punctuation.section.group.end.sv
+//                                      ^^^ keyword.control.iff.sv
+//                                                  ^^^^^^^ variable.other.sv - meta.event-control.sv
+  initial done = 1'b0;
+//^^^^^^^ keyword.control.initial.sv
+
 endmodule

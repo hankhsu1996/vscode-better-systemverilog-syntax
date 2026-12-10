@@ -637,3 +637,14 @@ module property_keywords_in_parenthesis;
   always_comb y = 1;
 //              ^ keyword.operator.assignment.sv
 endmodule
+
+// A sequence in parentheses may assign its local variables after a comma
+module sequence_match_items;
+  sequence s;
+    int v;
+    (start, v = data, v += 1) ##1 (done == v);
+//            ^ keyword.operator.assignment.sv
+//                      ^^ keyword.operator.assignment.sv
+//                                      ^^ keyword.operator.binary.sv
+  endsequence
+endmodule

@@ -9,10 +9,9 @@ import { execFileSync, spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import * as oniguruma from "vscode-oniguruma";
 import * as textmate from "vscode-textmate";
-
-type Grammars = Map<string, textmate.IRawGrammar>;
+import { loadOniguruma } from "./oniguruma";
+import { Grammars, grammarLoaderOf, readTestCode, testFiles, tokensOf } from "./testTokens";
 
 interface Change {
   line: number;
@@ -21,17 +20,13 @@ interface Change {
   head: string[];
 }
 
-// What one test file gives: the tokens that changed, or why it was skipped
+// What one test file gives, which is the tokens that changed or why it was
+// skipped
 interface FileResult {
   file: string;
   changes: Change[];
   missing?: string;
 }
-
-// The header and the assertion lines, as vscode-tmgrammar-test reads them
-// (dist/unit/parsing.js), so a line here has the scopes a test asserts.
-const headerPattern = /^(\S+)\s+SYNTAX\s+TEST\s+"([^"]+)"/;
-const assertionPattern = /^\s*(\^|<~*-+)/;
 
 function git(args: string[]): string {
   return execFileSync("git", args, { encoding: "utf8" }).trim();
@@ -105,53 +100,22 @@ function grammarsAt(sha: string): Grammars {
   }
 }
 
-function testFiles(directory: string): string[] {
-  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const file = path.join(directory, entry.name);
-    if (entry.isDirectory()) {
-      return testFiles(file);
-    }
-    return /\.(sv|map)$/.test(entry.name) ? [file] : [];
-  });
-}
-
-async function loadOniguruma(): Promise<textmate.IOnigLib> {
-  const wasm = fs.readFileSync(require.resolve("vscode-oniguruma/release/onig.wasm"));
-  await oniguruma.loadWASM(wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength));
-  return {
-    createOnigScanner: (patterns) => new oniguruma.OnigScanner(patterns),
-    createOnigString: (text) => new oniguruma.OnigString(text),
-  };
-}
-
-// The grammars one side of the comparison has, and a registry to load them
+// One side of the comparison, and how it loads the grammar of a scope
 interface Side {
   label: string;
-  grammars: Grammars;
-  registry: textmate.Registry;
+  loadGrammar: (scopeName: string) => Promise<textmate.IGrammar | null>;
 }
 
 function sideOf(label: string, grammars: Grammars, onigLib: Promise<textmate.IOnigLib>): Side {
-  const registry = new textmate.Registry({
-    onigLib,
-    loadGrammar: async (scopeName) => grammars.get(scopeName) ?? null,
-  });
-  return { label, grammars, registry };
-}
-
-// The registry throws for a scope its loader does not have, so ask first
-async function grammarOf(side: Side, scopeName: string): Promise<textmate.IGrammar | null> {
-  return side.grammars.has(scopeName) ? side.registry.loadGrammar(scopeName) : null;
+  return { label, loadGrammar: grammarLoaderOf(grammars, onigLib) };
 }
 
 // The scope stack of every character of every line, the lines given in order.
 function scopesOf(grammar: textmate.IGrammar, lines: string[]): string[][][] {
-  let state = textmate.INITIAL;
-  return lines.map((line) => {
-    const result = grammar.tokenizeLine(line, state);
-    state = result.ruleStack;
+  const tokens = tokensOf(grammar, lines);
+  return lines.map((line, index) => {
     const scopes: string[][] = [];
-    for (const token of result.tokens) {
+    for (const token of tokens[index]) {
       for (let i = token.startIndex; i < Math.min(token.endIndex, line.length); i++) {
         scopes[i] = token.scopes;
       }
@@ -181,20 +145,12 @@ function changesOnLine(line: number, text: string, base: string[][], head: strin
 }
 
 async function compareFile(file: string, base: Side, head: Side): Promise<FileResult> {
-  const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
-  const header = headerPattern.exec(lines[0]);
-  if (header === null) {
-    throw new Error(`${file} has no SYNTAX TEST header`);
-  }
-  const [, comment, scopeName] = header;
-  const baseGrammar = await grammarOf(base, scopeName);
-  const headGrammar = await grammarOf(head, scopeName);
+  const { scopeName, lines: kept } = readTestCode(file);
+  const baseGrammar = await base.loadGrammar(scopeName);
+  const headGrammar = await head.loadGrammar(scopeName);
   if (baseGrammar === null || headGrammar === null) {
     return { file, changes: [], missing: `${(baseGrammar === null ? base : head).label} has no grammar for ${scopeName}` };
   }
-  const kept = lines
-    .map((text, index) => ({ text, line: index + 1 }))
-    .filter(({ text }) => !(text.startsWith(comment) && assertionPattern.test(text.slice(comment.length))));
   const texts = kept.map(({ text }) => text);
   const baseScopes = scopesOf(baseGrammar, texts);
   const headScopes = scopesOf(headGrammar, texts);
@@ -232,12 +188,8 @@ async function main(): Promise<void> {
   const onigLib = loadOniguruma();
   const base = sideOf(sha, grammarsAt(sha), onigLib);
   const head = sideOf("this tree", readGrammars("."), onigLib);
-  const files = testFiles("tests")
-    .map((file) => file.split(path.sep).join("/"))
-    .sort();
-
   const results: FileResult[] = [];
-  for (const file of files) {
+  for (const file of testFiles()) {
     results.push(await compareFile(file, base, head));
   }
   console.log(`Scopes that differ from ${label} (${sha}) to this tree`);

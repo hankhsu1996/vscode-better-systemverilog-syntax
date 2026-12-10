@@ -20,3 +20,17 @@ specify
   specparam t_fall = 1;
 //^^^^^^^^^ storage.modifier.specparam.sv
 endspecify
+
+// Every kind of path description starts with "(", so one region reads them
+// all, and its scope names none of them
+specify
+  (a *> b) = 1;
+//^^^^^^^^ meta.path-description.sv
+//   ^^ keyword.operator.full-path.sv
+  (a => b) = 1;
+//^^^^^^^^ meta.path-description.sv
+//   ^^ keyword.operator.parallel-path.sv
+  (posedge clk *> (q : d)) = 1;
+//^^^^^^^^^^^^^^^^^^^^^^^^ meta.path-description.sv
+//                   ^ punctuation.separator.colon.sv
+endspecify
