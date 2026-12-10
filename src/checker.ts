@@ -113,14 +113,6 @@ export class PatternChecker implements TmLanguageVisitor {
     this.checkPattern(node.begin, /^\\(\(|\{|\[)$/, lone);
     this.checkPattern(node.end, /^\\(\)|\}|\])$/, lone);
 
-    // A region that ends only on its closing bracket runs past the enclosing
-    // block while the code is half typed, so the end needs a fail-safe
-    this.checkPattern(
-      node.end,
-      /^\(?\\[)\]}]\)?(\\s\*)?$/,
-      "ends only on its bracket; give it a fail-safe end"
-    );
-
     this.checkKeywordsAreWholeTokens(node.begin);
     this.checkKeywordsAreWholeTokens(node.end);
   }
@@ -188,7 +180,7 @@ export class ExpandedPatternChecker implements TmLanguageVisitor {
 // text that group matched in its place, escaped, before it compiles the end
 // (vscode-textmate, BeginEndRule.getEndWithResolvedBackReferences). One
 // literal character stands in for that text here.
-function withBackReferencesFilled(end: string): string {
+export function withBackReferencesFilled(end: string): string {
   return end.replace(/\\(\d+)/g, "a");
 }
 
