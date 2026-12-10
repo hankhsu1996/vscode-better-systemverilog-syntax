@@ -4,7 +4,7 @@ Thank you for helping improve Better SystemVerilog Syntax.
 
 ## Reporting a problem
 
-Open an issue with the smallest code that shows the wrong highlighting. Say which part is wrong and what you expected. The Inspect Editor Tokens and Scopes command in VS Code shows the scope of the token under the cursor.
+Open an issue with the smallest code that shows the wrong highlighting. Say which part is wrong and what you expected. The Inspect Editor Tokens and Scopes command in VS Code shows the scope of the token under the cursor. If you plan to fix it yourself, say so in the issue.
 
 ## Pull requests
 

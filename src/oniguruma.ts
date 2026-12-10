@@ -12,6 +12,18 @@ export async function loadOniguruma(): Promise<textmate.IOnigLib> {
   };
 }
 
+// Where a regex first matches in a line as TextMate gives it, which ends in a
+// newline, or undefined where it does not match. Call it only after
+// loadOniguruma has run.
+export function firstMatchStart(regex: string, line: string): number | undefined {
+  const scanner = new oniguruma.OnigScanner([regex]);
+  const text = new oniguruma.OnigString(`${line}\n`);
+  const match = scanner.findNextMatchSync(text, 0);
+  text.dispose();
+  scanner.dispose();
+  return match?.captureIndices[0].start;
+}
+
 // The part of vscode-oniguruma's private binding that gives the error of the
 // last regex it compiled
 interface OnigBinding {

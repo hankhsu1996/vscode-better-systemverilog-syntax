@@ -15,6 +15,7 @@ import {
   PatternChecker,
 } from "./checker";
 import { includeReaders } from "./recordIncludes";
+import { checkRegionEnds } from "./regionEndChecker";
 import { checkStructure } from "./structureChecker";
 import { PatternPaths, forEachPattern, pathsOf, placed, visitPattern } from "./walk";
 import { TmLanguage, TmLanguagePattern, TmLanguageSource, TmLanguageVisitor, partsOf } from "./types";
@@ -121,6 +122,7 @@ export class TmLanguageProcessor {
       this.apply(new PatternChecker(this.regexProductions));
       this.apply(new InterpolationVisitor(symbolTable, names, used));
       this.apply(new ExpandedPatternChecker());
+      checkRegionEnds(this.tmLanguage, this.paths);
       this.apply(new IncludePrependVisitor());
       includeReaders(this.tmLanguage, this.readers);
       this.apply(

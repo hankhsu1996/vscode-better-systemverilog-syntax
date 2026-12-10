@@ -64,6 +64,7 @@ class test_constraint_braces;
             }
         }
     }
+//  ^ meta.constraint-declaration.sv punctuation.section.braces.end.sv
 
     // soft constraint with if-else and braces
     constraint c5 {
@@ -168,6 +169,7 @@ class test_constraint_braces;
 //                ^^^^^^ keyword.other.inside.sv
     }
 endclass
+//<-------- storage.type.class.sv
 
 // Inline constraint block followed by more of the expression
 module inline_constraint_then_more;

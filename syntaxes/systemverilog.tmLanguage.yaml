@@ -42,20 +42,22 @@ variables:
   classIdentifierEnd: (?!\s*(\(|\.|\=|:|${identifier}\s*\())
   # When there is a new design element, the current design element should be ended
   designElementsFailSafe: (?=${startOfIdentifier}(?:module|program|interface(?!\s+class${endOfIdentifier})|checker|package|primitive|config)${endOfIdentifier})
-  blocksFailSafe: (?=${startOfIdentifier}(?:endmodule|endprogram|endinterface|endchecker|endpackage|endprimitive|endconfig)${endOfIdentifier})
-  # When there is an end of block, the statement should be ended
-  itemsFailSafe: (?=${startOfIdentifier}(?:endmodule|endprimitive|endinterface|endpackage|endconfig|endtask|endfunction|endchecker|endclass|endgroup|endproperty|endsequence|endgenerate|endtable|endclocking|endspecify)${endOfIdentifier})|${blocksFailSafe}
+  # A token that closes a block or a bracket. While a region is open the end of
+  # the region around it is not tried, and a region cannot know which block
+  # holds it, so a region whose code is unfinished ends at any of these. An end
+  # followed by a name is the operand of a block event (19.3) and closes nothing.
+  closersFailSafe: (?=${startOfIdentifier}end${endOfIdentifier}(?!\s*${identifierNotKeyword}))|(?=${startOfIdentifier}(?:endcase|endchecker|endclass|endclocking|endconfig|endfunction|endgenerate|endgroup|endinterface|endmodule|endpackage|endprimitive|endprogram|endproperty|endsequence|endspecify|endtable|endtask|join|join_any|join_none)${endOfIdentifier})|(?=[)\]}])
   # Inside a config, the start of the next statement ends an unfinished one
-  configItemsFailSafe: (?=${startOfIdentifier}(?:design|default|instance|cell|localparam)${endOfIdentifier})|${itemsFailSafe}
+  configItemsFailSafe: (?=${startOfIdentifier}(?:design|default|instance|cell|localparam)${endOfIdentifier})|${closersFailSafe}
   # A statement keyword that a property never holds. A property has its own
   # if, else and case, so those start a statement only outside one
   statementStartOutsideProperty: ${startOfIdentifier}(?:assign|deassign|force|release|disable(?!\s*${startOfIdentifier}iff${endOfIdentifier})|forever|repeat|while|for|do|foreach|return|break|continue|fork|begin|wait|wait_order|assert|assume|cover|randsequence|randcase|expect)${endOfIdentifier}
   statementStart: ${startOfIdentifier}(?:case|casez|casex|if|else)${endOfIdentifier}|${statementStartOutsideProperty}
-  statementsFailSafe: ${itemsFailSafe}|(?=${statementStart})
-  bracketsFailSafe: (?=${startOfIdentifier}(?:end|endcase)${endOfIdentifier})|${itemsFailSafe}|(?=${statementStart})
+  # A statement left unfinished also ends where the next statement starts
+  statementsFailSafe: ${closersFailSafe}|(?=${statementStart})
   # The fail-safe of a parenthesis that holds a property
-  propertyFailSafe: (?=${startOfIdentifier}end${endOfIdentifier})|${itemsFailSafe}|(?=${statementStartOutsideProperty})
-  assignmentEnd: (?=\,|\)|\;)|${bracketsFailSafe}|(?=${statementStart})
+  propertyFailSafe: ${closersFailSafe}|(?=${statementStartOutsideProperty})
+  assignmentEnd: (?=\,|\)|\;)|${statementsFailSafe}
   # A keyword the standard always follows with a parenthesized group, such as
   # `if (`, is a region from the keyword holding that group as a child region.
   # The region ends as the group closes, or at anything that can start neither
@@ -108,7 +110,7 @@ repository:
   extern-header-declaration:
     name: meta.extern-header-declaration.sv
     begin: ${keywordStart}${startOfIdentifier}(extern)${endOfIdentifier}\s+${startOfIdentifier}(${module-keyword}|interface|program)${endOfIdentifier}\s+(?:${startOfIdentifier}(${lifetime})${endOfIdentifier}\s+)?(?:(${identifier})\s*)?
-    end: (\;)\s*|${designElementsFailSafe}|${blocksFailSafe}
+    end: (\;)\s*|${designElementsFailSafe}|${closersFailSafe}
     beginCaptures:
       "1": { name: storage.modifier.extern.sv }
       "2": { name: storage.type.$2.sv }
@@ -129,7 +131,7 @@ repository:
   module-ansi-header:
     name: meta.module-header.sv
     begin: ${startOfIdentifier}(${module-keyword})${endOfIdentifier}\s+(?:${startOfIdentifier}(${lifetime})${endOfIdentifier}\s+)?((${identifier})\s*)?
-    end: (?=\;)|(?=${startOfIdentifier}(endmodule)${endOfIdentifier})
+    end: (?=\;)|${closersFailSafe}
     beginCaptures:
       "1": { name: storage.type.$1.sv }
       "2": { name: storage.modifier.$2.sv }
@@ -184,7 +186,7 @@ repository:
   interface-ansi-header:
     name: meta.interface-header.sv
     begin: ${startOfIdentifier}(interface)${endOfIdentifier}\s+(?:${startOfIdentifier}(${lifetime})${endOfIdentifier}\s+)?(?:(${identifier})\s*)?(?!${startOfIdentifier}class${endOfIdentifier})
-    end: (?=\;)
+    end: (?=\;)|${closersFailSafe}
     beginCaptures:
       "1": { name: storage.type.interface.sv }
       "2": { name: storage.modifier.$2.sv }
@@ -219,7 +221,7 @@ repository:
   program-ansi-header:
     name: meta.program-header.sv
     begin: ${startOfIdentifier}(program)${endOfIdentifier}\s+(?:${startOfIdentifier}(${lifetime})${endOfIdentifier}\s+)?(?:(${identifier})\s*)?
-    end: (?=\;)
+    end: (?=\;)|${closersFailSafe}
     beginCaptures:
       "1": { name: storage.type.program.sv }
       "2": { name: storage.modifier.$2.sv }
@@ -232,7 +234,7 @@ repository:
   checker-declaration:
     name: meta.checker-declaration.sv
     begin: (?=${startOfIdentifier}(checker)${endOfIdentifier})
-    end: ${startOfIdentifier}(endchecker)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
+    end: ${startOfIdentifier}(endchecker)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${closersFailSafe}
     endCaptures:
       "1": { name: storage.type.checker.sv }
       "2": { name: punctuation.separator.colon.sv }
@@ -240,13 +242,13 @@ repository:
     patterns:
       - name: meta.checker-header.sv
         begin: ${startOfIdentifier}(checker)${endOfIdentifier}\s*(?:(${identifier})\s*)?
-        end: (?=\;)|${blocksFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.type.checker.sv }
           "2": { name: entity.name.type.sv }
         patterns:
           - begin: (\()\s*
-            end: (\))\s*|${bracketsFailSafe}
+            end: (\))\s*|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -255,7 +257,7 @@ repository:
               - include: "#checker-port-list"
       - name: meta.checker-body.sv
         begin: (\;)\s*
-        end: (?=${startOfIdentifier}(endchecker)${endOfIdentifier})|${blocksFailSafe}
+        end: ${closersFailSafe}
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
@@ -263,7 +265,7 @@ repository:
           - include: "#checker-or-generate-item"
   class-declaration:
     begin: (?=${startOfIdentifier}(class)${endOfIdentifier}|${startOfIdentifier}virtual${endOfIdentifier}\s+${startOfIdentifier}class${endOfIdentifier})
-    end: ${startOfIdentifier}(endclass)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
+    end: ${startOfIdentifier}(endclass)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${closersFailSafe}
     endCaptures:
       "1": { name: storage.type.class.sv }
       "2": { name: punctuation.separator.colon.sv }
@@ -271,7 +273,7 @@ repository:
     patterns:
       - name: meta.class-header.sv
         begin: (?:${startOfIdentifier}(virtual)${endOfIdentifier}\s+)?${startOfIdentifier}(class)${endOfIdentifier}\s*
-        end: (?=\;)|${itemsFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.virtual.sv }
           "2": { name: storage.type.$2.sv }
@@ -281,7 +283,7 @@ repository:
           - include: "#class-identifier"
           - include: "#parameter-port-list"
           - begin: ${startOfIdentifier}(extends)${endOfIdentifier}\s*
-            end: (?=\;|${startOfIdentifier}(implements)${endOfIdentifier})|${itemsFailSafe}
+            end: (?=\;|${startOfIdentifier}(implements)${endOfIdentifier})|${closersFailSafe}
             beginCaptures:
               "1": { name: storage.modifier.$1.sv }
             patterns:
@@ -290,7 +292,7 @@ repository:
               # is not read before "(", where it would be a function, so the
               # name of the class takes its scope here.
               - begin: (?:(${identifierNotKeyword})\s*)?(\()\s*
-                end: (\))\s*|${bracketsFailSafe}
+                end: (\))\s*|${statementsFailSafe}
                 beginCaptures:
                   "1":
                     patterns:
@@ -304,7 +306,7 @@ repository:
                       "1": { name: keyword.other.default.sv }
                   - include: "#list-of-arguments"
           - begin: ${startOfIdentifier}(implements)${endOfIdentifier}\s*
-            end: (?=\;)|${itemsFailSafe}
+            end: (?=\;)|${closersFailSafe}
             beginCaptures:
               "1": { name: storage.modifier.$1.sv }
             patterns:
@@ -312,14 +314,14 @@ repository:
               - include: "#comma"
       - name: meta.class-body.sv
         begin: (\;)\s*
-        end: (?=${startOfIdentifier}(endclass)${endOfIdentifier})|${blocksFailSafe}
+        end: ${closersFailSafe}
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#class-item"
   interface-class-declaration:
     begin: (?=${startOfIdentifier}interface${endOfIdentifier}\s+${startOfIdentifier}class${endOfIdentifier})
-    end: ${startOfIdentifier}(endclass)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
+    end: ${startOfIdentifier}(endclass)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${closersFailSafe}
     endCaptures:
       "1": { name: storage.type.class.sv }
       "2": { name: punctuation.separator.colon.sv }
@@ -327,7 +329,7 @@ repository:
     patterns:
       - name: meta.interface-class-header.sv
         begin: ${startOfIdentifier}(interface)${endOfIdentifier}\s+${startOfIdentifier}(class)${endOfIdentifier}\s*(?:(${identifier})\s*)?
-        end: (?=\;)|${itemsFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.type.interface.sv }
           "2": { name: storage.type.class.sv }
@@ -335,7 +337,7 @@ repository:
         patterns:
           - include: "#parameter-port-list"
           - begin: ${startOfIdentifier}(extends)${endOfIdentifier}\s*
-            end: (?=\;)|${itemsFailSafe}
+            end: (?=\;)|${closersFailSafe}
             beginCaptures:
               "1": { name: storage.modifier.$1.sv }
             patterns:
@@ -343,7 +345,7 @@ repository:
               - include: "#comma"
       - name: meta.interface-class-body.sv
         begin: (\;)\s*
-        end: (?=${startOfIdentifier}(endclass)${endOfIdentifier})|${blocksFailSafe}
+        end: ${closersFailSafe}
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
@@ -358,7 +360,7 @@ repository:
     patterns:
       - name: meta.package-header.sv
         begin: ${startOfIdentifier}(package)${endOfIdentifier}\s+(?:${startOfIdentifier}(${lifetime})${endOfIdentifier}\s+)?(?:(${identifier})\s*)?
-        end: (?=\;)
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.type.package.sv }
           "2": { name: storage.modifier.$2.sv }
@@ -389,7 +391,7 @@ repository:
   parameter-port-list:
     name: meta.parameter-port-list.sv
     begin: (\#\s*\()\s*
-    end: (\))\s*|${bracketsFailSafe}
+    end: (\))\s*|${statementsFailSafe}
     beginCaptures:
       "1": { name: punctuation.section.group.begin.sv }
     endCaptures:
@@ -410,7 +412,7 @@ repository:
   list-of-port-declarations:
     name: meta.list-of-port-declarations.sv
     begin: (\()\s*(?!\*)
-    end: (\))\s*|${bracketsFailSafe}
+    end: (\))\s*|${statementsFailSafe}
     beginCaptures:
       "1": { name: punctuation.section.group.begin.sv }
     endCaptures:
@@ -432,7 +434,7 @@ repository:
     patterns:
       - name: meta.port.sv
         begin: (\.)(${identifier})\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.definition.named-port.sv }
           "2": { name: variable.other.sv }
@@ -447,7 +449,7 @@ repository:
       - include: "#port-reference"
       - name: meta.port-expression.sv
         begin: (\{)\s*
-        end: (\})\s*|${bracketsFailSafe}
+        end: (\})\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -460,7 +462,7 @@ repository:
     begin: (?<=(?:\{|\,|\()\s*|^)(${identifierNotKeyword})\s*(?=\[|\,|\}|\))
     beginCaptures:
       "1": { name: variable.other.sv }
-    end: (?=,|\}|\))
+    end: (?=,)|${closersFailSafe}
     patterns:
       - include: "#port-identifier"
       - include: "#constant-select"
@@ -532,7 +534,7 @@ repository:
     patterns:
       - name: meta.data-declaration-or-module-instantiation.sv
         begin: (${identifier})\s*(?=\#\s*\()
-        end: (\;)\s*
+        end: (\;)\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         endCaptures:
@@ -540,13 +542,13 @@ repository:
         patterns:
           - include: "#parameter-value-assignment"
           - begin: (${identifier})\s*
-            end: (?=\,|\)|\;)
+            end: (?=\,|\;)|${statementsFailSafe}
             beginCaptures:
               "1": { name: variable.other.sv }
             patterns:
               - include: "#dimension"
               - begin: (\()\s*
-                end: (\))\s*|${bracketsFailSafe}
+                end: (\))\s*|${statementsFailSafe}
                 beginCaptures:
                   "1": { name: punctuation.section.group.begin.sv }
                 endCaptures:
@@ -563,7 +565,7 @@ repository:
                   - include: "#class-new"
       - name: meta.data-declaration-or-module-instantiation.sv
         begin: (${identifierNotKeyword})\s*(?=${identifierNotKeyword}\s*\()
-        end: (?=\;)|${bracketsFailSafe}
+        end: (?=\;)|${statementsFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         patterns:
@@ -601,7 +603,7 @@ repository:
   default-disable-declaration:
     name: meta.default-disable.sv
     begin: ${keywordStart}${startOfIdentifier}(default)${endOfIdentifier}\s+${startOfIdentifier}(disable)${endOfIdentifier}\s+${startOfIdentifier}(iff)${endOfIdentifier}\s*
-    end: (\;)\s*
+    end: (\;)\s*|${closersFailSafe}
     beginCaptures:
       "1": { name: keyword.control.default.sv }
       "2": { name: keyword.control.disable.sv }
@@ -623,7 +625,7 @@ repository:
       - include: "#timeunits-declaration"
   parameter-override:
     begin: ${keywordStart}${startOfIdentifier}(defparam)${endOfIdentifier}\s*
-    end: (\;)\s*
+    end: (\;)\s*|${closersFailSafe}
     beginCaptures:
       "1": { name: keyword.control.defparam.sv }
     endCaptures:
@@ -633,7 +635,7 @@ repository:
   bind-directive:
     name: meta.bind-directive.sv
     begin: ${keywordStart}${startOfIdentifier}(bind)${endOfIdentifier}\s*
-    end: (\;)\s*
+    end: (\;)\s*|${closersFailSafe}
     beginCaptures:
       "1": { name: keyword.control.bind.sv }
     endCaptures:
@@ -775,7 +777,7 @@ repository:
     name: meta.extern-tf-declaration.sv
     # `extern module ...;` and the like are extern-header-declaration
     begin: ${keywordStart}${startOfIdentifier}(extern)${endOfIdentifier}(?!\s*${startOfIdentifier}(?:${module-keyword}|interface|program)${endOfIdentifier})\s*(?:${startOfIdentifier}(forkjoin)${endOfIdentifier}\s+)?
-    end: (\;)\s*|${itemsFailSafe}
+    end: (\;)\s*|${closersFailSafe}
     beginCaptures:
       "1": { name: storage.modifier.extern.sv }
       "2": { name: storage.modifier.forkjoin.sv }
@@ -887,7 +889,7 @@ repository:
       - include: "#property-qualifier"
       - include: "#data-declaration"
       - begin: ${keywordStart}${startOfIdentifier}(const)${endOfIdentifier}\s*
-        end: (\;)\s*
+        end: (\;)\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.const.sv }
         endCaptures:
@@ -920,7 +922,7 @@ repository:
       - include: "#class-constructor-declaration"
       - name: meta.abstract-class-function-prototype.sv
         begin: ${keywordStart}${startOfIdentifier}(pure)${endOfIdentifier}\s+${startOfIdentifier}(virtual)${endOfIdentifier}\s*
-        end: (\;)\s*|${itemsFailSafe}
+        end: (\;)\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.pure.sv }
           "2": { name: storage.modifier.virtual.sv }
@@ -930,7 +932,7 @@ repository:
           - include: "#class-item-qualifier"
           - include: "#method-prototype"
       - begin: ${keywordStart}${startOfIdentifier}(extern)${endOfIdentifier}\s*(?!\s*${startOfIdentifier}(constraint)${endOfIdentifier})
-        end: (\;)\s*|${itemsFailSafe}
+        end: (\;)\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.extern.sv }
         endCaptures:
@@ -945,13 +947,13 @@ repository:
     name: meta.class-constructor-prototype.sv
     begin: ${startOfIdentifier}(function)${endOfIdentifier}\s+${startOfIdentifier}(new)${endOfIdentifier}\s*
     # The `;` belongs to the enclosing extern declaration
-    end: (?=\;)|${itemsFailSafe}
+    end: (?=\;)|${closersFailSafe}
     beginCaptures:
       "1": { name: storage.type.function.sv }
       "2": { name: entity.name.function.sv }
     patterns:
       - begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -979,7 +981,7 @@ repository:
       - include: "#semicolon"
   interface-class-method:
     begin: ${startOfIdentifier}(pure)${endOfIdentifier}\s+${startOfIdentifier}(virtual)${endOfIdentifier}\s*
-    end: (\;)\s*|${itemsFailSafe}
+    end: (\;)\s*|${closersFailSafe}
     beginCaptures:
       "1": { name: storage.modifier.pure.sv }
       "2": { name: storage.modifier.virtual.sv }
@@ -1019,7 +1021,7 @@ repository:
   constraint-declaration:
     name: meta.constraint-declaration.sv
     begin: (?=(?:${startOfIdentifier}(static)${endOfIdentifier}\s+)?${startOfIdentifier}(constraint)${endOfIdentifier})
-    end: (\})\s*|${bracketsFailSafe}
+    end: (\})\s*|${closersFailSafe}
     beginCaptures:
       "1": { name: storage.modifier.static.sv }
       "2": { name: storage.type.constraint.sv }
@@ -1028,7 +1030,7 @@ repository:
     patterns:
       - name: meta.constraint-declaration-header.sv
         begin: (?:${startOfIdentifier}(static)${endOfIdentifier}\s+)?${startOfIdentifier}(constraint)${endOfIdentifier}\s*
-        end: (?=\{)|${bracketsFailSafe}
+        end: (?=\{)|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.static.sv }
           "2": { name: storage.type.constraint.sv }
@@ -1038,7 +1040,7 @@ repository:
           - include: "#class-scope"
       - name: meta.constraint-declaration-body.sv
         begin: (\{)\s*
-        end: (?=\})\s*
+        end: ${closersFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.braces.begin.sv }
         patterns:
@@ -1046,7 +1048,7 @@ repository:
   constraint-block:
     name: meta.constraint-block.sv
     begin: (\{)\s*
-    end: (\})\s*|${bracketsFailSafe}
+    end: (\})\s*|${closersFailSafe}
     beginCaptures:
       "1": { name: punctuation.section.braces.begin.sv }
     endCaptures:
@@ -1056,13 +1058,13 @@ repository:
   constraint-block-item:
     patterns:
       - begin: ${keywordStart}${startOfIdentifier}(solve)${endOfIdentifier}\s*
-        end: (?=${startOfIdentifier}(before)${endOfIdentifier})
+        end: (?=${startOfIdentifier}(before)${endOfIdentifier})|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.control.solve.sv }
         patterns:
           - include: "#solve-before-list"
       - begin: ${keywordStart}${startOfIdentifier}(before)${endOfIdentifier}\s*
-        end: (\;)\s*
+        end: (\;)\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.control.before.sv }
         endCaptures:
@@ -1104,7 +1106,7 @@ repository:
           "1": { name: keyword.control.foreach.sv }
         patterns:
           - begin: (\()\s*
-            end: (\))|${bracketsFailSafe}
+            end: (\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -1112,7 +1114,7 @@ repository:
             patterns:
               - include: "#ps-or-hierarchical-array-identifier"
               - begin: (\[)\s*
-                end: (\])\s*|${bracketsFailSafe}
+                end: (\])\s*|${statementsFailSafe}
                 beginCaptures:
                   "1": { name: punctuation.section.brackets.begin.sv }
                 endCaptures:
@@ -1120,7 +1122,7 @@ repository:
                 patterns:
                   - include: "#loop-variables"
       - begin: ${keywordStart}${startOfIdentifier}(disable)${endOfIdentifier}\s+${startOfIdentifier}(soft)${endOfIdentifier}\s*
-        end: (\;)\s*
+        end: (\;)\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.control.disable.sv }
           "2": { name: keyword.other.soft.sv }
@@ -1141,7 +1143,7 @@ repository:
           "1": { name: keyword.other.unique.sv }
         patterns:
           - begin: (\{)\s*
-            end: (\})|${bracketsFailSafe}
+            end: (\})|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.braces.begin.sv }
             endCaptures:
@@ -1152,7 +1154,7 @@ repository:
   constraint-set:
     patterns:
       - begin: (\{)\s*
-        end: (\})\s*|${bracketsFailSafe}
+        end: (\})\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.braces.begin.sv }
         endCaptures:
@@ -1168,7 +1170,7 @@ repository:
           "1": { name: keyword.other.dist.sv }
         patterns:
           - begin: (\{)\s*
-            end: (\})|${bracketsFailSafe}
+            end: (\})|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.braces.begin.sv }
             endCaptures:
@@ -1186,7 +1188,7 @@ repository:
       - include: "#expression"
   dist-weight:
     begin: (\:\=|\:\/)\s*
-    end: (?=\,|\})
+    end: (?=\,)|${closersFailSafe}
     beginCaptures:
       "1": { name: keyword.operator.dist.sv }
     patterns:
@@ -1247,7 +1249,7 @@ repository:
   anonymous-program:
     name: meta.anonymous-program.sv
     begin: ${startOfIdentifier}(program)${endOfIdentifier}\s*
-    end: ${startOfIdentifier}(endprogram)${endOfIdentifier}\s*|${blocksFailSafe}|${designElementsFailSafe}
+    end: ${startOfIdentifier}(endprogram)${endOfIdentifier}\s*|${closersFailSafe}|${designElementsFailSafe}
     beginCaptures:
       "1": { name: storage.type.program.sv }
     endCaptures:
@@ -1270,7 +1272,7 @@ repository:
     patterns:
       - name: meta.local-parameter-declaration.sv
         begin: ${keywordStart}${startOfIdentifier}(localparam)${endOfIdentifier}\s+${startOfIdentifier}(type)${endOfIdentifier}\s*
-        end: (?=[,);])|${itemsFailSafe}
+        end: (?=[,);])|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.localparam.sv }
           "2": { name: storage.modifier.type.sv }
@@ -1278,7 +1280,7 @@ repository:
           - include: "#list-of-type-assignments"
       - name: meta.local-parameter-declaration.sv
         begin: ${keywordStart}${startOfIdentifier}(localparam)${endOfIdentifier}\s*
-        end: (?=[,);])|${itemsFailSafe}
+        end: (?=[,);])|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.localparam.sv }
         patterns:
@@ -1288,7 +1290,7 @@ repository:
     patterns:
       - name: meta.parameter-declaration.sv
         begin: ${keywordStart}${startOfIdentifier}(parameter)${endOfIdentifier}\s+${startOfIdentifier}(type)${endOfIdentifier}\s*
-        end: (?=[,);])|${itemsFailSafe}
+        end: (?=[,);])|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.parameter.sv }
           "2": { name: storage.modifier.type.sv }
@@ -1296,7 +1298,7 @@ repository:
           - include: "#list-of-type-assignments"
       - name: meta.parameter-declaration.sv
         begin: ${keywordStart}${startOfIdentifier}(parameter)${endOfIdentifier}\s*
-        end: (?=[,);])|${itemsFailSafe}
+        end: (?=[,);])|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.parameter.sv }
         patterns:
@@ -1304,7 +1306,7 @@ repository:
           - include: "#data-type-or-implicit"
   type-parameter-declaration:
     begin: ${keywordStart}${startOfIdentifier}(type)${endOfIdentifier}\s*
-    end: (?=\;|\,|\))
+    end: (?=\;|\,)|${closersFailSafe}
     name: meta.parameter-port-declaration.sv
     beginCaptures:
       "1": { name: storage.type.type.sv }
@@ -1313,7 +1315,7 @@ repository:
   specparam-declaration:
     name: meta.specparam-declaration.sv
     begin: ${keywordStart}${startOfIdentifier}(specparam)${endOfIdentifier}\s*
-    end: (\;)\s*|${itemsFailSafe}
+    end: (\;)\s*|${closersFailSafe}
     beginCaptures:
       "1": { name: storage.modifier.specparam.sv }
     endCaptures:
@@ -1379,7 +1381,7 @@ repository:
   package-import-declaration:
     name: meta.package-import-declaration.sv
     begin: ${keywordStart}${startOfIdentifier}(import)${endOfIdentifier}\s*(?!\s*\"(DPI\-C|DPI)\")
-    end: (\;)\s*|${designElementsFailSafe}|(?=${startOfIdentifier}(import)${endOfIdentifier})
+    end: (\;)\s*|${designElementsFailSafe}|(?=${startOfIdentifier}(import)${endOfIdentifier})|${closersFailSafe}
     beginCaptures:
       "1": { name: keyword.control.import.sv }
     endCaptures:
@@ -1391,7 +1393,7 @@ repository:
   package-export-declaration:
     name: meta.package-export-declaration.sv
     begin: ${keywordStart}${startOfIdentifier}(export)${endOfIdentifier}\s*(?!\s*\"(DPI\-C|DPI)\")
-    end: (\;)\s*
+    end: (\;)\s*|${closersFailSafe}
     beginCaptures:
       "1": { name: keyword.control.export.sv }
     endCaptures:
@@ -1437,7 +1439,7 @@ repository:
   genvar-declaration:
     name: meta.genvar-declaration.sv
     begin: ${keywordStart}${startOfIdentifier}(genvar)${endOfIdentifier}\s*
-    end: (\;)\s*
+    end: (\;)\s*|${closersFailSafe}
     beginCaptures:
       "1": { name: storage.modifier.genvar.sv }
     endCaptures:
@@ -1461,7 +1463,7 @@ repository:
   type-declaration:
     name: meta.type-declaration.sv
     begin: ${keywordStart}${startOfIdentifier}(typedef)${endOfIdentifier}\s*
-    end: (;)\s*|${itemsFailSafe}
+    end: (;)\s*|${closersFailSafe}
     beginCaptures:
       "1": { name: keyword.control.typedef.sv }
     endCaptures:
@@ -1495,15 +1497,15 @@ repository:
     begin: ${keywordStart}${startOfIdentifier}(nettype)${endOfIdentifier}\s*
     beginCaptures:
       "1": { name: keyword.control.nettype.sv }
-    end: \;
+    end: (\;)|${closersFailSafe}
     endCaptures:
-      "0": { name: punctuation.terminator.semicolon.sv }
+      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - name: meta.net-type-declaration-with.sv
         begin: ${keywordStart}${startOfIdentifier}(with)${endOfIdentifier}\s*
         beginCaptures:
           "1": { name: keyword.other.with.sv }
-        end: (?=\;)
+        end: (?=\;)|${closersFailSafe}
         patterns:
           - include: "#tf-identifier"
           - include: "#package-scope"
@@ -1539,14 +1541,14 @@ repository:
       - include: "#integer-atom-type"
       - include: "#non-integer-type"
       - begin: (?=${startOfIdentifier}(union)${endOfIdentifier}\s*${startOfIdentifier}(tagged)${endOfIdentifier})
-        end: (\})\s*|${bracketsFailSafe}
+        end: (\})\s*|${statementsFailSafe}
         name: meta.union-tagged.sv
         endCaptures:
           "1": { name: punctuation.section.braces.end.sv }
         patterns:
           - name: meta.union-tagged-header.sv
             begin: (?=${startOfIdentifier}union${endOfIdentifier})
-            end: (?=\{)|${bracketsFailSafe}
+            end: (?=\{)|${statementsFailSafe}
             patterns:
               - include: "#struct-union"
               - match: ${startOfIdentifier}(packed)${endOfIdentifier}\s*
@@ -1555,20 +1557,20 @@ repository:
               - include: "#signing"
           - name: meta.union-tagged-body.sv
             begin: (\{)\s*
-            end: (?=\})|${bracketsFailSafe}
+            end: (?=\})|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.braces.begin.sv }
             patterns:
               - include: "#tagged-union-member"
       - begin: (?=${startOfIdentifier}(struct|union)${endOfIdentifier})
-        end: (\})\s*|${bracketsFailSafe}
+        end: (\})\s*|${statementsFailSafe}
         name: meta.struct.sv
         endCaptures:
           "1": { name: punctuation.section.braces.end.sv }
         patterns:
           - name: meta.struct-header.sv
             begin: (?=${startOfIdentifier}(?:struct|union)${endOfIdentifier})
-            end: (?=\{)|${bracketsFailSafe}
+            end: (?=\{)|${statementsFailSafe}
             patterns:
               - include: "#struct-union"
               - match: ${startOfIdentifier}(packed)${endOfIdentifier}\s*
@@ -1577,27 +1579,27 @@ repository:
               - include: "#signing"
           - name: meta.struct-body.sv
             begin: (\{)\s*
-            end: (?=\})|${bracketsFailSafe}
+            end: (?=\})|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.braces.begin.sv }
             patterns:
               - include: "#struct-union-member"
       - begin: (?=${startOfIdentifier}enum${endOfIdentifier})
-        end: (\})\s*|${bracketsFailSafe}
+        end: (\})\s*|${statementsFailSafe}
         name: meta.enum.sv
         endCaptures:
           "1": { name: punctuation.section.braces.end.sv }
         patterns:
           - name: meta.enum-header.sv
             begin: ${startOfIdentifier}(enum)${endOfIdentifier}\s*
-            end: (?=\{)|${bracketsFailSafe}
+            end: (?=\{)|${statementsFailSafe}
             beginCaptures:
               "1": { name: storage.type.enum.sv }
             patterns:
               - include: "#enum-base-type"
           - name: meta.enum-body.sv
             begin: (\{)\s*
-            end: (?=\})|${bracketsFailSafe}
+            end: (?=\})|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.braces.begin.sv }
             patterns:
@@ -1642,13 +1644,13 @@ repository:
       - include: "#type-identifier"
   enum-name-declaration:
     begin: (${identifier})
-    end: (?=\,|\})
+    end: (?=\,)|${closersFailSafe}
     beginCaptures:
       "1": { name: variable.other.enummember.sv }
     patterns:
       - name: meta.enum-range.sv
         begin: (\[)\s*
-        end: (\])\s*|${bracketsFailSafe}
+        end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.brackets.begin.sv }
         endCaptures:
@@ -1658,7 +1660,7 @@ repository:
           - include: "#colon"
       - name: meta.enum-assignment.sv
         begin: (\=)\s*(?!\=)
-        end: (?=\,|\})
+        end: (?=\,)|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.operator.assignment.sv }
         patterns:
@@ -1782,7 +1784,7 @@ repository:
   type-reference:
     name: meta.type-reference.sv
     begin: ${startOfIdentifier}(type)${endOfIdentifier}\s*(\()\s*
-    end: (\))\s*|${bracketsFailSafe}
+    end: (\))\s*|${statementsFailSafe}
     beginCaptures:
       "1": { name: keyword.other.type.sv }
       "2": { name: punctuation.section.group.begin.sv }
@@ -1822,7 +1824,7 @@ repository:
     patterns:
       - name: meta.delay2.sv
         begin: (\#)\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.definition.parameter-assignment-or-delay.sv }
           "2": { name: punctuation.section.group.begin.sv }
@@ -1845,7 +1847,7 @@ repository:
     patterns:
       - name: meta.delay3.sv
         begin: (\#)\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.definition.parameter-assignment-or-delay.sv }
           "2": { name: punctuation.section.group.begin.sv }
@@ -1973,7 +1975,7 @@ repository:
             captures:
               "1": { name: keyword.operator.assignment.sv }
           - begin: (\()\s*
-            end: (\))\s*|${bracketsFailSafe}
+            end: (\))\s*|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -1993,7 +1995,7 @@ repository:
             captures:
               "1": { name: keyword.operator.assignment.sv }
           - begin: (\()\s*
-            end: (\))\s*|${bracketsFailSafe}
+            end: (\))\s*|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -2041,7 +2043,7 @@ repository:
           "1": { name: entity.name.function.sv }
       - name: meta.class-new.sv
         begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -2063,7 +2065,7 @@ repository:
     begin: (\[)\s*
     beginCaptures:
       "1": { name: punctuation.section.brackets.begin.sv }
-    end: (\])\s*|${bracketsFailSafe}
+    end: (\])\s*|${statementsFailSafe}
     endCaptures:
       "1": { name: punctuation.section.brackets.end.sv }
     patterns:
@@ -2101,15 +2103,15 @@ repository:
   function-declaration:
     name: meta.function-declaration.sv
     begin: (?=${startOfIdentifier}(function)${endOfIdentifier}\s*)
-    end: ${startOfIdentifier}(endfunction)${endOfIdentifier}\s*(?:(\:)\s*(${identifier}|${startOfIdentifier}new${endOfIdentifier})\s*)?|${blocksFailSafe}
+    end: ${startOfIdentifier}(endfunction)${endOfIdentifier}\s*(?:(\:)\s*(${identifier}|${startOfIdentifier}new${endOfIdentifier})\s*)?|${closersFailSafe}
     endCaptures:
       "1": { name: storage.type.function.sv }
       "2": { name: punctuation.separator.colon.sv }
       "3": { name: entity.name.function.sv }
     patterns:
       - name: meta.function-declaration-header.sv
-        begin: ${startOfIdentifier}(function)${endOfIdentifier}\s*|${blocksFailSafe}
-        end: (?=\;)|${blocksFailSafe}
+        begin: ${startOfIdentifier}(function)${endOfIdentifier}\s*
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.type.$1.sv }
         patterns:
@@ -2122,7 +2124,7 @@ repository:
           - include: "#interface-identifier"
           - include: "#class-scope"
           - begin: (\()\s*
-            end: (\))\s*|${bracketsFailSafe}
+            end: (\))\s*|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -2133,10 +2135,10 @@ repository:
           - include: "#function-data-type-or-implicit"
       - name: meta.function-declaration-body.sv
         begin: (?<=\;\s*)
-        end: (?=${startOfIdentifier}(endfunction)${endOfIdentifier}\s*)|${blocksFailSafe}
+        end: ${closersFailSafe}
         patterns:
           - begin: ${startOfIdentifier}(super)${endOfIdentifier}\s*(\.)\s*${startOfIdentifier}(new)${endOfIdentifier}\s*
-            end: (\;)\s*
+            end: (\;)\s*|${statementsFailSafe}
             beginCaptures:
               "1": { name: variable.language.super.sv }
               "2": { name: punctuation.accessor.dot.sv }
@@ -2145,7 +2147,7 @@ repository:
               "1": { name: punctuation.terminator.semicolon.sv }
             patterns:
               - begin: (\()\s*
-                end: (\))\s*|${bracketsFailSafe}
+                end: (\))\s*|${statementsFailSafe}
                 beginCaptures:
                   "1": { name: punctuation.section.group.begin.sv }
                 endCaptures:
@@ -2165,14 +2167,14 @@ repository:
     name: meta.function-prototype.sv
     # `function new` is class-constructor-prototype
     begin: ${startOfIdentifier}(function)${endOfIdentifier}(?!\s+${startOfIdentifier}new${endOfIdentifier})\s*
-    end: (?=\;|\)|\{)|${itemsFailSafe}
+    end: (?=\;|\)|\{)|${closersFailSafe}
     beginCaptures:
       "1": { name: storage.type.function.sv }
     patterns:
       - include: "#dynamic-override-specifiers"
       - include: "#function-identifier"
       - begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -2183,7 +2185,7 @@ repository:
   dpi-import-export:
     name: meta.dpi-import-export.sv
     begin: ${startOfIdentifier}(import|export)${endOfIdentifier}\s*(?=\"(DPI\-C|DPI)\")
-    end: (\;)\s*
+    end: (\;)\s*|${closersFailSafe}
     beginCaptures:
       "1": { name: keyword.control.$1.sv }
     endCaptures:
@@ -2219,7 +2221,7 @@ repository:
   task-declaration:
     name: meta.task-declaration.sv
     begin: (?=${startOfIdentifier}(task)${endOfIdentifier}\s*)
-    end: ${startOfIdentifier}(endtask)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
+    end: ${startOfIdentifier}(endtask)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${closersFailSafe}
     endCaptures:
       "1": { name: storage.type.task.sv }
       "2": { name: punctuation.separator.colon.sv }
@@ -2227,7 +2229,7 @@ repository:
     patterns:
       - name: meta.task-declaration-header.sv
         begin: ${startOfIdentifier}(task)${endOfIdentifier}\s*
-        end: (?=\;)|${blocksFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.type.$1.sv }
         patterns:
@@ -2237,7 +2239,7 @@ repository:
           - include: "#interface-identifier"
           - include: "#class-scope"
           - begin: (\()\s*
-            end: (\))\s*|${bracketsFailSafe}
+            end: (\))\s*|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -2246,7 +2248,7 @@ repository:
               - include: "#tf-port-list"
       - name: meta.task-declaration-body.sv
         begin: (\;)\s*
-        end: (?=${startOfIdentifier}(endtask)${endOfIdentifier}\s*)|${blocksFailSafe}
+        end: ${closersFailSafe}
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
@@ -2273,7 +2275,7 @@ repository:
       - include: "#port-identifier"
       - include: "#dimension"
       - begin: (\=)\s*(?!\=)
-        end: (?=\,|\))
+        end: (?=\,)|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.operator.assignment.sv }
         patterns:
@@ -2301,14 +2303,14 @@ repository:
   task-prototype:
     name: meta.task-prototype.sv
     begin: ${startOfIdentifier}(task)${endOfIdentifier}\s*
-    end: (?=\;|\)|\{|\,)|${itemsFailSafe}
+    end: (?=\;|\)|\{|\,)|${closersFailSafe}
     beginCaptures:
       "1": { name: storage.type.$1.sv }
     patterns:
       - include: "#dynamic-override-specifiers"
       - include: "#task-identifier"
       - begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -2344,7 +2346,7 @@ repository:
   modport-declaration:
     name: meta.modport-declaration.sv
     begin: ${startOfIdentifier}(modport)${endOfIdentifier}\s*
-    end: (\;)\s*
+    end: (\;)\s*|${closersFailSafe}
     beginCaptures:
       "1": { name: storage.type.modport.sv }
     endCaptures:
@@ -2354,7 +2356,7 @@ repository:
   modport-item:
     name: meta.modport-item.sv
     begin: (${identifier})\s*(\()\s*
-    end: (\))\s*|${bracketsFailSafe}
+    end: (\))\s*|${statementsFailSafe}
     beginCaptures:
       "1": { name: entity.name.type.sv }
       "2": { name: punctuation.section.group.begin.sv }
@@ -2382,7 +2384,7 @@ repository:
     patterns:
       - name: meta.modport-simple-port.sv
         begin: (\.)\s*(${identifier})\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.definition.named-port-connection.sv }
           "2": { name: variable.other.sv }
@@ -2397,7 +2399,7 @@ repository:
   modport-tf-ports-declaration:
     name: meta.modport-tf-ports-declaration.sv
     begin: (?=${startOfIdentifier}(import|export)${endOfIdentifier})
-    end: (?=${startOfIdentifier}(input|output|inout|clocking)${endOfIdentifier}|\))|${blocksFailSafe}
+    end: (?=${startOfIdentifier}(input|output|inout|clocking)${endOfIdentifier}|\))|${closersFailSafe}
     patterns:
       - include: "#import-export"
       - include: "#modport-tf-port"
@@ -2475,7 +2477,7 @@ repository:
           "2": { name: keyword.control.sequence.sv }
         patterns:
           - begin: (\()\s*
-            end: (\))|${bracketsFailSafe}
+            end: (\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -2489,7 +2491,7 @@ repository:
                   "2": { name: keyword.control.iff.sv }
                 patterns:
                   - begin: (\()\s*
-                    end: (\))|${bracketsFailSafe}
+                    end: (\))|${statementsFailSafe}
                     beginCaptures:
                       "1": { name: punctuation.section.group.begin.sv }
                     endCaptures:
@@ -2544,7 +2546,7 @@ repository:
       - include: "#let-declaration"
   property-declaration:
     begin: (?=${startOfIdentifier}(property)${endOfIdentifier}\s*)
-    end: ${startOfIdentifier}(endproperty)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
+    end: ${startOfIdentifier}(endproperty)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${closersFailSafe}
     endCaptures:
       "1": { name: storage.type.property.sv }
       "2": { name: punctuation.separator.colon.sv }
@@ -2552,13 +2554,13 @@ repository:
     patterns:
       - name: meta.property-declaration-header.sv
         begin: ${startOfIdentifier}(property)${endOfIdentifier}\s*(?:(${identifier})\s*)?
-        end: (?=\;)|${blocksFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.type.property.sv }
           "2": { name: entity.name.type.sv }
         patterns:
           - begin: (\()\s*
-            end: (\))\s*|${bracketsFailSafe}
+            end: (\))\s*|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -2567,7 +2569,7 @@ repository:
               - include: "#property-port-list"
       - name: meta.property-declaration-body.sv
         begin: (\;)\s*
-        end: (?=${startOfIdentifier}(endproperty)${endOfIdentifier}\s*)|${blocksFailSafe}
+        end: ${closersFailSafe}
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
@@ -2588,7 +2590,7 @@ repository:
       - include: "#formal-port-identifier"
       - include: "#dimension"
       - begin: (\=)\s*(?!\=)
-        end: (?=\,|\))
+        end: (?=\,)|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.operator.assignment.sv }
         patterns:
@@ -2626,7 +2628,7 @@ repository:
           "2": { name: keyword.control.iff.sv }
         patterns:
           - begin: (\()\s*
-            end: (\))|${bracketsFailSafe}
+            end: (\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -2643,7 +2645,7 @@ repository:
           "1": { name: keyword.other.$1.sv }
         patterns:
           - begin: (\()\s*
-            end: (\))|${bracketsFailSafe}
+            end: (\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -2679,7 +2681,7 @@ repository:
           "1": { name: keyword.control.$1.sv }
         patterns:
           - begin: (\()\s*
-            end: (\))|${bracketsFailSafe}
+            end: (\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -2690,7 +2692,7 @@ repository:
         captures:
           "1": { name: keyword.control.$1.sv }
       - begin: (?=${startOfIdentifier}(case)${endOfIdentifier})
-        end: ${startOfIdentifier}(endcase)${endOfIdentifier}\s*|${itemsFailSafe}
+        end: ${startOfIdentifier}(endcase)${endOfIdentifier}\s*|${closersFailSafe}
         endCaptures:
           "1": { name: keyword.control.endcase.sv }
         patterns:
@@ -2700,7 +2702,7 @@ repository:
               "1": { name: keyword.control.$1.sv }
             patterns:
               - begin: (\()\s*
-                end: (\))|${bracketsFailSafe}
+                end: (\))|${statementsFailSafe}
                 beginCaptures:
                   "1": { name: punctuation.section.group.begin.sv }
                 endCaptures:
@@ -2708,7 +2710,7 @@ repository:
                 patterns:
                   - include: "#expression-or-dist"
           - begin: ${keywordGroupBodyStart}
-            end: (?=${startOfIdentifier}(endcase)${endOfIdentifier})|${itemsFailSafe}
+            end: ${closersFailSafe}
             patterns:
               - include: "#property-case-item"
       - match: (#-#)\s*
@@ -2718,7 +2720,7 @@ repository:
         captures:
           "1": { name: keyword.operator.property.sv }
       - begin: ${startOfIdentifier}(nexttime)${endOfIdentifier}\s*(\[)\s*
-        end: (\])\s*|${bracketsFailSafe}
+        end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.nexttime.sv }
           "2": { name: punctuation.section.brackets.begin.sv }
@@ -2730,7 +2732,7 @@ repository:
         captures:
           "1": { name: keyword.other.nexttime.sv }
       - begin: ${startOfIdentifier}(s_nexttime)${endOfIdentifier}\s*(\[)\s*
-        end: (\])\s*|${bracketsFailSafe}
+        end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.s_nexttime.sv }
           "2": { name: punctuation.section.brackets.begin.sv }
@@ -2742,7 +2744,7 @@ repository:
         captures:
           "1": { name: keyword.other.s_nexttime.sv }
       - begin: ${startOfIdentifier}(always)${endOfIdentifier}\s*(\[)\s*
-        end: (\])\s*|${bracketsFailSafe}
+        end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.always.sv }
           "2": { name: punctuation.section.brackets.begin.sv }
@@ -2754,7 +2756,7 @@ repository:
         captures:
           "1": { name: keyword.other.always.sv }
       - begin: ${startOfIdentifier}(s_always)${endOfIdentifier}\s*(\[)\s*
-        end: (\])\s*|${bracketsFailSafe}
+        end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.s_always.sv }
           "2": { name: punctuation.section.brackets.begin.sv }
@@ -2763,7 +2765,7 @@ repository:
         patterns:
           - include: "#constant-range"
       - begin: ${startOfIdentifier}(s_eventually)${endOfIdentifier}\s*(\[)\s*
-        end: (\])\s*|${bracketsFailSafe}
+        end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.s_eventually.sv }
           "2": { name: punctuation.section.brackets.begin.sv }
@@ -2775,7 +2777,7 @@ repository:
         captures:
           "1": { name: keyword.other.s_eventually.sv }
       - begin: ${startOfIdentifier}(eventually)${endOfIdentifier}\s*(\[)\s*
-        end: (\])\s*|${bracketsFailSafe}
+        end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.eventually.sv }
           "2": { name: punctuation.section.brackets.begin.sv }
@@ -2810,7 +2812,7 @@ repository:
           "1": { name: keyword.control.$1.sv }
         patterns:
           - begin: (\()\s*
-            end: (\))|${bracketsFailSafe}
+            end: (\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -2823,7 +2825,7 @@ repository:
   property-case-item:
     patterns:
       - begin: (\:)\s*
-        end: (\;)\s*
+        end: (\;)\s*|${propertyFailSafe}
         beginCaptures:
           "1": { name: punctuation.separator.colon.sv }
         endCaptures:
@@ -2837,7 +2839,7 @@ repository:
           "1": { name: keyword.control.default.sv }
   sequence-declaration:
     begin: (?=${startOfIdentifier}(sequence)${endOfIdentifier}\s*)
-    end: ${startOfIdentifier}(endsequence)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
+    end: ${startOfIdentifier}(endsequence)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${closersFailSafe}
     endCaptures:
       "1": { name: storage.type.sequence.sv }
       "2": { name: punctuation.separator.colon.sv }
@@ -2845,14 +2847,14 @@ repository:
     patterns:
       - name: meta.sequence-declaration-header.sv
         begin: ${startOfIdentifier}(sequence)${endOfIdentifier}\s*(?:(${identifier})\s*)?
-        end: (?=\;)|${blocksFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.type.$1.sv }
           "2": { name: entity.name.type.sv }
         patterns:
           - include: "#sequence-identifier"
           - begin: (\()\s*
-            end: (\))\s*|${bracketsFailSafe}
+            end: (\))\s*|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -2861,7 +2863,7 @@ repository:
               - include: "#sequence-port-list"
       - name: meta.sequence-declaration-body.sv
         begin: (\;)\s*
-        end: (?=${startOfIdentifier}(endsequence)${endOfIdentifier}\s*)|${blocksFailSafe}
+        end: ${closersFailSafe}
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
@@ -2882,7 +2884,7 @@ repository:
       - include: "#formal-port-identifier"
       - include: "#dimension"
       - begin: (\=)\s*(?!\=)
-        end: (?=\,|\))
+        end: (?=\,)|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.operator.assignment.sv }
         patterns:
@@ -2932,7 +2934,7 @@ repository:
           "1": { name: keyword.other.first_match.sv }
         patterns:
           - begin: (\()\s*
-            end: (\))|${bracketsFailSafe}
+            end: (\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -2955,7 +2957,7 @@ repository:
   cycle-delay-range:
     patterns:
       - begin: (\#\#)\s*(\[)\s*
-        end: (\])\s*|${bracketsFailSafe}
+        end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.operator.cycle-delay.sv }
           "2": { name: punctuation.section.brackets.begin.sv }
@@ -2988,7 +2990,7 @@ repository:
       - include: "#ps-or-hierarchical-sequence-identifier"
       - name: meta.sequence-instance.sv
         begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -2998,7 +3000,7 @@ repository:
   sequence-list-of-arguments:
     patterns:
       - begin: (\.)\s*(${identifier})\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.definition.named-parameter-assignment.sv }
           "2": { name: variable.parameter.sv }
@@ -3036,7 +3038,7 @@ repository:
           "3": { name: punctuation.section.brackets.end.sv }
       - name: meta.consecutive-repetition.sv
         begin: (\[)\s*(\*)\s*
-        end: (\])\s*|${bracketsFailSafe}
+        end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.brackets.begin.sv }
           "2": { name: keyword.operator.consecutive-repetition.sv }
@@ -3048,7 +3050,7 @@ repository:
     patterns:
       - name: meta.non-consecutive-repetition.sv
         begin: (\[)\s*(\=)\s*
-        end: (\])\s*|${bracketsFailSafe}
+        end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.brackets.begin.sv }
           "2": { name: keyword.operator.non-consecutive-repetition.sv }
@@ -3060,7 +3062,7 @@ repository:
     patterns:
       - name: meta.goto-repetition.sv
         begin: (\[)\s*(\-\>)\s*
-        end: (\])\s*|${bracketsFailSafe}
+        end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.brackets.begin.sv }
           "2": { name: keyword.operator.goto-repetition.sv }
@@ -3090,22 +3092,22 @@ repository:
   covergroup-declaration:
     name: meta.covergroup-declaration.sv
     begin: (?=${startOfIdentifier}(covergroup)${endOfIdentifier}\s*)
-    end: ${startOfIdentifier}(endgroup)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
+    end: ${startOfIdentifier}(endgroup)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${closersFailSafe}
     endCaptures:
       "1": { name: storage.type.covergroup.sv }
       "2": { name: punctuation.separator.colon.sv }
       "3": { name: entity.name.type.covergroup.sv }
     patterns:
       - name: meta.covergroup-declaration-header.sv
-        begin: ${startOfIdentifier}(covergroup)${endOfIdentifier}\s*(?:(${identifier})\s*)?|${blocksFailSafe}
-        end: (?=\;)|${blocksFailSafe}
+        begin: ${startOfIdentifier}(covergroup)${endOfIdentifier}\s*(?:(${identifier})\s*)?
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.type.$1.sv }
           "2": { name: entity.name.type.sv }
         patterns:
           - include: "#covergroup-identifier"
           - begin: (\()\s*
-            end: (\))\s*|${bracketsFailSafe}
+            end: (\))\s*|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -3115,7 +3117,7 @@ repository:
           - include: "#coverage-event"
       - name: meta.covergroup-declaration-body.sv
         begin: (\;)\s*
-        end: (?=${startOfIdentifier}(endgroup)${endOfIdentifier}\s*)|${blocksFailSafe}
+        end: ${closersFailSafe}
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
@@ -3131,7 +3133,7 @@ repository:
     patterns:
       - name: meta.coverage-option.sv
         begin: ${startOfIdentifier}(option)${endOfIdentifier}\s*(\.)\s*(${identifier})\s*(\=)\s*
-        end: (?=\;)
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: variable.language.option.sv }
           "2": { name: punctuation.accessor.dot.sv }
@@ -3141,7 +3143,7 @@ repository:
           - include: "#expression"
       - name: meta.coverage-option.sv
         begin: ${startOfIdentifier}(type_option)${endOfIdentifier}\s*(\.)\s*(${identifier})\s*(\=)\s*
-        end: (?=\;)
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: variable.language.option.sv }
           "2": { name: punctuation.accessor.dot.sv }
@@ -3164,7 +3166,7 @@ repository:
           "3": { name: entity.name.function.sv }
         patterns:
           - begin: (\()\s*
-            end: (\))|${bracketsFailSafe}
+            end: (\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -3179,7 +3181,7 @@ repository:
           # A block event expression holds `begin` and `end` as keywords, so
           # the statement fail-safe would end it at its own operands
           - begin: (\()\s*
-            end: (\))|(?=\;)|${itemsFailSafe}
+            end: (\))|(?=\;)|${closersFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -3214,7 +3216,7 @@ repository:
           "2": { name: punctuation.separator.colon.sv }
       - name: meta.cover-point.sv
         begin: ${startOfIdentifier}(coverpoint)${endOfIdentifier}\s*
-        end: (?<=\;|\})|(?=${startOfIdentifier}(coverpoint|cross|endgroup)${endOfIdentifier})|(?=${identifier}\s*\:)|${blocksFailSafe}
+        end: (?<=\;|\})|(?=${startOfIdentifier}(coverpoint|cross|endgroup)${endOfIdentifier})|(?=${identifier}\s*\:)|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.type.coverpoint.sv }
         patterns:
@@ -3226,7 +3228,7 @@ repository:
     patterns:
       - name: meta.bins-or-empty.sv
         begin: (\{)\s*
-        end: (\})\s*|${bracketsFailSafe}
+        end: (\})\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.braces.begin.sv }
         endCaptures:
@@ -3241,20 +3243,20 @@ repository:
       - include: "#coverage-option"
       - name: meta.bins.sv
         begin: (?=(?:${startOfIdentifier}(wildcard)${endOfIdentifier}\s*)?${startOfIdentifier}(${bins-keyword})${endOfIdentifier})
-        end: (\;)\s*|${blocksFailSafe}
+        end: (\;)\s*|${closersFailSafe}
         endCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - name: meta.bins-header.sv
             begin: (?:${startOfIdentifier}(wildcard)${endOfIdentifier}\s*)?${startOfIdentifier}(${bins-keyword})${endOfIdentifier}\s*(?:(${identifier})\s*)?
-            end: (?=\=)|${blocksFailSafe}
+            end: (?=\=)|${closersFailSafe}
             beginCaptures:
               "1": { name: storage.modifier.$1.sv }
               "2": { name: storage.type.$2.sv }
               "3": { name: variable.other.sv }
             patterns:
               - begin: (\[)\s*
-                end: (\])\s*|${bracketsFailSafe}
+                end: (\])\s*|${statementsFailSafe}
                 beginCaptures:
                   "1": { name: punctuation.section.brackets.begin.sv }
                 endCaptures:
@@ -3263,13 +3265,13 @@ repository:
                   - include: "#covergroup-expression"
           - name: meta.bins-body.sv
             begin: (\=)\s*
-            end: (?=\;)|${blocksFailSafe}
+            end: (?=\;)|${closersFailSafe}
             beginCaptures:
               "1": { name: keyword.operator.assignment.sv }
             patterns:
               - name: meta.covergroup-range-list.sv
                 begin: (\{)\s*
-                end: (\})\s*|${bracketsFailSafe}
+                end: (\})\s*|${statementsFailSafe}
                 beginCaptures:
                   "1": { name: punctuation.section.braces.begin.sv }
                 endCaptures:
@@ -3296,7 +3298,7 @@ repository:
   trans-list:
     patterns:
       - begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -3313,7 +3315,7 @@ repository:
   trans-range-list:
     patterns:
       - begin: (\[)\s*(\*)\s*
-        end: (\])\s*|${bracketsFailSafe}
+        end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.brackets.begin.sv }
           "2": { name: keyword.operator.trans-range.sv }
@@ -3322,7 +3324,7 @@ repository:
         patterns:
           - include: "#repeat-range"
       - begin: (\[)\s*(\-\>)\s*
-        end: (\])\s*|${bracketsFailSafe}
+        end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.brackets.begin.sv }
           "2": { name: keyword.operator.trans-range.sv }
@@ -3331,7 +3333,7 @@ repository:
         patterns:
           - include: "#repeat-range"
       - begin: (\[)\s*(\=)\s*
-        end: (\])\s*|${bracketsFailSafe}
+        end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.brackets.begin.sv }
           "2": { name: keyword.operator.trans-range.sv }
@@ -3349,7 +3351,7 @@ repository:
   cover-cross:
     patterns:
       - begin: ${startOfIdentifier}(cross)${endOfIdentifier}\s*
-        end: (?<=\;|\})|(?=${startOfIdentifier}(coverpoint|cross|endgroup)${endOfIdentifier})|(?=${identifier}\s*\:)|${blocksFailSafe}
+        end: (?<=\;|\})|(?=${startOfIdentifier}(coverpoint|cross|endgroup)${endOfIdentifier})|(?=${identifier}\s*\:)|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.type.cross.sv }
         patterns:
@@ -3366,7 +3368,7 @@ repository:
     patterns:
       - name: meta.cross-body.sv
         begin: (\{)\s*
-        end: (\})\s*|${bracketsFailSafe}
+        end: (\})\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.braces.begin.sv }
         endCaptures:
@@ -3408,7 +3410,7 @@ repository:
       "1": { name: keyword.other.with.sv }
     patterns:
       - begin: (\()\s*
-        end: (\))|${bracketsFailSafe}
+        end: (\))|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -3428,7 +3430,7 @@ repository:
         captures:
           "1": { name: keyword.operator.binary.sv }
       - begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -3437,7 +3439,7 @@ repository:
           - include: "#select-expression"
       - include: "#covergroup-with"
       - begin: ${startOfIdentifier}(matches)${endOfIdentifier}\s*
-        end: (?=\;)
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.other.matches.sv }
         patterns:
@@ -3452,7 +3454,7 @@ repository:
           "1": { name: keyword.other.binsof.sv }
         patterns:
           - begin: (\()\s*
-            end: (\))|${bracketsFailSafe}
+            end: (\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -3465,7 +3467,7 @@ repository:
           "1": { name: keyword.other.intersect.sv }
         patterns:
           - begin: (\{)\s*
-            end: (\})|${bracketsFailSafe}
+            end: (\})|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.braces.begin.sv }
             endCaptures:
@@ -3486,7 +3488,7 @@ repository:
     patterns:
       - include: "#covergroup-expression"
       - begin: (\[)\s*
-        end: (\])\s*|${bracketsFailSafe}
+        end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.brackets.begin.sv }
         endCaptures:
@@ -3508,7 +3510,7 @@ repository:
   let-declaration:
     name: meta.let-declaration.sv
     begin: ${startOfIdentifier}(let)${endOfIdentifier}\s*(?:(${identifier})\s*)?
-    end: (\;)\s*|${blocksFailSafe}
+    end: (\;)\s*|${closersFailSafe}
     beginCaptures:
       "1": { name: storage.type.$1.sv }
       "2": { name: entity.name.function.sv }
@@ -3517,7 +3519,7 @@ repository:
     patterns:
       - name: meta.let-declaration-header.sv
         begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -3525,7 +3527,7 @@ repository:
         patterns:
           - include: "#let-port-list"
       - begin: (\=)\s*(?!\=)
-        end: (?=\;)
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.operator.assignment.sv }
         patterns:
@@ -3543,7 +3545,7 @@ repository:
     patterns:
       - include: "#attribute-instance"
       - begin: (\=)\s*(?!\=)
-        end: (?=\,|\))
+        end: (?=\,)|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.operator.assignment.sv }
         patterns:
@@ -3563,7 +3565,7 @@ repository:
       - include: "#let-identifier"
       - name: meta.let-expression.sv
         begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -3573,7 +3575,7 @@ repository:
   let-list-of-arguments:
     patterns:
       - begin: (?<!${identifierCharacter})(\.)\s*(${identifier})\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.definition.named-parameter-assignment.sv }
           "2": { name: variable.parameter.sv }
@@ -3591,7 +3593,7 @@ repository:
   gate-instantiation:
     patterns:
       - begin: ${startOfIdentifier}(${cmos-switchtype})${endOfIdentifier}\s*
-        end: (\;)\s*
+        end: (\;)\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         endCaptures:
@@ -3601,7 +3603,7 @@ repository:
           - include: "#cmos-switch-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(${enable-gatetype})${endOfIdentifier}\s*
-        end: (\;)\s*
+        end: (\;)\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         endCaptures:
@@ -3612,7 +3614,7 @@ repository:
           - include: "#enable-gate-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(${mos-switchtype})${endOfIdentifier}\s*
-        end: (\;)\s*
+        end: (\;)\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         endCaptures:
@@ -3622,7 +3624,7 @@ repository:
           - include: "#mos-switch-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(${n-input-gatetype})${endOfIdentifier}\s*
-        end: (\;)\s*
+        end: (\;)\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         endCaptures:
@@ -3633,7 +3635,7 @@ repository:
           - include: "#n-input-gate-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(${n-output-gatetype})${endOfIdentifier}\s*
-        end: (\;)\s*
+        end: (\;)\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         endCaptures:
@@ -3644,7 +3646,7 @@ repository:
           - include: "#n-output-gate-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(${pass-en-switchtype})${endOfIdentifier}\s*
-        end: (\;)\s*
+        end: (\;)\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         endCaptures:
@@ -3654,7 +3656,7 @@ repository:
           - include: "#pass-enable-switch-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(${pass-switchtype})${endOfIdentifier}\s*
-        end: (\;)\s*
+        end: (\;)\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         endCaptures:
@@ -3663,7 +3665,7 @@ repository:
           - include: "#pass-switch-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(pulldown)${endOfIdentifier}\s*
-        end: (\;)\s*
+        end: (\;)\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         endCaptures:
@@ -3673,7 +3675,7 @@ repository:
           - include: "#pull-gate-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(pullup)${endOfIdentifier}\s*
-        end: (\;)\s*
+        end: (\;)\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         endCaptures:
@@ -3686,7 +3688,7 @@ repository:
     patterns:
       - include: "#name-of-instance"
       - begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -3709,7 +3711,7 @@ repository:
     patterns:
       - include: "#name-of-instance"
       - begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -3723,7 +3725,7 @@ repository:
     patterns:
       - include: "#name-of-instance"
       - begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -3814,7 +3816,7 @@ repository:
     patterns:
       - name: meta.module-instantiation.sv
         begin: (${identifierNotKeyword})\s*(?=\#)
-        end: (?=\;)|${itemsFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         patterns:
@@ -3823,7 +3825,7 @@ repository:
           - include: "#comma"
       - name: meta.module-instantiation.sv
         begin: (${identifierNotKeyword})\s*(?=${identifierNotKeyword}\s*\()
-        end: (?=\;)|${bracketsFailSafe}
+        end: (?=\;)|${statementsFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         patterns:
@@ -3831,7 +3833,7 @@ repository:
           - include: "#comma"
   parameter-value-assignment:
     begin: (\#)\s*(\()
-    end: (\))\s*|${bracketsFailSafe}
+    end: (\))\s*|${statementsFailSafe}
     beginCaptures:
       "1": { name: punctuation.definition.parameter-assignment-or-delay.sv }
       "2": { name: punctuation.section.group.begin.sv }
@@ -3851,14 +3853,14 @@ repository:
     begin: (?<!${identifierCharacter})(\.)\s*(${identifier})\s*
     # Also close on a compiler directive (`else/`endif/...) so an assignment
     # with no trailing comma before the directive does not swallow it.
-    end: (?=\)|,|`)
+    end: (?=,|`)|${closersFailSafe}
     beginCaptures:
       "1": { name: punctuation.definition.named-parameter-assignment.sv }
       "2": { name: variable.parameter.sv }
     patterns:
       - name: meta.named-parameter-assignment.sv
         begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -3868,7 +3870,7 @@ repository:
   hierarchical-instance:
     patterns:
       - begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -3898,14 +3900,14 @@ repository:
         begin: (?<!${identifierCharacter})(\.)\s*(${identifier})\s*
         # Also close on a compiler directive (`else/`endif/...) so a connection
         # with no trailing comma before the directive does not swallow it.
-        end: (?=\)|,|`)
+        end: (?=,|`)|${closersFailSafe}
         beginCaptures:
           "1": { name: punctuation.definition.named-port-connection.sv }
           "2": { name: variable.parameter.sv }
         patterns:
           - name: meta.named-port-connection.sv
             begin: (\()\s*
-            end: (\))\s*|${bracketsFailSafe}
+            end: (\))\s*|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -3931,7 +3933,7 @@ repository:
   generate-region:
     name: meta.generate-region.sv
     begin: ${startOfIdentifier}(generate)${endOfIdentifier}\s*
-    end: ${startOfIdentifier}(endgenerate)${endOfIdentifier}\s*|${blocksFailSafe}
+    end: ${startOfIdentifier}(endgenerate)${endOfIdentifier}\s*|${closersFailSafe}
     beginCaptures:
       "1": { name: keyword.control.$1.sv }
     endCaptures:
@@ -3949,7 +3951,7 @@ repository:
       "1": { name: keyword.control.for.sv }
     patterns:
       - begin: (\()\s*
-        end: (\))|${bracketsFailSafe}
+        end: (\))|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -3988,7 +3990,7 @@ repository:
           "1": { name: keyword.control.$1.sv }
         patterns:
           - begin: (\()\s*
-            end: (\))|${bracketsFailSafe}
+            end: (\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -4000,7 +4002,7 @@ repository:
           "1": { name: keyword.control.$1.sv }
   case-generate-construct:
     begin: (?=${startOfIdentifier}(case)${endOfIdentifier})
-    end: ${startOfIdentifier}(endcase)${endOfIdentifier}\s*|${itemsFailSafe}
+    end: ${startOfIdentifier}(endcase)${endOfIdentifier}\s*|${closersFailSafe}
     endCaptures:
       "1": { name: keyword.control.$1.sv }
     patterns:
@@ -4011,7 +4013,7 @@ repository:
           "1": { name: keyword.control.$1.sv }
         patterns:
           - begin: (\()\s*
-            end: (\))|${bracketsFailSafe}
+            end: (\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -4020,7 +4022,7 @@ repository:
               - include: "#constant-expression"
       - name: meta.case-generate-construct-body.sv
         begin: ${keywordGroupBodyStart}
-        end: (?=${startOfIdentifier}(endcase)${endOfIdentifier})|${itemsFailSafe}
+        end: ${closersFailSafe}
         patterns:
           - include: "#case-generate-item"
   case-generate-item:
@@ -4135,7 +4137,7 @@ repository:
   net-alias:
     name: meta.net-alias.sv
     begin: ${keywordStart}${startOfIdentifier}(alias)${endOfIdentifier}\s*
-    end: (\;)\s*|${itemsFailSafe}
+    end: (\;)\s*|${closersFailSafe}
     beginCaptures:
       "1": { name: keyword.control.alias.sv }
     endCaptures:
@@ -4205,7 +4207,7 @@ repository:
   seq-block:
     name: meta.seq-block.sv
     begin: ${startOfIdentifier}(begin)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?
-    end: ${startOfIdentifier}(end)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${itemsFailSafe}
+    end: ${startOfIdentifier}(end)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${closersFailSafe}
     beginCaptures:
       "1": { name: keyword.control.begin.sv }
       "2": { name: punctuation.separator.colon.sv }
@@ -4226,7 +4228,7 @@ repository:
   par-block:
     name: meta.par-block.sv
     begin: ${keywordStart}${startOfIdentifier}(fork)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?
-    end: ${startOfIdentifier}(${join-keyword})${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${itemsFailSafe}
+    end: ${startOfIdentifier}(${join-keyword})${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${closersFailSafe}
     beginCaptures:
       "1": { name: keyword.control.fork.sv }
       "2": { name: punctuation.separator.colon.sv }
@@ -4320,7 +4322,7 @@ repository:
     patterns:
       - name: meta.delay-control.sv
         begin: (\#)\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.definition.parameter-assignment-or-delay.sv }
           "2": { name: punctuation.section.group.begin.sv }
@@ -4350,7 +4352,7 @@ repository:
           "4": { name: punctuation.section.group.end.sv }
       - name: meta.event-control.sv
         begin: (\@)\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.definition.event.sv }
           "2": { name: punctuation.section.group.begin.sv }
@@ -4376,7 +4378,7 @@ repository:
           "2": { name: variable.other.sv }
       - name: meta.clocking-event.sv
         begin: (\@)\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.definition.event.sv }
           "2": { name: punctuation.section.group.begin.sv }
@@ -4389,7 +4391,7 @@ repository:
       # An expression is one form of event_expression, so a "(" here opens
       # an event_expression, where "or" and "iff" are still operators
       - begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -4444,7 +4446,7 @@ repository:
           "1": { name: keyword.control.$1.sv }
         patterns:
           - begin: (\()\s*
-            end: (\))|${bracketsFailSafe}
+            end: (\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -4456,7 +4458,7 @@ repository:
   event-trigger:
     patterns:
       - begin: (\-\>\>)\s*
-        end: (\;)\s*|${itemsFailSafe}
+        end: (\;)\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: punctuation.definition.event-trigger.sv }
         endCaptures:
@@ -4466,7 +4468,7 @@ repository:
           - include: "#hierarchical-event-identifier"
           - include: "#nonrange-select"
       - begin: (\-\>)\s*
-        end: (\;)\s*|${itemsFailSafe}
+        end: (\;)\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: punctuation.definition.event-trigger.sv }
         endCaptures:
@@ -4505,7 +4507,7 @@ repository:
           "1": { name: keyword.control.$1.sv }
         patterns:
           - begin: (\()\s*
-            end: (\))|${bracketsFailSafe}
+            end: (\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -4531,7 +4533,7 @@ repository:
   cond-pattern:
     name: meta.cond-pattern.sv
     begin: ${keywordStart}${startOfIdentifier}(matches)${endOfIdentifier}\s*
-    end: (?=\&\&\&|\)|\?)
+    end: (?=\&\&\&|\?)|${closersFailSafe}
     beginCaptures:
       "1": { name: keyword.control.matches.sv }
     patterns:
@@ -4542,7 +4544,7 @@ repository:
       - include: "#unique-priority"
       - name: meta.case-statement.sv
         begin: (?=${startOfIdentifier}(${case-keyword})${endOfIdentifier})
-        end: ${startOfIdentifier}(endcase)${endOfIdentifier}\s*|${itemsFailSafe}
+        end: ${startOfIdentifier}(endcase)${endOfIdentifier}\s*|${closersFailSafe}
         endCaptures:
           "1": { name: keyword.control.$1.sv }
         patterns:
@@ -4553,7 +4555,7 @@ repository:
               "1": { name: keyword.control.$1.sv }
             patterns:
               - begin: (\()\s*
-                end: (\))|${bracketsFailSafe}
+                end: (\))|${statementsFailSafe}
                 beginCaptures:
                   "1": { name: punctuation.section.group.begin.sv }
                 endCaptures:
@@ -4562,7 +4564,7 @@ repository:
                   - include: "#case-expression"
           - name: meta.case-statement-body.sv
             begin: ${keywordGroupBodyStart}
-            end: (?=${startOfIdentifier}(endcase)${endOfIdentifier})|${itemsFailSafe}
+            end: ${closersFailSafe}
             patterns:
               - match: ${startOfIdentifier}(matches)${endOfIdentifier}\s*
                 captures:
@@ -4610,7 +4612,7 @@ repository:
     readBy: expression
   randcase-statement:
     begin: ${startOfIdentifier}(randcase)${endOfIdentifier}\s*
-    end: ${startOfIdentifier}(endcase)${endOfIdentifier}\s*|${itemsFailSafe}
+    end: ${startOfIdentifier}(endcase)${endOfIdentifier}\s*|${closersFailSafe}
     beginCaptures:
       "1": { name: keyword.control.$1.sv }
     endCaptures:
@@ -4650,7 +4652,7 @@ repository:
   assignment-pattern:
     name: meta.pattern.sv
     begin: (\'\{)\s*
-    end: (\})\s*|${bracketsFailSafe}
+    end: (\})\s*|${statementsFailSafe}
     beginCaptures:
       "1": { name: punctuation.section.braces.begin.sv }
     endCaptures:
@@ -4661,7 +4663,7 @@ repository:
       - include: "#pattern"
       - name: meta.assignment-pattern-replication.sv
         begin: (?<=[^{,'\s])\s*(\{)\s*
-        end: (\})\s*|${bracketsFailSafe}
+        end: (\})\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.braces.begin.sv }
         endCaptures:
@@ -4671,7 +4673,7 @@ repository:
           - include: "#expression"
       - name: meta.assignment-pattern-key-value.sv
         begin: (\:)\s*
-        end: (?=\}|,)
+        end: (?=,)|${closersFailSafe}
         beginCaptures:
           "1": { name: punctuation.separator.colon.sv }
         patterns:
@@ -4712,7 +4714,7 @@ repository:
     patterns:
       - name: meta.assignment-pattern-net-lvalue.sv
         begin: (\'\{)\s*
-        end: (\})\s*|${bracketsFailSafe}
+        end: (\})\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.braces.begin.sv }
         endCaptures:
@@ -4748,7 +4750,7 @@ repository:
           "1": { name: keyword.control.$1.sv }
         patterns:
           - begin: (\()\s*
-            end: (\))|${bracketsFailSafe}
+            end: (\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -4906,7 +4908,7 @@ repository:
       # `default clocking id;` names an existing block, see default-clocking-specification
       - name: meta.clocking-declaration.sv
         begin: (?:${startOfIdentifier}(default)${endOfIdentifier}\s+)?${startOfIdentifier}(clocking)${endOfIdentifier}(?!\s*${identifier}\s*\;)\s*(?:(${identifier})\s*)?
-        end: ${startOfIdentifier}(endclocking)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
+        end: ${startOfIdentifier}(endclocking)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.other.default.sv }
           "2": { name: storage.type.clocking.sv }
@@ -4920,7 +4922,7 @@ repository:
           - include: "#clocking-item"
       - name: meta.clocking-declaration.sv
         begin: (?:${startOfIdentifier}(global)${endOfIdentifier}\s+)?${startOfIdentifier}(clocking)${endOfIdentifier}\s*(?:(${identifier})\s*)?
-        end: ${startOfIdentifier}(endclocking)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${blocksFailSafe}
+        end: ${startOfIdentifier}(endclocking)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.global.sv }
           "2": { name: storage.type.clocking.sv }
@@ -4935,7 +4937,7 @@ repository:
   clocking-item:
     patterns:
       - begin: ${startOfIdentifier}(default)${endOfIdentifier}\s*
-        end: (\;)\s*
+        end: (\;)\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.other.default.sv }
         endCaptures:
@@ -4970,7 +4972,7 @@ repository:
     patterns:
       - include: "#signal-identifier"
       - begin: (\=)\s*
-        end: (?=\,|\;)
+        end: (?=\,|\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.operator.assignment.sv }
         patterns:
@@ -4983,7 +4985,7 @@ repository:
     patterns:
       - include: "#clockvar-expression"
       - begin: (\<\=)\s*
-        end: (?=\;)
+        end: (?=\;)|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.operator.assignment.sv }
         patterns:
@@ -4997,7 +4999,7 @@ repository:
       - include: "#integral-number"
       - include: "#identifier"
       - begin: (\#\#)\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.operator.cycle-delay.sv }
           "2": { name: punctuation.section.group.begin.sv }
@@ -5014,7 +5016,7 @@ repository:
   # A.6.12 Randsequence
   randsequence-statement:
     begin: (?=${startOfIdentifier}(randsequence)${endOfIdentifier})
-    end: ${startOfIdentifier}(endsequence)${endOfIdentifier}\s*|${itemsFailSafe}
+    end: ${startOfIdentifier}(endsequence)${endOfIdentifier}\s*|${closersFailSafe}
     endCaptures:
       "1": { name: keyword.control.$1.sv }
     patterns:
@@ -5024,7 +5026,7 @@ repository:
           "1": { name: keyword.control.$1.sv }
         patterns:
           - begin: (\()\s*
-            end: (\))|${bracketsFailSafe}
+            end: (\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -5032,13 +5034,13 @@ repository:
             patterns:
               - include: "#rs-production-identifier"
       - begin: ${keywordGroupBodyStart}
-        end: (?=${startOfIdentifier}(endsequence)${endOfIdentifier})|${itemsFailSafe}
+        end: ${closersFailSafe}
         patterns:
           - include: "#rs-production"
   rs-production:
     patterns:
       - begin: (\:)\s*
-        end: (\;)\s*
+        end: (\;)\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: punctuation.separator.colon.sv }
         endCaptures:
@@ -5049,7 +5051,7 @@ repository:
               "1": { name: punctuation.separator.bar.sv }
           - include: "#rs-rule"
       - begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -5061,7 +5063,7 @@ repository:
   rs-rule:
     patterns:
       - begin: (\:=)\s*
-        end: (?=\;|\|)
+        end: (?=\;|\|)|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.operator.assignment.sv }
         patterns:
@@ -5076,7 +5078,7 @@ repository:
           "2": { name: keyword.control.join.sv }
       - include: "#rs-prod"
       - begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -5089,7 +5091,7 @@ repository:
       - include: "#integral-number"
       - include: "#ps-identifier"
       - begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -5098,9 +5100,9 @@ repository:
           - include: "#expression"
   rs-code-block:
     patterns:
-      # RS code block might contain statements. Cannot use bracketsFailSafe
+      # A code block holds statements, so the start of one does not end it
       - begin: (\{)\s*
-        end: (\})\s*|${itemsFailSafe}
+        end: (\})\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.braces.begin.sv }
         endCaptures:
@@ -5119,7 +5121,7 @@ repository:
     patterns:
       - include: "#rs-production-identifier"
       - begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -5149,7 +5151,7 @@ repository:
           - include: "#keyword-expression-group"
   rs-case:
     begin: (?=${startOfIdentifier}(case)${endOfIdentifier})
-    end: ${startOfIdentifier}(endcase)${endOfIdentifier}\s*|${itemsFailSafe}
+    end: ${startOfIdentifier}(endcase)${endOfIdentifier}\s*|${closersFailSafe}
     endCaptures:
       "1": { name: keyword.control.$1.sv }
     patterns:
@@ -5159,7 +5161,7 @@ repository:
           "1": { name: keyword.control.$1.sv }
         patterns:
           - begin: (\()\s*
-            end: (\))|${bracketsFailSafe}
+            end: (\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -5167,13 +5169,13 @@ repository:
             patterns:
               - include: "#case-expression"
       - begin: ${keywordGroupBodyStart}
-        end: (?=${startOfIdentifier}(endcase)${endOfIdentifier})|${itemsFailSafe}
+        end: ${closersFailSafe}
         patterns:
           - include: "#rs-case-item"
   rs-case-item:
     patterns:
       - begin: (\:)\s*
-        end: (\;)\s*
+        end: (\;)\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: punctuation.separator.colon.sv }
         endCaptures:
@@ -5189,7 +5191,7 @@ repository:
   specify-block:
     name: meta.specify-block.sv
     begin: ${startOfIdentifier}(specify)${endOfIdentifier}\s*
-    end: ${startOfIdentifier}(endspecify)${endOfIdentifier}\s*|${itemsFailSafe}
+    end: ${startOfIdentifier}(endspecify)${endOfIdentifier}\s*|${closersFailSafe}
     beginCaptures:
       "1": { name: storage.type.specify.sv }
     endCaptures:
@@ -5206,7 +5208,7 @@ repository:
   pulsestyle-declaration:
     patterns:
       - begin: ${startOfIdentifier}(pulsestyle_onevent)${endOfIdentifier}\s*
-        end: (\;)\s*
+        end: (\;)\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.other.$1.sv }
         endCaptures:
@@ -5214,7 +5216,7 @@ repository:
         patterns:
           - include: "#list-of-path-outputs"
       - begin: ${startOfIdentifier}(pulsestyle_ondetect)${endOfIdentifier}\s*
-        end: (\;)\s*
+        end: (\;)\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.other.$1.sv }
         endCaptures:
@@ -5224,7 +5226,7 @@ repository:
   showcancelled-declaration:
     patterns:
       - begin: ${startOfIdentifier}(showcancelled)${endOfIdentifier}\s*
-        end: (\;)\s*
+        end: (\;)\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.other.$1.sv }
         endCaptures:
@@ -5232,7 +5234,7 @@ repository:
         patterns:
           - include: "#list-of-path-outputs"
       - begin: ${startOfIdentifier}(noshowcancelled)${endOfIdentifier}\s*
-        end: (\;)\s*
+        end: (\;)\s*|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.other.$1.sv }
         endCaptures:
@@ -5251,7 +5253,7 @@ repository:
   simple-or-edge-sensitive-path-declaration:
     patterns:
       - begin: (\=)\s*
-        end: (?=\;)
+        end: (?=\;)|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.operator.assignment.sv }
         patterns:
@@ -5264,7 +5266,7 @@ repository:
     patterns:
       - name: meta.path-description.sv
         begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -5283,7 +5285,7 @@ repository:
           - include: "#specify-output-terminal-descriptor"
           - include: "#edge-identifier"
           - begin: (\()\s*
-            end: (\))\s*|${bracketsFailSafe}
+            end: (\))\s*|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -5291,7 +5293,7 @@ repository:
             patterns:
               - include: "#polarity-operator"
               - begin: (\:)\s*
-                end: (?=\))
+                end: ${closersFailSafe}
                 beginCaptures:
                   "1": { name: punctuation.separator.colon.sv }
                 patterns:
@@ -5317,7 +5319,7 @@ repository:
           "1": { name: keyword.control.$1.sv }
         patterns:
           - begin: (\()\s*
-            end: (\))|${bracketsFailSafe}
+            end: (\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
@@ -5350,7 +5352,7 @@ repository:
     patterns:
       - include: "#input-identifier"
       - begin: (\[)\s*
-        end: (\])\s*|${bracketsFailSafe}
+        end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.brackets.begin.sv }
         endCaptures:
@@ -5375,7 +5377,7 @@ repository:
   path-delay-value:
     patterns:
       - begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -5467,7 +5469,7 @@ repository:
   setup-timing-check-arguments:
     patterns:
       - begin: (\()\s*
-        end: (\))|${bracketsFailSafe}
+        end: (\))|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -5475,19 +5477,19 @@ repository:
         patterns:
           - include: "#data-event"
           - begin: (\,)\s*
-            end: (?=\))|${bracketsFailSafe}
+            end: (?=\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.separator.comma.sv }
             patterns:
               - include: "#reference-event"
               - begin: (\,)\s*
-                end: (?=\))|${bracketsFailSafe}
+                end: (?=\))|${statementsFailSafe}
                 beginCaptures:
                   "1": { name: punctuation.separator.comma.sv }
                 patterns:
                   - include: "#timing-check-limit"
                   - begin: (\,)\s*
-                    end: (?=\))|${bracketsFailSafe}
+                    end: (?=\))|${statementsFailSafe}
                     beginCaptures:
                       "1": { name: punctuation.separator.comma.sv }
                     patterns:
@@ -5515,7 +5517,7 @@ repository:
   setuphold-timing-check-arguments:
     patterns:
       - begin: (\()\s*
-        end: (\))|${bracketsFailSafe}
+        end: (\))|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -5523,49 +5525,49 @@ repository:
         patterns:
           - include: "#reference-event"
           - begin: (\,)\s*
-            end: (?=\))|${bracketsFailSafe}
+            end: (?=\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.separator.comma.sv }
             patterns:
               - include: "#data-event"
               - begin: (\,)\s*
-                end: (?=\))|${bracketsFailSafe}
+                end: (?=\))|${statementsFailSafe}
                 beginCaptures:
                   "1": { name: punctuation.separator.comma.sv }
                 patterns:
                   - include: "#timing-check-limit"
                   - begin: (\,)\s*
-                    end: (?=\))|${bracketsFailSafe}
+                    end: (?=\))|${statementsFailSafe}
                     beginCaptures:
                       "1": { name: punctuation.separator.comma.sv }
                     patterns:
                       - include: "#timing-check-limit"
                       - begin: (\,)\s*
-                        end: (?=\))|${bracketsFailSafe}
+                        end: (?=\))|${statementsFailSafe}
                         beginCaptures:
                           "1": { name: punctuation.separator.comma.sv }
                         patterns:
                           - include: "#notifier"
                           - begin: (\,)\s*
-                            end: (?=\))|${bracketsFailSafe}
+                            end: (?=\))|${statementsFailSafe}
                             beginCaptures:
                               "1": { name: punctuation.separator.comma.sv }
                             patterns:
                               - include: "#timestamp-condition"
                               - begin: (\,)\s*
-                                end: (?=\))|${bracketsFailSafe}
+                                end: (?=\))|${statementsFailSafe}
                                 beginCaptures:
                                   "1": { name: punctuation.separator.comma.sv }
                                 patterns:
                                   - include: "#timecheck-condition"
                                   - begin: (\,)\s*
-                                    end: (?=\))|${bracketsFailSafe}
+                                    end: (?=\))|${statementsFailSafe}
                                     beginCaptures:
                                       "1": { name: punctuation.separator.comma.sv }
                                     patterns:
                                       - include: "#delayed-reference"
                                       - begin: (\,)\s*
-                                        end: (?=\))|${bracketsFailSafe}
+                                        end: (?=\))|${statementsFailSafe}
                                         beginCaptures:
                                           "1": { name: punctuation.separator.comma.sv }
                                         patterns:
@@ -5623,7 +5625,7 @@ repository:
   timeskew-timing-check-arguments:
     patterns:
       - begin: (\()\s*
-        end: (\))|${bracketsFailSafe}
+        end: (\))|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -5631,31 +5633,31 @@ repository:
         patterns:
           - include: "#reference-event"
           - begin: (\,)\s*
-            end: (?=\))|${bracketsFailSafe}
+            end: (?=\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.separator.comma.sv }
             patterns:
               - include: "#data-event"
               - begin: (\,)\s*
-                end: (?=\))|${bracketsFailSafe}
+                end: (?=\))|${statementsFailSafe}
                 beginCaptures:
                   "1": { name: punctuation.separator.comma.sv }
                 patterns:
                   - include: "#timing-check-limit"
                   - begin: (\,)\s*
-                    end: (?=\))|${bracketsFailSafe}
+                    end: (?=\))|${statementsFailSafe}
                     beginCaptures:
                       "1": { name: punctuation.separator.comma.sv }
                     patterns:
                       - include: "#notifier"
                       - begin: (\,)\s*
-                        end: (?=\))|${bracketsFailSafe}
+                        end: (?=\))|${statementsFailSafe}
                         beginCaptures:
                           "1": { name: punctuation.separator.comma.sv }
                         patterns:
                           - include: "#event-based-flag"
                           - begin: (\,)\s*
-                            end: (?=\))|${bracketsFailSafe}
+                            end: (?=\))|${statementsFailSafe}
                             beginCaptures:
                               "1": { name: punctuation.separator.comma.sv }
                             patterns:
@@ -5673,7 +5675,7 @@ repository:
   fullskew-timing-check-arguments:
     patterns:
       - begin: (\()\s*
-        end: (\))|${bracketsFailSafe}
+        end: (\))|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -5681,37 +5683,37 @@ repository:
         patterns:
           - include: "#reference-event"
           - begin: (\,)\s*
-            end: (?=\))|${bracketsFailSafe}
+            end: (?=\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.separator.comma.sv }
             patterns:
               - include: "#data-event"
               - begin: (\,)\s*
-                end: (?=\))|${bracketsFailSafe}
+                end: (?=\))|${statementsFailSafe}
                 beginCaptures:
                   "1": { name: punctuation.separator.comma.sv }
                 patterns:
                   - include: "#timing-check-limit"
                   - begin: (\,)\s*
-                    end: (?=\))|${bracketsFailSafe}
+                    end: (?=\))|${statementsFailSafe}
                     beginCaptures:
                       "1": { name: punctuation.separator.comma.sv }
                     patterns:
                       - include: "#timing-check-limit"
                       - begin: (\,)\s*
-                        end: (?=\))|${bracketsFailSafe}
+                        end: (?=\))|${statementsFailSafe}
                         beginCaptures:
                           "1": { name: punctuation.separator.comma.sv }
                         patterns:
                           - include: "#notifier"
                           - begin: (\,)\s*
-                            end: (?=\))|${bracketsFailSafe}
+                            end: (?=\))|${statementsFailSafe}
                             beginCaptures:
                               "1": { name: punctuation.separator.comma.sv }
                             patterns:
                               - include: "#event-based-flag"
                               - begin: (\,)\s*
-                                end: (?=\))|${bracketsFailSafe}
+                                end: (?=\))|${statementsFailSafe}
                                 beginCaptures:
                                   "1": { name: punctuation.separator.comma.sv }
                                 patterns:
@@ -5729,7 +5731,7 @@ repository:
   period-timing-check-arguments:
     patterns:
       - begin: (\()\s*
-        end: (\))|${bracketsFailSafe}
+        end: (\))|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -5737,13 +5739,13 @@ repository:
         patterns:
           - include: "#controlled-reference-event"
           - begin: (\,)\s*
-            end: (?=\))|${bracketsFailSafe}
+            end: (?=\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.separator.comma.sv }
             patterns:
               - include: "#timing-check-limit"
               - begin: (\,)\s*
-                end: (?=\))|${bracketsFailSafe}
+                end: (?=\))|${statementsFailSafe}
                 beginCaptures:
                   "1": { name: punctuation.separator.comma.sv }
                 patterns:
@@ -5761,7 +5763,7 @@ repository:
   width-timing-check-arguments:
     patterns:
       - begin: (\()\s*
-        end: (\))|${bracketsFailSafe}
+        end: (\))|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -5769,19 +5771,19 @@ repository:
         patterns:
           - include: "#controlled-reference-event"
           - begin: (\,)\s*
-            end: (?=\))|${bracketsFailSafe}
+            end: (?=\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.separator.comma.sv }
             patterns:
               - include: "#timing-check-limit"
               - begin: (\,)\s*
-                end: (?=\))|${bracketsFailSafe}
+                end: (?=\))|${statementsFailSafe}
                 beginCaptures:
                   "1": { name: punctuation.separator.comma.sv }
                 patterns:
                   - include: "#threshold"
                   - begin: (\,)\s*
-                    end: (?=\))|${bracketsFailSafe}
+                    end: (?=\))|${statementsFailSafe}
                     beginCaptures:
                       "1": { name: punctuation.separator.comma.sv }
                     patterns:
@@ -5799,7 +5801,7 @@ repository:
   nochange-timing-check-arguments:
     patterns:
       - begin: (\()\s*
-        end: (\))|${bracketsFailSafe}
+        end: (\))|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -5807,25 +5809,25 @@ repository:
         patterns:
           - include: "#reference-event"
           - begin: (\,)\s*
-            end: (?=\))|${bracketsFailSafe}
+            end: (?=\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.separator.comma.sv }
             patterns:
               - include: "#data-event"
               - begin: (\,)\s*
-                end: (?=\))|${bracketsFailSafe}
+                end: (?=\))|${statementsFailSafe}
                 beginCaptures:
                   "1": { name: punctuation.separator.comma.sv }
                 patterns:
                   - include: "#start-edge-offset"
                   - begin: (\,)\s*
-                    end: (?=\))|${bracketsFailSafe}
+                    end: (?=\))|${statementsFailSafe}
                     beginCaptures:
                       "1": { name: punctuation.separator.comma.sv }
                     patterns:
                       - include: "#end-edge-offset"
                       - begin: (\,)\s*
-                        end: (?=\))|${bracketsFailSafe}
+                        end: (?=\))|${statementsFailSafe}
                         beginCaptures:
                           "1": { name: punctuation.separator.comma.sv }
                         patterns:
@@ -5839,7 +5841,7 @@ repository:
     patterns:
       - include: "#terminal-identifier"
       - begin: (\[)\s*
-        end: (\])\s*|${bracketsFailSafe}
+        end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.brackets.begin.sv }
         endCaptures:
@@ -5874,7 +5876,7 @@ repository:
       - include: "#timing-check-event-control"
       - include: "#specify-terminal-descriptor"
       - begin: (\&\&\&)\s*
-        end: (?=\,|\))
+        end: (?=\,)|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.operator.timing-check-condition.sv }
         patterns:
@@ -5892,7 +5894,7 @@ repository:
   edge-control-specifier:
     name: meta.edge-control-specifier.sv
     begin: ${startOfIdentifier}(edge)${endOfIdentifier}\s*(\[)\s*
-    end: (\])\s*|${bracketsFailSafe}
+    end: (\])\s*|${statementsFailSafe}
     beginCaptures:
       "1": { name: keyword.other.edge.sv }
       "2": { name: punctuation.section.brackets.begin.sv }
@@ -5913,7 +5915,7 @@ repository:
   timing-check-condition:
     patterns:
       - begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -5937,7 +5939,7 @@ repository:
   concatenation:
     name: meta.concatenation.sv
     begin: (\{)\s*
-    end: (\})\s*|${bracketsFailSafe}
+    end: (\})\s*|${statementsFailSafe}
     beginCaptures:
       "1": { name: punctuation.section.braces.begin.sv }
     endCaptures:
@@ -5959,7 +5961,7 @@ repository:
     readBy: concatenation
   module-path-concatenation:
     begin: (\{)\s*
-    end: (\})\s*|${bracketsFailSafe}
+    end: (\})\s*|${statementsFailSafe}
     beginCaptures:
       "1": { name: punctuation.section.braces.begin.sv }
     endCaptures:
@@ -6014,7 +6016,7 @@ repository:
   tf-call:
     name: meta.tf-call.sv
     begin: (?<!${simpleIdentifierCore}\s+)(${functionIdentifier}|${startOfIdentifier}new${endOfIdentifier})\s*(\()\s*
-    end: (\))\s*|${bracketsFailSafe}
+    end: (\))\s*|${statementsFailSafe}
     beginCaptures:
       "1": { name: entity.name.function.sv }
       "2": { name: punctuation.section.group.begin.sv }
@@ -6027,7 +6029,7 @@ repository:
     patterns:
       - name: meta.system-tf-call.sv
         begin: (${system-tf-identifier})${endOfIdentifier}(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: entity.name.function.sv }
           "2": { name: punctuation.section.group.begin.sv }
@@ -6053,7 +6055,7 @@ repository:
   list-of-arguments:
     patterns:
       - begin: (?<!${identifierCharacter})(\.)\s*(${identifier})\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.definition.named-parameter-assignment.sv }
           "2": { name: variable.parameter.sv }
@@ -6079,7 +6081,7 @@ repository:
   array-manipulation-call:
     patterns:
       - begin: ${startOfIdentifier}(with)${endOfIdentifier}\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.with.sv }
           "2": { name: punctuation.section.group.begin.sv }
@@ -6088,7 +6090,7 @@ repository:
         patterns:
           - include: "#expression"
       - begin: ${functionIdentifierStart}${startOfIdentifier}(${array-method-name})${endOfIdentifier}\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: entity.name.function.sv }
           "2": { name: punctuation.section.group.begin.sv }
@@ -6099,7 +6101,7 @@ repository:
   randomize-call:
     patterns:
       - begin: ${startOfIdentifier}(randomize)${endOfIdentifier}\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: entity.name.function.sv }
           "2": { name: punctuation.section.group.begin.sv }
@@ -6111,7 +6113,7 @@ repository:
             captures:
               "1": { name: constant.language.null.sv }
       - begin: ${startOfIdentifier}(with)${endOfIdentifier}\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.with.sv }
           "2": { name: punctuation.section.group.begin.sv }
@@ -6125,7 +6127,7 @@ repository:
       # region holds only that block, so it ends as soon as the block does,
       # whatever whitespace the block's own end took with it.
       - begin: ${startOfIdentifier}(with)${endOfIdentifier}\s*(?=\{)
-        end: (?!\G)|${bracketsFailSafe}
+        end: (?!\G)|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.with.sv }
         patterns:
@@ -6219,7 +6221,7 @@ repository:
   keyword-expression-group:
     patterns:
       - begin: (\()\s*
-        end: (\))|${bracketsFailSafe}
+        end: (\))|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -6230,7 +6232,7 @@ repository:
     patterns:
       - name: meta.parenthesis.sv
         begin: (\()\s*(?!\s*\*)
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -6241,7 +6243,7 @@ repository:
           - include: "#expression"
           - include: "#macro-text"
       - begin: ${startOfIdentifier}(with)${endOfIdentifier}\s*(\[)\s*
-        end: (\])\s*|${bracketsFailSafe}
+        end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.with.sv }
           "2": { name: punctuation.section.brackets.begin.sv }
@@ -6317,7 +6319,7 @@ repository:
       - include: "#constant-function-call"
       - include: "#constant-let-expression"
       - begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -6338,7 +6340,7 @@ repository:
       - include: "#module-path-multiple-concatenation"
       - include: "#function-subroutine-call"
       - begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -6356,7 +6358,7 @@ repository:
       - include: "#empty-unpacked-array-concatenation"
       - include: "#concatenation"
       - begin: (\[)\s*
-        end: (\])\s*|${bracketsFailSafe}
+        end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.brackets.begin.sv }
         endCaptures:
@@ -6366,7 +6368,7 @@ repository:
       - include: "#function-subroutine-call"
       - include: "#let-expression"
       - begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
@@ -6457,7 +6459,7 @@ repository:
     patterns:
       - include: "#casting-type"
       - begin: (\')\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.definition.casting.sv }
           "2": { name: punctuation.section.group.begin.sv }
@@ -6469,7 +6471,7 @@ repository:
     patterns:
       - include: "#casting-type"
       - begin: (\')\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.definition.casting.sv }
           "2": { name: punctuation.section.group.begin.sv }
@@ -6591,11 +6593,14 @@ repository:
       # A """ also starts a quoted string
       - include: "#triple-quoted-string"
       - include: "#quoted-string"
+  # A quoted string ends at a newline that no backslash escapes (5.9).
+  # #string-escape-seq takes an escaped newline before the end can see it, and
+  # the end looks for the newline itself, since $ also matches after it.
   quoted-string:
     name: string.quoted.double.sv
     contextKind: literal
     begin: \"
-    end: \"
+    end: \"|(?=\n)
     beginCaptures:
       "0": { name: punctuation.definition.string.begin.sv }
     endCaptures:
@@ -6630,7 +6635,7 @@ repository:
   attribute-instance:
     name: meta.attribute-instance.sv
     begin: \(\*
-    end: \*\)
+    end: \*\)|${closersFailSafe}
     beginCaptures:
       "0": { name: punctuation.definition.attribute.begin.sv }
     endCaptures:
@@ -6641,7 +6646,7 @@ repository:
   attr-spec:
     name: meta.att-spec.sv
     begin: ${startOfIdentifier}(${identifier})\s*(\=)?
-    end: (?=(\*\))|\,)\s*
+    end: (?=\*\)|\,)|${closersFailSafe}
     beginCaptures:
       "1": { name: entity.other.attribute-name.sv }
       "2": { name: keyword.operator.assignment.sv }
@@ -7023,10 +7028,11 @@ repository:
     name: punctuation.separator.continuation.sv
   macro-text:
     patterns:
+      # Like a quoted string, it ends at a newline that no backslash escapes
       - name: string.quoted.macro.sv
         contextKind: macroString
         begin: \`\"
-        end: \`\"
+        end: \`\"|(?=\n)
         beginCaptures:
           "0": { name: constant.character.escape.sv }
         endCaptures:
@@ -7084,7 +7090,7 @@ repository:
           "1": { name: keyword.operator.macro-concatenation.sv }
           "2": { name: variable.other.sv }
       - begin: (${macro})\s*(\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: meta.preprocessor.macro-name.sv }
           "2": { name: punctuation.section.group.begin.sv }
@@ -7195,7 +7201,7 @@ repository:
   pragma-value:
     patterns:
       - begin: (\()\s*
-        end: (\))\s*|${bracketsFailSafe}
+        end: (\))\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
