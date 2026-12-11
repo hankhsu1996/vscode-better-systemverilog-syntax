@@ -638,6 +638,34 @@ module property_keywords_in_parenthesis;
 //              ^ keyword.operator.assignment.sv
 endmodule
 
+// A cycle delay, a repetition and the range of a bounded operator are constant
+// expressions, so a name in them is a constant (16.7, 16.9.2, 16.12.11)
+property constant_delays;
+  a ##w b ##(f(w)) c ##[w:(w)] d[*f(w)] ##1 e[=w] ##1 g[->w] |-> nexttime [f(w)] h;
+//    ^ variable.other.constant.sv
+//      ^ - variable.other.constant.sv
+//             ^ variable.other.constant.sv
+//                 ^ - variable.other.constant.sv
+//                      ^ variable.other.constant.sv
+//                         ^ variable.other.constant.sv
+//                             ^ - variable.other.constant.sv
+//                                  ^ variable.other.constant.sv
+//                                          ^ - variable.other.constant.sv
+//                                             ^ variable.other.constant.sv
+//                                                        ^ variable.other.constant.sv
+//                                                                           ^ variable.other.constant.sv
+//                                                                               ^ - variable.other.constant.sv
+endproperty
+
+// A property that starts with a parenthesis may hold a sequence with its match
+// items (16.10)
+property match_item;
+  int v;
+  (a, v = b) |-> c == v;
+//  ^ punctuation.separator.comma.sv
+//      ^ keyword.operator.assignment.sv
+endproperty
+
 // A sequence in parentheses may assign its local variables after a comma
 module sequence_match_items;
   sequence s;

@@ -2,6 +2,9 @@
 export interface TmLanguage {
   name: string;
   scopeName: string;
+  // Rules TextMate tries wherever the scopes around a position match the
+  // selector that keys them, however deep that position is
+  injections?: Record<string, TmLanguagePattern>;
   patterns: TmLanguagePattern[];
   repository: Record<string, TmLanguagePattern>;
 }
@@ -20,6 +23,7 @@ export interface TmLanguageSource {
   name: string;
   scopeName: string;
   variables?: Record<string, string>;
+  injections?: Record<string, TmLanguagePattern>;
   patterns: TmLanguagePattern[];
   repository: Record<string, SourceEntry>;
 }
