@@ -39,6 +39,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Fix a `//` comment that ends in `)` or `}` ending a construct whose group starts on the next line, such as the weights of `dist`
 - Fix a construct whose words are split by a line break or a comment being highlighted as another construct, such as `assert` and `property` on two lines, `default clocking cb` with its `;` on the next line, or `extern` and `static constraint` on two lines (#67, #79, #107)
 - Fix the strength keyword in `pullup (pull1)` and `pulldown (pull0)` getting a different scope than in the strength of a gate (#94)
+- Fix a macro whose text opens something it does not close, such as `` `define START begin `` or `` `define CALL f(a, ``, leaving the rest of the file unhighlighted (#106)
 
 ## [1.4.0] - 2026-10-17
 

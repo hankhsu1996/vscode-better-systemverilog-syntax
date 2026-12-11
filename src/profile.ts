@@ -64,18 +64,20 @@ function anchorVariants(regex: string): string[] {
   return variants;
 }
 
-// Where each regex of the grammar is written, by the regex as a scanner gets it
+// Where each regex of the grammar is written, by the regex as a scanner gets it.
+// A rule the build copies is placed where the rule it copies is written, so a
+// regex the copy keeps is written once.
 function placesOfRegexes({ tmLanguage, paths }: MarkedGrammar): Map<string, string[]> {
-  const places = new Map<string, string[]>();
+  const places = new Map<string, Set<string>>();
   forEachPattern(tmLanguage, (pattern, path) => {
     for (const { regexKey, regex } of regexesOf(pattern)) {
       const place = `${paths.get(pattern) ?? path}.${regexKey}`;
       for (const variant of anchorVariants(regex)) {
-        places.set(variant, [...(places.get(variant) ?? []), place]);
+        places.set(variant, (places.get(variant) ?? new Set()).add(place));
       }
     }
   });
-  return places;
+  return new Map([...places].map(([regex, written]) => [regex, [...written]]));
 }
 
 // The time spent trying each regex, and at how many positions it was tried

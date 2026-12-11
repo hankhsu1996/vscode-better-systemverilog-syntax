@@ -110,7 +110,7 @@ export function listHoldersOf(tmLanguage: TmLanguage): { patterns?: TmLanguagePa
 // where the author wrote it.
 export type PatternPaths = ReadonlyMap<TmLanguagePattern, string>;
 
-export function pathsOf(tmLanguage: TmLanguage): PatternPaths {
+export function pathsOf(tmLanguage: TmLanguage): Map<TmLanguagePattern, string> {
   const paths = new Map<TmLanguagePattern, string>();
   forEachPattern(tmLanguage, (pattern, path) => paths.set(pattern, path));
   return paths;

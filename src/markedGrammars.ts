@@ -22,10 +22,17 @@ export interface MarkedGrammar {
 
 function markRules(tmLanguage: TmLanguage, grammarName: string, paths: PatternPaths): Map<string, string> {
   const rules = new Map<string, string>();
+  // A rule the build copies is written once, so the copies share its marker
+  const markers = new Map<string, string>();
   forEachPattern(tmLanguage, (pattern, path) => {
     if (!isPatternMatch(pattern) && !isPatternBeginEnd(pattern)) return;
-    const marker = `${markerPrefix}${grammarName}.${rules.size}`;
-    rules.set(marker, paths.get(pattern) ?? path);
+    const at = paths.get(pattern) ?? path;
+    let marker = markers.get(at);
+    if (marker === undefined) {
+      marker = `${markerPrefix}${grammarName}.${rules.size}`;
+      markers.set(at, marker);
+      rules.set(marker, at);
+    }
     pattern.name = pattern.name === undefined ? marker : `${pattern.name} ${marker}`;
   });
   return rules;

@@ -16,12 +16,13 @@ import {
   IncludeResolutionChecker,
   PatternChecker,
 } from "./checker";
+import { endRegionsWithTheirMacroText } from "./macroText";
 import { includeReaders } from "./recordIncludes";
 import { removeRedundantRules } from "./redundantRules";
 import { checkRegionEnds } from "./regionEndChecker";
 import { checkStructure } from "./structureChecker";
-import { PatternPaths, forEachPattern, pathsOf, placed, visitPattern } from "./walk";
-import { TmLanguage, TmLanguagePattern, TmLanguageSource, TmLanguageVisitor, partsOf } from "./types";
+import { forEachPattern, pathsOf, placed, visitPattern } from "./walk";
+import { TmLanguage, TmLanguagePattern, TmLanguageSource, TmLanguageVisitor, isPatternBeginEnd, partsOf } from "./types";
 
 // The keys a grammar's YAML holds at its top level
 const sourceKeys = ["name", "scopeName", "variables", "injections", "patterns", "repository"];
@@ -95,8 +96,9 @@ export class TmLanguageProcessor {
   // The grammar this writes out, without the variables, regex productions and
   // production records
   public readonly tmLanguage: TmLanguage;
-  // Where the author wrote each pattern, taken before the build changes it
-  public readonly paths: PatternPaths;
+  // Where the author wrote each pattern, taken before the build changes it. A
+  // copy the build makes is placed where the rule it copies is written.
+  public readonly paths: Map<TmLanguagePattern, string>;
   private variables: Record<string, string>;
   private regexProductions: Record<string, string>;
   private readers: Map<string, string>;
@@ -146,6 +148,11 @@ export class TmLanguageProcessor {
       this.apply(
         new IncludeResolutionChecker(new Set(Object.keys(this.tmLanguage.repository)), this.notIncludable, this.scopeNames)
       );
+      endRegionsWithTheirMacroText(this.tmLanguage, this.paths);
+      // contextKind is the build's alone, and TextMate is never given it
+      forEachPattern(this.tmLanguage, (pattern) => {
+        if (isPatternBeginEnd(pattern)) delete pattern.contextKind;
+      });
       checkStructure(this.tmLanguage, this.paths);
       // Last, since a pattern of no kind is never interpolated, and what is
       // wrong with it says more than the definitions it leaves unused

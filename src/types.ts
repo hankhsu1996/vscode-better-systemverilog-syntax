@@ -72,9 +72,12 @@ export function partsOf(entry: SourceEntry): EntryParts {
   throw new Error(`has unread: ${unread}, which should be the number of the issue that tracks it`);
 }
 
-// Build-only hint (stripped before output) telling IncludePrependVisitor which
-// global rules to inject into a region. Defaults to "code" when absent.
+// Build-only hint (stripped before output) saying what kind of text a region
+// holds, which decides the global rules IncludePrependVisitor injects into it.
+// Defaults to "code" when absent.
 //   code        - real code: comments, directives, and git markers may appear
+//   macroText   - the text of a text macro (22.5.1): code, and every region
+//                 opened in it also ends where it ends
 //   literal     - pure text (ordinary strings, comments, file paths): inject
 //                 nothing
 //   macroString - the `define `"..."` construct, where macros do expand
@@ -82,7 +85,7 @@ export function partsOf(entry: SourceEntry): EntryParts {
 //
 // The tuple is the single source of truth; the union is derived from it so the
 // two never drift, and isContextKind validates the raw string parsed from YAML.
-export const CONTEXT_KINDS = ["code", "literal", "macroString"] as const;
+export const CONTEXT_KINDS = ["code", "macroText", "literal", "macroString"] as const;
 export type ContextKind = (typeof CONTEXT_KINDS)[number];
 
 export function isContextKind(value: unknown): value is ContextKind {
