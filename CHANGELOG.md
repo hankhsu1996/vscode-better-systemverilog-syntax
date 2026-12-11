@@ -26,6 +26,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Fix an item of a case generate construct without `begin`, such as `0: sub u0 (.a(d));`, being highlighted as a statement, with the instance name as a function and a parameter override as a delay (#51)
 - Fix a variable of a parameterized type in a generate block, such as `c #(4) v = 1;`, being highlighted as an instance, which left `= 1` unhighlighted
 - Fix `assign #(1) y = a;` and a gate with a delay, such as `and #(1) g (o, a, b);`, being highlighted as an instance of a module named by the keyword
+- Fix a class scope with parameters at the start of a statement or a declaration, such as `uvm_config_db#(virtual bus_if)::set(...);`, being highlighted as an instance, and the `::` of a nested class after `extends`, such as `extends c #(8)::inner`, not being highlighted (#103)
 
 ## [1.4.0] - 2026-10-17
 
