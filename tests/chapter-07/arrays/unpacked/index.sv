@@ -24,7 +24,7 @@ initial begin
 //             ^^^^ keyword.other.with.sv
 //                  ^ punctuation.section.group.begin.sv
 //                    ^^^^ variable.other.sv
-//                         ^^ keyword.operator.binary.sv
+//                         ^^ keyword.operator.comparison.sv
 //                            ^^^^ variable.other.sv
 //                                ^ punctuation.accessor.dot.sv
 //                                 ^^^^^ entity.name.function.sv

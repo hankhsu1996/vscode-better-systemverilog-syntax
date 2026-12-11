@@ -27,7 +27,7 @@ class a;
 //                                      ^ punctuation.section.brackets.begin.sv
 //                                       ^ variable.other.sv
 //                                        ^ punctuation.section.brackets.end.sv
-//                                          ^^ keyword.operator.binary.sv
+//                                          ^^ keyword.operator.comparison.sv
 //                                             ^ constant.numeric.integer.sv
 //                                              ^ punctuation.terminator.semicolon.sv
 endclass

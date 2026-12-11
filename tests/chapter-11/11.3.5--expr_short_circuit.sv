@@ -28,10 +28,10 @@ endfunction
 initial begin
   d = a && (b || fun(c));
 //    ^ variable.other.sv
-//      ^^ keyword.operator.binary.sv
+//      ^^ keyword.operator.logical.sv
 //         ^ punctuation.section.group.begin.sv
 //          ^ variable.other.sv
-//            ^^ keyword.operator.binary.sv
+//            ^^ keyword.operator.logical.sv
 //               ^^^ entity.name.function.sv
 //                     ^ punctuation.section.group.end.sv
   $display(":assert: (1 == %d)", d);

@@ -19,6 +19,6 @@ logic a;
 logic b;
 
 assert property ( @(posedge clk) a || b );
-//                                 ^^ keyword.operator.binary.sv
+//                                 ^^ keyword.operator.logical.sv
 
 endmodule

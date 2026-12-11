@@ -15,7 +15,7 @@
 */
 `define max(a,b)((a) > (b) ? (a) : (b))
 //                ^ variable.other.sv
-//                   ^ keyword.operator.binary.sv
+//                   ^ keyword.operator.relational.sv
 //                      ^ variable.other.sv
 //                         ^ keyword.operator.ternary.sv
 //                            ^ variable.other.sv

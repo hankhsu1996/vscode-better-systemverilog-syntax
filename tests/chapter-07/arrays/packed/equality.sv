@@ -24,9 +24,9 @@ initial begin
   $display(":assert: (('%h' == 'ff') and ('%h' == 'ff'))", arr_a, arr_b);
 
   $display(":assert: (%d == 1)", (arr_a == arr_b));
-//                                      ^^ keyword.operator.binary.sv
+//                                      ^^ keyword.operator.comparison.sv
   $display(":assert: (%d == 0)", (arr_a != arr_b));
-//                                      ^^ keyword.operator.binary.sv
+//                                      ^^ keyword.operator.comparison.sv
 end
 
 endmodule

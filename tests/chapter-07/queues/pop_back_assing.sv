@@ -24,7 +24,7 @@ initial begin
   q = q[0:$-1]; // void'(q.pop_back()) or q.delete(q.size-1)
 //     ^^^^^^^ meta.dimension.sv
 //        ^ constant.numeric.dollar.sv
-//         ^ keyword.operator.binary.sv
+//         ^ keyword.operator.arithmetic.sv
 //          ^ constant.numeric.integer.sv
   $display(":assert: (%d == 2)", q.size);
   $display(":assert: (%d == 4)", r);

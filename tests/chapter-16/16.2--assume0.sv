@@ -19,7 +19,7 @@ module top(input logic a);
 //       ^ punctuation.definition.delay.sv
 //        ^ constant.numeric.integer.sv
 //           ^ variable.other.sv
-//             ^^ keyword.operator.binary.sv
+//             ^^ keyword.operator.comparison.sv
 //                ^ constant.numeric.integer.sv
 
 endmodule

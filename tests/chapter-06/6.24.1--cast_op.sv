@@ -18,7 +18,7 @@ module top();
 //           ^ punctuation.definition.casting.sv
 //            ^ punctuation.section.group.begin.sv
 //             ^^^ constant.numeric.real.sv
-//                 ^ keyword.operator.binary.sv
+//                 ^ keyword.operator.arithmetic.sv
 //                   ^^^ constant.numeric.real.sv
 //                      ^ punctuation.section.group.end.sv
 endmodule

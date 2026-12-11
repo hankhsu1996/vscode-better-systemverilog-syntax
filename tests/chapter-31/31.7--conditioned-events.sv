@@ -4,8 +4,8 @@ specify
   $setup( data, posedge clk, 10 );
   $setup( data, posedge clk &&& clr, 10 ) ;
   $setup( data, posedge clk &&& (~clr), 10 ) ;
-//                               ^ keyword.operator.unary.sv
+//                               ^ keyword.operator.bitwise.sv
   $setup( data, posedge clk &&& (clr===0), 10 );
-//                                  ^^^ keyword.operator.binary.sv
+//                                  ^^^ keyword.operator.comparison.sv
   $setup( data, posedge clk &&& clr_and_set, 10 );
 endspecify

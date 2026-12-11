@@ -83,7 +83,7 @@ module bins_set_expression;
       bins b = pick_set(4);
 //             ^^^^^^^^ entity.name.function.sv
       bins c = base + offset;
-//                  ^ keyword.operator.binary.sv
+//                  ^ keyword.operator.arithmetic.sv
       bins d[] = {[0:3]};
 //             ^ keyword.operator.assignment.sv
     }

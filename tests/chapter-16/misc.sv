@@ -673,7 +673,7 @@ module sequence_match_items;
     (start, v = data, v += 1) ##1 (done == v);
 //            ^ keyword.operator.assignment.sv
 //                      ^^ keyword.operator.assignment.sv
-//                                      ^^ keyword.operator.binary.sv
+//                                      ^^ keyword.operator.comparison.sv
   endsequence
 endmodule
 

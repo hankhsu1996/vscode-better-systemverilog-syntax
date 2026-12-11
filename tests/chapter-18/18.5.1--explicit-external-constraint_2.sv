@@ -32,7 +32,7 @@ endclass
 //              ^ variable.other.sv
 //                ^ punctuation.section.braces.begin.sv
 //                  ^ variable.other.sv
-//                    ^^ keyword.operator.binary.sv
+//                    ^^ keyword.operator.comparison.sv
 //                       ^ constant.numeric.integer.sv
 //                        ^ punctuation.terminator.semicolon.sv
 //                          ^ punctuation.section.braces.end.sv

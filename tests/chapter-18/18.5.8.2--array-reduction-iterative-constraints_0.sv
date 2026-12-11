@@ -21,7 +21,7 @@ class a;
 //                   ^^^ entity.name.function.sv
 //                      ^ punctuation.section.group.begin.sv
 //                       ^ punctuation.section.group.end.sv
-//                         ^^ keyword.operator.binary.sv
+//                         ^^ keyword.operator.comparison.sv
 //                            ^ constant.numeric.integer.sv
 //                             ^ punctuation.terminator.semicolon.sv
 endclass

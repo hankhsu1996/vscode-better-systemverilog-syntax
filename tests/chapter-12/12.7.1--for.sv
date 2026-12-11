@@ -23,7 +23,7 @@ module for_tb ();
 //               ^ constant.numeric.integer.sv
 //                ^ punctuation.terminator.semicolon.sv
 //                  ^ variable.other.sv
-//                    ^ keyword.operator.binary.sv
+//                    ^ keyword.operator.relational.sv
 //                      ^^^ constant.numeric.integer.sv
 //                         ^ punctuation.terminator.semicolon.sv
 //                           ^ variable.other.sv

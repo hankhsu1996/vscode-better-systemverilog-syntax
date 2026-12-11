@@ -20,17 +20,17 @@ class a;
 //                  ^^ keyword.control.if.sv
 //                     ^ punctuation.section.group.begin.sv
 //                      ^^ variable.other.sv
-//                         ^^ keyword.operator.binary.sv
+//                         ^^ keyword.operator.comparison.sv
 //                            ^ constant.numeric.integer.sv
 //                             ^ punctuation.section.group.end.sv
 //                               ^^ variable.other.sv
-//                                  ^^ keyword.operator.binary.sv
+//                                  ^^ keyword.operator.comparison.sv
 //                                     ^^ constant.numeric.integer.sv
 //                                       ^ punctuation.terminator.semicolon.sv
                     else b2 == 15;}
 //                  ^^^^ keyword.control.else.sv
 //                       ^^ variable.other.sv
-//                          ^^ keyword.operator.binary.sv
+//                          ^^ keyword.operator.comparison.sv
 //                             ^^ constant.numeric.integer.sv
 //                               ^ punctuation.terminator.semicolon.sv
 endclass

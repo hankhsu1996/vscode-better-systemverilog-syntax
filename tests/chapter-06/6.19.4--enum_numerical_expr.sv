@@ -30,7 +30,7 @@ module top();
 //  ^ variable.other.sv
 //    ^ keyword.operator.assignment.sv
 //      ^^^ variable.other.sv
-//          ^ keyword.operator.binary.sv
+//          ^ keyword.operator.arithmetic.sv
 //            ^ constant.numeric.integer.sv
   end
 endmodule

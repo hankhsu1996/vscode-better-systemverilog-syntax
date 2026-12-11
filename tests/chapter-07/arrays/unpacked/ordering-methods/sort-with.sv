@@ -14,7 +14,7 @@ initial begin
 //           ^^^^ keyword.other.with.sv
 //                ^ punctuation.section.group.begin.sv
 //                 ^^ constant.numeric.integer.sv
-//                    ^ keyword.operator.binary.sv
+//                    ^ keyword.operator.arithmetic.sv
 //                      ^^^^ variable.other.sv
 //                          ^ punctuation.section.group.end.sv
   a_key.rsort with (item);

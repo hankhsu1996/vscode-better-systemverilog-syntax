@@ -21,7 +21,7 @@ logic a = 1;
 //       ^^^^^ keyword.control.final.sv
 //             ^ punctuation.section.group.begin.sv
 //              ^ variable.other.sv
-//                ^^ keyword.operator.binary.sv
+//                ^^ keyword.operator.comparison.sv
 //                   ^ constant.numeric.integer.sv
 //                    ^ punctuation.section.group.end.sv
 //                     ^ punctuation.terminator.semicolon.sv

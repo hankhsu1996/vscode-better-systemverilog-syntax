@@ -32,7 +32,7 @@ initial begin
 //            ^ variable.other.sv
 //             ^^ keyword.operator.assignment.sv
 //               ^ constant.numeric.integer.sv
-//                  ^ keyword.operator.binary.sv
+//                  ^ keyword.operator.arithmetic.sv
 //                    ^ constant.numeric.integer.sv
 end
 
