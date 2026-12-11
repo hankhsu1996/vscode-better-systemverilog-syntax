@@ -61,7 +61,7 @@ module parameterized_class_scopes;
 //                ^ entity.name.function.sv
     x = c #(.S(")"))::K;
 //      ^ meta.class-scope.sv
-//        ^ - meta.delay-control.sv
+//        ^ - meta.delay.sv
   end
   if (P) begin
     c #(8)::t u;

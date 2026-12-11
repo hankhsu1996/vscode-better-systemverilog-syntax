@@ -500,32 +500,32 @@ module assertion_paren_on_next_line;
 //    ^ keyword.operator.assignment.sv
     assert
       (a);
-//    ^ meta.assertion-statement.sv punctuation.section.group.begin.sv
+//    ^ meta.assert-statement.sv punctuation.section.group.begin.sv
     x = 1;
 //    ^ keyword.operator.assignment.sv
     assert #0
       (a);
-//    ^ meta.assertion-statement.sv punctuation.section.group.begin.sv
+//    ^ meta.assert-statement.sv punctuation.section.group.begin.sv
     x = 1;
 //    ^ keyword.operator.assignment.sv
     assert final
       (a);
-//    ^ meta.assertion-statement.sv punctuation.section.group.begin.sv
+//    ^ meta.assert-statement.sv punctuation.section.group.begin.sv
     x = 1;
 //    ^ keyword.operator.assignment.sv
     assume
       (a);
-//    ^ meta.assumption-statement.sv punctuation.section.group.begin.sv
+//    ^ meta.assume-statement.sv punctuation.section.group.begin.sv
     x = 1;
 //    ^ keyword.operator.assignment.sv
     assume #0
       (a);
-//    ^ meta.assumption-statement.sv punctuation.section.group.begin.sv
+//    ^ meta.assume-statement.sv punctuation.section.group.begin.sv
     x = 1;
 //    ^ keyword.operator.assignment.sv
     assume final
       (a);
-//    ^ meta.assumption-statement.sv punctuation.section.group.begin.sv
+//    ^ meta.assume-statement.sv punctuation.section.group.begin.sv
     x = 1;
 //    ^ keyword.operator.assignment.sv
     cover
@@ -675,4 +675,13 @@ module sequence_match_items;
 //                      ^^ keyword.operator.assignment.sv
 //                                      ^^ keyword.operator.binary.sv
   endsequence
+endmodule
+
+// implies joins two properties (16.12.8)
+module property_implies;
+  property p_implies;
+    req implies ack;
+//      ^^^^^^^ keyword.other.implies.sv
+//              ^^^ variable.other.sv
+  endproperty
 endmodule

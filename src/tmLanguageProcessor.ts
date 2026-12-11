@@ -8,7 +8,9 @@ import {
   InterpolationVisitor,
   expandProductions,
   expandVariables,
+  interpolate,
 } from "./interpolation";
+import { checkRulesReadOneToken } from "./oneTokenChecker";
 import {
   ExpandedPatternChecker,
   IncludeResolutionChecker,
@@ -127,6 +129,15 @@ export class TmLanguageProcessor {
         used
       );
       this.apply(new PatternChecker(this.regexProductions));
+      // A grammar without the keywords of Annex B counts every word spelled
+      // out letter by letter as a keyword
+      const keywords = symbolTable.keywords === undefined ? undefined : new RegExp(`^(?:${symbolTable.keywords})$`);
+      checkRulesReadOneToken(
+        this.tmLanguage,
+        this.paths,
+        (regex) => interpolate(regex, symbolTable, names, new Set()),
+        (word) => keywords?.test(word) ?? true
+      );
       this.apply(new InterpolationVisitor(symbolTable, names, used));
       this.apply(new ExpandedPatternChecker());
       checkRegionEnds(this.tmLanguage, this.paths);

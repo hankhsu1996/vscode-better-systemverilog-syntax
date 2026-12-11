@@ -108,3 +108,13 @@ interface outer_if;
 //       ^^^^^^^^ storage.modifier.forkjoin.sv
 endinterface
 //<------------ storage.type.interface.sv
+
+// A port may name what it connects to with a dot (23.2.2.1)
+module explicit_ports (.data(bus), .both({lo, hi}));
+//                     ^ meta.port.sv punctuation.definition.named-port.sv
+//                      ^^^^ meta.port.sv variable.other.sv
+//                           ^^^ meta.port.sv meta.port-reference.sv variable.other.sv
+//                                       ^ meta.port.sv meta.port-expression.sv punctuation.section.group.begin.sv
+  input bus, lo, hi;
+endmodule
+//<--------- storage.type.module.sv

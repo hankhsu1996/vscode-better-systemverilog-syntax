@@ -112,7 +112,10 @@ export function checkRegionEnds(tmLanguage: TmLanguage, paths: PatternPaths): vo
 
 // What TextMate puts in place of the G of \G on a line after the one a begin
 // matched on, so that \G matches nothing there
-// (vscode-textmate, RegExpSource._buildAnchorCache)
+// (vscode-textmate, RegExpSource._buildAnchorCache). A begin that matched to
+// the end of its line is the exception, since \G then matches at the start of
+// the next line, so a fail-safe guarded by (?!\G) is checked here as though
+// the closer were indented.
 const gOnALaterLine = String.fromCodePoint(0xffff);
 
 // An end as TextMate tries it on a line after the one its begin matched on

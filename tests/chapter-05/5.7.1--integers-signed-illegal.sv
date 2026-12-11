@@ -18,7 +18,7 @@ module top();
 
   initial begin
     a = 8'd-6;
-//      ^^^^^ - constant.numeric.decimal.sv
+//         ^^ - constant.numeric.decimal.sv
   end
 
 endmodule

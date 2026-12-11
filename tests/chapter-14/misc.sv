@@ -13,7 +13,8 @@ module m(input logic clk, rst);
 //                   ^ punctuation.terminator.semicolon.sv
 //^^^^^^^^^^^^^^^^^^^^ - meta.clocking-declaration.sv
   default disable iff rst;
-//^^^^^^^^^^^^^^^^^^^^^^^^ meta.default-disable.sv
+//^^^^^^^ keyword.other.default.sv
+//        ^^^^^^^^^^^^^^^^ meta.default-disable.sv
 //        ^^^^^^^ keyword.control.disable.sv
   initial begin
 //^^^^^^^^^^^^^ - meta.clocking-declaration.sv
@@ -72,7 +73,8 @@ checker c(logic clk, rst);
 //                   ^ punctuation.terminator.semicolon.sv
 //^^^^^^^^^^^^^^^^^^^^ - meta.clocking-declaration.sv
   default disable iff rst;
-//^^^^^^^^^^^^^^^^^^^^^^^^ meta.default-disable.sv
+//^^^^^^^ keyword.other.default.sv
+//        ^^^^^^^^^^^^^^^^ meta.default-disable.sv
 //        ^^^^^^^ keyword.control.disable.sv
   initial begin
 //^^^^^^^^^^^^^ - meta.clocking-declaration.sv
@@ -84,12 +86,12 @@ endchecker
 // A clocking block declared as the default still opens a block
 module d(input logic clk);
   default clocking dcb @(posedge clk);
-//^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ meta.clocking-declaration.sv
+//                     ^^^^^^^^^^^^^^^ meta.clocking-declaration.sv
 //                 ^^^ variable.other.sv
     input data;
 //  ^^^^^ meta.clocking-declaration.sv storage.modifier.input.sv
   endclocking
-//^^^^^^^^^^^ meta.clocking-declaration.sv storage.type.clocking.sv
+//^^^^^^^^^^^ storage.type.clocking.sv
 endmodule
 //<--------- storage.type.module.sv
 
@@ -106,5 +108,17 @@ module cycle_delay_statement(input logic clk);
 //    ^ punctuation.section.group.begin.sv
     x = 1;
 //    ^ keyword.operator.assignment.sv
+    ##n_cycles req <= 0;
+//  ^^ keyword.operator.cycle-delay.sv
+//    ^^^^^^^^ variable.other.sv
+//             ^^^ variable.other.sv
   end
+endmodule
+
+// A clocking event may name its event without parentheses
+module clocking_event_name(input logic clk);
+  clocking cb_named @clk;
+//                  ^ meta.clocking-event.sv punctuation.definition.event.sv
+//                   ^^^ meta.clocking-event.sv variable.other.sv
+  endclocking
 endmodule

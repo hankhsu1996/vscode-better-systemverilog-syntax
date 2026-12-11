@@ -23,7 +23,8 @@ module top();
     b = 16'b0011_0101_0001_1111; // 16-bit binary number
 //      ^^^^^^^^^^^^^^^^^^^^^^^ constant.numeric.binary.sv
     c = 32 'h 12ab_f001;         // 32-bit hexadecimal number
-//      ^^^^^^^^^^^^^^^ constant.numeric.hex.sv
+//      ^^ constant.numeric.integer.sv
+//         ^^^^^^^^^^^^ constant.numeric.hex.sv
   end
 
 endmodule

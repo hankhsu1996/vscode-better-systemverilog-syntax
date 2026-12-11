@@ -12,6 +12,8 @@ variables:
   # has to open a line and be followed by white space, because a path list can
   # run over several lines and a directory can be named "config" or "library".
   descriptionsFailSafe: (?=^\s*(?:library|include|config)\s)
+  # Ends a region at the next token, as in the SystemVerilog grammar
+  anyTokenEnd: (?=\S)
 
 patterns:
   - include: "#library-text"
@@ -30,17 +32,25 @@ repository:
   # The regions below take contextKind "literal" so that no comment rule is
   # injected into them. A path can hold "/*" or start with "//", so inside a
   # declaration those characters are part of a path, never a comment.
+  # The name after "library" may stand on a later line, and only its place
+  # tells it from a path, so "library" opens a region of its own that reads it.
+  # \G matches only where the declaration began, so the fail-safe does not end
+  # the declaration at its own "library".
   library-declaration:
     name: meta.library-declaration.sv
     contextKind: literal
-    begin: ${startOfIdentifier}(library)${endOfIdentifier}\s*(?:(${identifier})\s*)?
-    end: (\;)\s*|${descriptionsFailSafe}
-    beginCaptures:
-      "1": { name: keyword.other.library.sv }
-      "2": { name: entity.name.type.sv }
+    begin: (?=${startOfIdentifier}library${endOfIdentifier})
+    end: (\;)\s*|(?!\G)${descriptionsFailSafe}
     endCaptures:
       "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
+      - contextKind: literal
+        begin: \G${startOfIdentifier}(library)${endOfIdentifier}\s*
+        end: ${descriptionsFailSafe}|(${identifier})\s*|${anyTokenEnd}
+        beginCaptures:
+          "1": { name: keyword.other.library.sv }
+        endCaptures:
+          "1": { name: entity.name.type.sv }
       - match: (?<!\S)(\-incdir)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.incdir.sv }

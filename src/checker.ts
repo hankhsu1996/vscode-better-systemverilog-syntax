@@ -1,4 +1,5 @@
 import { compileErrorOf } from "./oniguruma";
+import { forEachNode, isLookahead, isLookbehind, parseRegex } from "./regexTree";
 import {
   TmLanguagePattern,
   TmLanguagePatternBeginEnd,
@@ -187,56 +188,21 @@ export function withBackReferencesFilled(end: string): string {
 // The number of capturing groups, which number the captures. It refuses \b,
 // \w and a lookahead inside a lookbehind on the way.
 function groupCountOf(pattern: string): number {
-  const groupIsLookbehind: boolean[] = [];
-  let lookbehindDepth = 0;
   let groups = 0;
-  for (let i = 0; i < pattern.length; i++) {
-    const c = pattern[i];
-    if (c === "\\") {
-      // \b and \w count only letters, digits and "_" as word characters, but
-      // "$" is an identifier character too
-      if (pattern[i + 1] === "b" || pattern[i + 1] === "w") {
-        throw new Error(
-          `Pattern ${pattern} uses \\${pattern[i + 1]}; use \${startOfIdentifier}, \${endOfIdentifier} or \${identifierCharacter}`
-        );
-      }
-      i++;
-    } else if (c === "[") {
-      i = endOfCharacterClass(pattern, i);
-    } else if (c === "(") {
-      const lookbehind = /^\(\?<[=!]/.test(pattern.substring(i));
-      // Oniguruma accepts a lookahead inside a lookbehind and then matches
-      // wrongly, giving an empty match where the pattern cannot match
-      if (lookbehindDepth > 0 && /^\(\?[=!]/.test(pattern.substring(i))) {
-        throw new Error(`Pattern ${pattern} has a lookahead inside a lookbehind`);
-      }
-      groupIsLookbehind.push(lookbehind);
-      if (lookbehind) lookbehindDepth++;
-      if (pattern[i + 1] !== "?") groups++;
-    } else if (c === ")") {
-      if (groupIsLookbehind.pop()) lookbehindDepth--;
+  forEachNode(parseRegex(pattern), (node, holders) => {
+    // \b and \w count only letters, digits and "_" as word characters, but
+    // "$" is an identifier character too
+    if (node.kind !== "group" && (node.source === "\\b" || node.source === "\\w")) {
+      throw new Error(
+        `Pattern ${pattern} uses ${node.source}; use \${startOfIdentifier}, \${endOfIdentifier} or \${identifierCharacter}`
+      );
     }
-  }
+    // Oniguruma accepts a lookahead inside a lookbehind and then matches
+    // wrongly, giving an empty match where the pattern cannot match
+    if (isLookahead(node) && holders.some(isLookbehind)) {
+      throw new Error(`Pattern ${pattern} has a lookahead inside a lookbehind`);
+    }
+    if (node.kind === "group" && node.group === "capturing") groups++;
+  });
   return groups;
-}
-
-// The index of the "]" that closes the class opened at `open`. A class may
-// hold escapes and classes of its own, and a "]" first in a class, after any
-// "^", is a literal.
-function endOfCharacterClass(pattern: string, open: number): number {
-  let depth = 0;
-  for (let i = open; i < pattern.length; i++) {
-    const c = pattern[i];
-    if (c === "\\") {
-      i++;
-    } else if (c === "[") {
-      depth++;
-      if (pattern[i + 1] === "^") i++;
-      if (pattern[i + 1] === "]") i++;
-    } else if (c === "]") {
-      depth--;
-      if (depth === 0) return i;
-    }
-  }
-  throw new Error(`Pattern ${pattern} has an unclosed character class`);
 }

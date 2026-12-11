@@ -3,6 +3,7 @@ import {
   TmLanguagePatternMatch,
   TmLanguageVisitor,
 } from "./types";
+import { parseRegex } from "./regexTree";
 import { placed } from "./walk";
 
 const reference = /\$\{(.*?)\}/g;
@@ -23,11 +24,20 @@ export function interpolate(
       throw new Error(`Reference {${name}} lacks its "$" in ${template}`);
     }
   }
-  const result = template.replace(reference, (_match, name) => {
+  const result = template.replace(reference, (match, name, at: number) => {
     if (!(name in params)) {
       throw new Error(
         `\${${name}} names neither a variable nor a regex production`
       );
+    }
+    // A value is pasted in as text, so where it has alternatives at its top
+    // level, what is written beside it joins only the first or the last of
+    // them. With a value of x|y, ${a}c matches x or yc.
+    if (
+      parseRegex(params[name]).length > 1 &&
+      !isWholeAlternative(template.substring(0, at), template.substring(at + match.length))
+    ) {
+      throw new Error(`\${${name}} has alternatives at its top level; write (?:\${${name}}) in ${template}`);
     }
     used.add(name);
     return params[name];
@@ -38,6 +48,15 @@ export function interpolate(
     throw new Error(`Unclosed reference in ${template}`);
   }
   return result;
+}
+
+// Whether a reference is a whole alternative of the group it stands in, so
+// nothing beside it joins only one of its alternatives. A "|" or "(" after an
+// odd number of backslashes is a literal character.
+function isWholeAlternative(before: string, after: string): boolean {
+  const opensAlternative = before === "" || /(?:^|[^\\])(?:\\\\)*(?:\||\((?:\?(?:[:=!>]|<[=!]))?)$/.test(before);
+  const closesAlternative = after === "" || /^[|)]/.test(after);
+  return opensAlternative && closesAlternative;
 }
 
 // Expands the variables in the order they are written. The variables are read
