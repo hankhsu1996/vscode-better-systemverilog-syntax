@@ -32,18 +32,18 @@ initial begin
 //  ^ keyword.operator.assignment.sv
 
   $display(":assert: (0 == %d)", a == b);
-//                                 ^^ keyword.operator.binary.sv
+//                                 ^^ keyword.operator.comparison.sv
   $display(":assert: (0 == %d)", c == d);
-//                                 ^^ keyword.operator.binary.sv
+//                                 ^^ keyword.operator.comparison.sv
   $display(":assert: (0 == %d)", e == f);
-//                                 ^^ keyword.operator.binary.sv
+//                                 ^^ keyword.operator.comparison.sv
 
   $display(":assert: (0 == %d)", a === b);
-//                                 ^^^ keyword.operator.binary.sv
+//                                 ^^^ keyword.operator.comparison.sv
   $display(":assert: (0 == %d)", c === d);
-//                                 ^^^ keyword.operator.binary.sv
+//                                 ^^^ keyword.operator.comparison.sv
   $display(":assert: (0 == %d)", e === f);
-//                                 ^^^ keyword.operator.binary.sv
+//                                 ^^^ keyword.operator.comparison.sv
 end
 
 endmodule

@@ -21,7 +21,7 @@ logic a = 1;
 //      ^ punctuation.definition.delay.sv
 //       ^ constant.numeric.integer.sv
 //          ^ variable.other.sv
-//            ^^ keyword.operator.binary.sv
+//            ^^ keyword.operator.comparison.sv
 //               ^ constant.numeric.integer.sv
 
 endmodule

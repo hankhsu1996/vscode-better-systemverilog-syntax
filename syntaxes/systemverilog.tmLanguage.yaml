@@ -72,6 +72,12 @@ variables:
   anyTokenEnd: (?=\S)
   # Where a comment starts (5.4)
   commentStart: /[/*]
+  # A group or brackets that holds either a token of its own, such as the "*"
+  # of `@(*)` and `[*]`, or an expression tries that token first, and holds the
+  # expression in a region from any other first token. The token stands alone,
+  # so it is read only as the first, and inside the region it is an operator.
+  # The region ends at the closer, through its fail-safe.
+  groupedExpressionStart: (?=(?!${commentStart})[^\s)\]])
   # A keyword the standard always follows with a parenthesized group, such as
   # `if (`, is a region from the keyword holding that group as a child region.
   # The region ends as the group closes, or at anything that can start neither
@@ -2088,14 +2094,18 @@ repository:
     endCaptures:
       "1": { name: punctuation.section.brackets.end.sv }
     patterns:
+      # The "*" of an associative dimension (see groupedExpressionStart)
       - match: (\*)\s*
         captures:
           "1": { name: keyword.operator.wildcard.sv }
-      - match: (\$)(?!${identifierCharacter})\s*
-        captures:
-          "1": { name: constant.numeric.dollar.sv }
-      - include: "#range-expression"
-      - include: "#data-type"
+      - begin: ${groupedExpressionStart}
+        end: ${statementsFailSafe}
+        patterns:
+          - match: (\$)(?!${identifierCharacter})\s*
+            captures:
+              "1": { name: constant.numeric.dollar.sv }
+          - include: "#range-expression"
+          - include: "#data-type"
   unpacked-dimension:
     readBy: dimension
   packed-dimension:
@@ -2940,14 +2950,19 @@ repository:
           "1": { name: punctuation.section.brackets.begin.sv }
         endCaptures:
           "1": { name: punctuation.section.brackets.end.sv }
+        # `##[*]` and `##[+]` (see groupedExpressionStart). A range could start
+        # with a unary +, which nobody writes.
         patterns:
-          - include: "#cycle-delay-const-range-expression"
           - match: (\*)\s*
             captures:
               "1": { name: keyword.operator.cycle-delay.sv }
           - match: (\+)\s*
             captures:
               "1": { name: keyword.operator.cycle-delay.sv }
+          - begin: ${groupedExpressionStart}
+            end: ${statementsFailSafe}
+            patterns:
+              - include: "#cycle-delay-const-range-expression"
       - contentName: meta.constant-expression.sv
         begin: (\()\s*
         end: (\))|${statementsFailSafe}
@@ -3430,13 +3445,13 @@ repository:
       - include: "#select-condition"
       - match: (\!)\s*
         captures:
-          "1": { name: keyword.operator.unary.sv }
+          "1": { name: keyword.operator.logical.sv }
       - match: (\&\&)\s*
         captures:
-          "1": { name: keyword.operator.binary.sv }
+          "1": { name: keyword.operator.logical.sv }
       - match: (\|\|)\s*
         captures:
-          "1": { name: keyword.operator.binary.sv }
+          "1": { name: keyword.operator.logical.sv }
       - begin: (\()\s*
         end: (\))\s*|${statementsFailSafe}
         beginCaptures:
@@ -4377,11 +4392,15 @@ repository:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
           "1": { name: punctuation.section.group.end.sv }
+        # `@(*)` (see groupedExpressionStart)
         patterns:
-          - include: "#event-expression"
           - match: (\*)\s*
             captures:
               "1": { name: keyword.operator.wildcard.sv }
+          - begin: ${groupedExpressionStart}
+            end: ${statementsFailSafe}
+            patterns:
+              - include: "#event-expression"
       - include: "#dot"
       - match: (${identifierNotKeyword})
         captures:
@@ -5833,10 +5852,10 @@ repository:
     patterns:
       - match: (\~)\s*
         captures:
-          "1": { name: keyword.operator.unary.sv }
+          "1": { name: keyword.operator.bitwise.sv }
       - match: (===|==|!==|!=)\s*
         captures:
-          "1": { name: keyword.operator.binary.sv }
+          "1": { name: keyword.operator.comparison.sv }
       - include: "#expression"
   scalar-constant:
     readBy: number
@@ -6100,8 +6119,8 @@ repository:
           - include: "#expression"
           - include: "#macro-text"
       - include: "#inc-or-dec-expression"
-      - include: "#binary-operator"
       - include: "#unary-operator"
+      - include: "#binary-operator"
       - include: "#attribute-instance"
       - include: "#inside-expression"
       - include: "#tagged-union-expression"
@@ -6300,22 +6319,34 @@ repository:
   nonrange-variable-lvalue:
     readBy: expression
   # A.8.6 Operators
+  # A unary and a binary operator share seven tokens, so one rule reads both.
+  # The scope names the kind of operation (11.4), which the token alone tells.
+  # A + or - is arithmetic and a & | ^ ~^ ^~ is bitwise in either arity, since
+  # a reduction is a bitwise operation on one operand (11.4.9). Each kind is
+  # tried before the kinds whose tokens a token of it starts with, and a token
+  # is refused where the characters after it make a longer token, as in +=, +:
+  # and |->.
+  unary-operator-or-binary-operator:
+    match: (?:(===|!==|==\?|!=\?|==|!=)|((?:<<<|>>>|<<|>>)(?!=))|(<->|->|&&|\|\||!)|(<=|>=|<(?![<=])|>(?![>=]))|(\*\*|\+(?![+:=])|-(?![-:=])|[*%](?!=)|/(?![=/*]))|(~&|~\||~\^|\^~|~|&(?!=)|\|(?!=|->)|\^(?!=)))\s*
+    captures:
+      "1": { name: keyword.operator.comparison.sv }
+      "2": { name: keyword.operator.bitwise.shift.sv }
+      "3": { name: keyword.operator.logical.sv }
+      "4": { name: keyword.operator.relational.sv }
+      "5": { name: keyword.operator.arithmetic.sv }
+      "6": { name: keyword.operator.bitwise.sv }
   unary-operator:
-    match: (~\^|\^~|~&|~\||\+|\-|!|~|&|\||\^)(?!\+|\-|\=|\:)\s*
-    captures:
-      "1": { name: keyword.operator.unary.sv }
+    readBy: unary-operator-or-binary-operator
   binary-operator:
-    match: (?<!^|(?:\(|\:|=)\s*)(===|!==|==\?|==|!=\?|!=|&&|\|\||\*\*|<=|>=|\^~|~\^|\^~|>>>|<<<|>>|<<|->|<->|\+|\-|\*|\/|%|<|>|&|\||\^)(?!\+|\-|\=|\:)\s*
-    captures:
-      "1": { name: keyword.operator.binary.sv }
+    readBy: unary-operator-or-binary-operator
   inc-or-dec-operator:
     match: (\+\+|--)\s*
     captures:
       "1": { name: keyword.operator.incdec.sv }
   unary-module-path-operator:
-    readBy: unary-operator
+    readBy: unary-operator-or-binary-operator
   binary-module-path-operator:
-    readBy: binary-operator
+    readBy: unary-operator-or-binary-operator
   # A.8.7 Numbers
   number:
     patterns:

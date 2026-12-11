@@ -21,10 +21,10 @@ initial begin
   a = 8;
   b = (a <<< 3);
 //    ^^^^^^^^^ meta.parenthesis.sv
-//       ^^^ keyword.operator.binary.sv
+//       ^^^ keyword.operator.bitwise.shift.sv
   c = (a >>> 3);
 //    ^^^^^^^^^ meta.parenthesis.sv
-//       ^^^ keyword.operator.binary.sv
+//       ^^^ keyword.operator.bitwise.shift.sv
 
   $display(":assert: (64 == %d)", b);
   $display(":assert: (1 == %d)", c);

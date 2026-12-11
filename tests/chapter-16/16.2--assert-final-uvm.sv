@@ -71,7 +71,7 @@ class env extends uvm_env;
 //                 ^^^^^ keyword.control.final.sv
 //                        ^^^^ variable.other.sv
 //                             ^ variable.other.sv
-//                               ^^ keyword.operator.binary.sv
+//                               ^^ keyword.operator.comparison.sv
 //                                  ^^^^ variable.other.sv
 //                                       ^ variable.other.sv
 //                                          ^^^^ keyword.control.else.sv

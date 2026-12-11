@@ -10,6 +10,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 - Lower the minimum VS Code version from 1.75.1 to 1.67.0, the first version that reads `unbalancedBracketScopes`
 - Highlight about nine times faster and with half the memory, by giving each place in the grammar every rule it may try once instead of many times (#95)
+- Give each operator a scope named by its kind, `keyword.operator.arithmetic.sv`, `logical`, `bitwise`, `bitwise.shift`, `comparison` or `relational`, in place of `keyword.operator.unary.sv` and `keyword.operator.binary.sv`. A `-` or `&` that starts an operand after a line break, a comment, `(`, `{`, `,`, `?` or another operator is no longer highlighted as a binary operator (#112)
 
 ### Fixed
 
@@ -24,6 +25,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Fix the `/` in `timeunit 1ns / 1ps` not being highlighted. Thanks to @whiteepronx (#66)
 - Fix a `timeunit` or `timeprecision` left without its `;` leaving the rest of the file unhighlighted
 - Fix the `*` in `import pkg::*;`, `export pkg::*;` and `export *::*;` not being highlighted as a wildcard
+- Fix the `*` in a select such as `mem[i * 4]` being highlighted as a wildcard, and the `*` and `+` of `##[*]` and `##[+]` being highlighted as arithmetic
 - Fix an item of a case generate construct without `begin`, such as `0: sub u0 (.a(d));`, being highlighted as a statement, with the instance name as a function and a parameter override as a delay (#51)
 - Fix a variable of a parameterized type in a generate block, such as `c #(4) v = 1;`, being highlighted as an instance, which left `= 1` unhighlighted
 - Fix `assign #(1) y = a;` and a gate with a delay, such as `and #(1) g (o, a, b);`, being highlighted as an instance of a module named by the keyword

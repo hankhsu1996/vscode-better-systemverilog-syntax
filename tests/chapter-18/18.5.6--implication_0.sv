@@ -18,11 +18,11 @@ class a;
     constraint c1 { b1 == 5; }
     constraint c2 { b1 == 5 -> b2 == 10; }
 //                  ^^ variable.other.sv
-//                     ^^ keyword.operator.binary.sv
+//                     ^^ keyword.operator.comparison.sv
 //                        ^ constant.numeric.integer.sv
 //                          ^^ keyword.operator.constraint.sv
 //                             ^^ variable.other.sv
-//                                ^^ keyword.operator.binary.sv
+//                                ^^ keyword.operator.comparison.sv
 //                                   ^^ constant.numeric.integer.sv
 //                                     ^ punctuation.terminator.semicolon.sv
 endclass

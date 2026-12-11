@@ -21,7 +21,7 @@ int c;
 initial begin
   c = (a > b) ? 11 : 13;
 //    ^^^^^^^ meta.parenthesis.sv
-//       ^ keyword.operator.binary.sv
+//       ^ keyword.operator.relational.sv
 //            ^ keyword.operator.ternary.sv
 //                 ^ punctuation.separator.colon.sv
 end

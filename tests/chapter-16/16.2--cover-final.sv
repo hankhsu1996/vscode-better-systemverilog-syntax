@@ -20,7 +20,7 @@ logic a = 1;
 //^^^^^ keyword.control.cover.sv
 //      ^^^^^ keyword.control.final.sv
 //             ^ variable.other.sv
-//               ^^ keyword.operator.binary.sv
+//               ^^ keyword.operator.comparison.sv
 //                  ^ constant.numeric.integer.sv
 
 endmodule

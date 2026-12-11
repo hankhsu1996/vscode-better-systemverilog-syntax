@@ -21,7 +21,7 @@ initial begin
   a = $unsigned(-4);
 //    ^^^^^^^^^^^^^ meta.system-tf-call.sv
 //    ^^^^^^^^^ entity.name.function.sv
-//              ^ keyword.operator.unary.sv
+//              ^ keyword.operator.arithmetic.sv
 //               ^ constant.numeric.integer.sv
   $display(":assert: (0b11111100 == %d)", a);
 end

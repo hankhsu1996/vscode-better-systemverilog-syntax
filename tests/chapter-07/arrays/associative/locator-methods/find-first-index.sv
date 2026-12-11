@@ -25,7 +25,7 @@ initial begin
 //                        ^^^^ keyword.other.with.sv
 //                             ^ punctuation.section.group.begin.sv
 //                               ^^^^ variable.other.sv
-//                                    ^^ keyword.operator.binary.sv
+//                                    ^^ keyword.operator.comparison.sv
 //                                       ^^^^^^^ string.quoted.double.sv
 //                                               ^ punctuation.section.group.end.sv
   $display(":assert: (%d == 1)", qi.size);

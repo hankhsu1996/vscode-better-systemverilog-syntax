@@ -18,7 +18,7 @@ module top(input logic a);
 //^^^^^^^ keyword.control.initial.sv
 //        ^^^^^^ keyword.control.assume.sv
 //                ^ variable.other.sv
-//                  ^^ keyword.operator.binary.sv
+//                  ^^ keyword.operator.comparison.sv
 //                     ^ constant.numeric.integer.sv
 
 endmodule

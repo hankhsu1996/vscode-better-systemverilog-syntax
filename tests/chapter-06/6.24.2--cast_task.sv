@@ -22,7 +22,7 @@ module top();
 //        ^ variable.other.sv
 //         ^ punctuation.separator.comma.sv
 //           ^^^ constant.numeric.real.sv
-//               ^ keyword.operator.binary.sv
+//               ^ keyword.operator.arithmetic.sv
 //                 ^^^ constant.numeric.real.sv
 //                    ^ punctuation.section.group.end.sv
 endmodule

@@ -21,7 +21,7 @@ module while_tb ();
 //  ^^^^^ keyword.control.while.sv
 //        ^^^^ variable.other.sv
 //            ^^^ meta.dimension.sv
-//                ^^ keyword.operator.binary.sv
+//                ^^ keyword.operator.comparison.sv
 //                   ^^^^^ string.quoted.double.sv
       $display(i, test[i]);
       i++;

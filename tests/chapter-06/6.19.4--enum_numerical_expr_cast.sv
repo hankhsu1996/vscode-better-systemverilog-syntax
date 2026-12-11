@@ -30,7 +30,7 @@ module top();
 //         ^ punctuation.definition.casting.sv
 //          ^ punctuation.section.group.begin.sv
 //           ^^^ variable.other.sv
-//              ^ keyword.operator.binary.sv
+//              ^ keyword.operator.arithmetic.sv
 //               ^ constant.numeric.integer.sv
 //                ^ punctuation.section.group.end.sv
   end

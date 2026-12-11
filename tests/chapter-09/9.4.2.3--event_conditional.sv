@@ -22,7 +22,7 @@ module block_tb ();
 //                 ^^^ variable.other.sv
 //                     ^^^ keyword.control.iff.sv
 //                         ^^ variable.other.sv
-//                            ^^ keyword.operator.binary.sv
+//                            ^^ keyword.operator.comparison.sv
 //                               ^ constant.numeric.integer.sv
     y <= a;
 endmodule

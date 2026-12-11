@@ -19,7 +19,7 @@ wire w = a & b;
 //   ^ variable.other.sv
 //     ^ keyword.operator.assignment.sv
 //       ^ variable.other.sv
-//         ^ keyword.operator.binary.sv
+//         ^ keyword.operator.bitwise.sv
 //           ^ variable.other.sv
 
 endmodule

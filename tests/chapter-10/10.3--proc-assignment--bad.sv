@@ -26,7 +26,7 @@ initial
 //    ^ punctuation.definition.delay.sv
 //     ^^ constant.numeric.integer.sv
 //        ^ variable.other.sv
-//          ^ keyword.operator.binary.sv
+//          ^ keyword.operator.bitwise.sv
 //            ^ variable.other.sv
 
 endmodule

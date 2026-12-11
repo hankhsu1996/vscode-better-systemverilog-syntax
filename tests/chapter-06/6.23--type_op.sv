@@ -21,7 +21,7 @@ module top();
 //    ^^^^ keyword.other.type.sv
 //        ^ punctuation.section.group.begin.sv
 //         ^ variable.other.sv
-//          ^ keyword.operator.binary.sv
+//          ^ keyword.operator.arithmetic.sv
 //           ^ variable.other.sv
 //            ^ punctuation.section.group.end.sv
 //              ^ variable.other.sv

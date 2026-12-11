@@ -24,6 +24,6 @@ module top();
 //          ^^ variable.other.constant.sv
 //             ^ keyword.operator.assignment.sv
 //               ^^ variable.other.constant.sv
-//                  ^ keyword.operator.binary.sv
+//                  ^ keyword.operator.arithmetic.sv
 //                    ^ constant.numeric.integer.sv
 endmodule

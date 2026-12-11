@@ -36,7 +36,7 @@ class env extends uvm_env;
 //                    ^^^^ keyword.other.with.sv
 //                         ^ punctuation.section.braces.begin.sv
 //                           ^ variable.other.sv
-//                             ^ keyword.operator.binary.sv
+//                             ^ keyword.operator.relational.sv
 //                               ^ variable.other.sv
 //                                ^ punctuation.terminator.semicolon.sv
 //                                  ^ punctuation.section.braces.end.sv

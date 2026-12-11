@@ -175,7 +175,7 @@ endclass
 module inline_constraint_then_more;
   initial begin
     if (pkt.randomize() with { len < 4; } == 1)
-//                                        ^^ keyword.operator.binary.sv
+//                                        ^^ keyword.operator.comparison.sv
 //                                            ^ punctuation.section.group.end.sv
       ok = 1;
 //    ^^ variable.other.sv
@@ -317,7 +317,7 @@ module inline_constraint_with_names;
     n = q.find with (item > 3);
 //                            ^ punctuation.terminator.semicolon.sv
     m = q.sum with (item) / 2;
-//                        ^ keyword.operator.binary.sv
+//                        ^ keyword.operator.arithmetic.sv
     ok = c.randomize() with (x) /* names */ { x > 0; };
 //                                          ^ meta.constraint-block.sv punctuation.section.braces.begin.sv
     y = {q.sum with (item)}; z = 1;

@@ -20,7 +20,7 @@ initial begin
   a = $unsigned(-4);
 //    ^^^^^^^^^^^^^ meta.system-tf-call.sv
 //    ^^^^^^^^^ entity.name.function.sv
-//              ^ keyword.operator.unary.sv
+//              ^ keyword.operator.arithmetic.sv
 //               ^ constant.numeric.integer.sv
 end
 
