@@ -117,7 +117,9 @@ function repeatedIncludes(list: TmLanguagePattern[], paths: PatternPaths): strin
   return problems;
 }
 
-function unreachedEntries(tmLanguage: TmLanguage): string[] {
+// The repository entries no include reaches from the injections or the
+// top-level patterns
+export function unreachedEntries(tmLanguage: TmLanguage): string[] {
   const reached = new Set<string>();
   const reach = (pattern: TmLanguagePattern, path: string): void =>
     forEachPatternIn(pattern, path, (inner) => {

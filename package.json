@@ -18,10 +18,12 @@
   "publisher": "hankhsu1996",
   "scripts": {
     "annex-a": "ts-node src/annexA.ts",
+    "benchmark": "npm run build && ts-node src/benchmark.ts",
     "build": "ts-node src/index.ts",
     "compare": "npm run build && ts-node src/compare.ts",
     "coverage": "ts-node src/coverage.ts",
     "package": "npm run build && vsce package",
+    "profile": "ts-node src/profile.ts",
     "publish": "npm run package && vsce publish",
     "test": "npm run build && vscode-tmgrammar-test -g syntaxes/systemverilog.tmLanguage.json -g syntaxes/systemverilog-libmap.tmLanguage.json \"tests/**/*.{sv,map}\"",
     "test:only": "npm run build && vscode-tmgrammar-test -g syntaxes/systemverilog.tmLanguage.json -g syntaxes/systemverilog-libmap.tmLanguage.json",

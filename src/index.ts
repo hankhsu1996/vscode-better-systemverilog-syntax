@@ -16,6 +16,7 @@ async function main(): Promise<void> {
   });
   checkProductions(readProductionList(), grammars);
   for (const { file, processor } of processors) {
+    processor.removeRedundantRules();
     processor.minify();
     fs.writeFileSync(file.replace(/\.yaml$/, ".json"), JSON.stringify(processor.tmLanguage));
   }

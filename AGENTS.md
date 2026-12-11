@@ -20,6 +20,8 @@ npm run test:only <test file>    # build, then run one test
 npm run compare                  # list test tokens whose scopes differ from where this branch left origin/main
 npm run compare -- v1.4.0        # the same, against any git ref
 npm run coverage                 # list grammar rules that no test reaches
+npm run benchmark -- [ref] [file...]  # time to tokenize real code, against a ref (where this branch left origin/main by default)
+npm run profile -- [file...]     # the grammar rules that tokenizing real code spends its time in
 npm run annex-a -- <IEEE 1800 PDF>  # rewrite syntaxes/annex-a.yaml (needs pdftotext)
 npm run package                  # build the .vsix
 ```
@@ -43,7 +45,7 @@ The repository takes its names and its order from the formal syntax of IEEE 1800
 - `fragmentOf`, naming an entry whose rule reads the production only together with the text around it. A fragment rule of ANTLR is read the same way, only inside another rule. `quoted-string-item` holds `fragmentOf: quoted-string`, since that rule starts at the quote.
 - `unread`, the number of the issue that tracks the production, where no rule reads it yet. The productions of user-defined primitives hold `unread: 41`.
 
-A rule includes a production by the production's own name, also where its entry holds `readBy`, so the rule reads like Annex A. The build gives TextMate the reader instead. A production that holds `fragmentOf` or `unread` gets its own rule before anything includes it. An entry that only includes another entry, or that holds the same rule as another, is refused. Productions that TextMate cannot tell apart, because they start with the same token, share one entry such as `loop-generate-construct-or-for-loop`, which reads `loop-generate-construct`.
+A rule includes a production by the production's own name, also where its entry holds `readBy`, so the rule reads like Annex A. The build gives TextMate the reader instead. Productions overlap, so a list reaches many rules through more than one include. TextMate would try each copy, so the build writes each list out with every regex once. A production that holds `fragmentOf` or `unread` gets its own rule before anything includes it. An entry that only includes another entry, or that holds the same rule as another, is refused. Productions that TextMate cannot tell apart, because they start with the same token, share one entry such as `loop-generate-construct-or-for-loop`, which reads `loop-generate-construct`.
 
 `syntaxes/annex-a.yaml` lists the productions by subclause, and the build checks the grammars against it. It holds the names alone, since the standard is licensed per user. Run `npm run annex-a` when a new revision of IEEE 1800 comes out. `git diff` then shows what the revision renamed, added or removed, and the build lists every entry that no longer agrees with it.
 
