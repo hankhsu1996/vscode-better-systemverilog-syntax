@@ -555,7 +555,7 @@ repository:
   data-declaration-or-module-instantiation:
     patterns:
       - name: meta.data-declaration-or-module-instantiation.sv
-        begin: (${identifier})\s*(?=\#\s*\()
+        begin: (${identifierNotKeyword})\s*(?=\#\s*\()
         end: (\;)\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
@@ -3834,10 +3834,10 @@ repository:
   # A.4 Instantiations
   # A.4.1 Instantiation
   # A.4.1.1 Module instantiation
-  # Where a description or a module item is read,
+  # Where a description, a module item or a generate item is read,
   # data-declaration-or-module-instantiation is tried first and reads most
-  # instantiations. This rule reads the rest, and every one in a generate block,
-  # a bind directive, or an interface, program or checker instantiation.
+  # instantiations. This rule reads the rest, and every one in a bind directive,
+  # or an interface, program or checker instantiation.
   module-instantiation:
     # 1. module_identifier # ...
     # 2. module_identifier name_of_instance ( ...
@@ -3969,8 +3969,8 @@ repository:
     patterns:
       - include: "#generate-item"
   # A loop generate construct and a for loop statement both begin `for (`, and
-  # an initial or always construct puts every statement in the item list of a
-  # module, interface, program or checker, so one rule reads both headers
+  # an initial, always or final construct puts every statement in the item list
+  # of a module, interface, program or checker, so one rule reads both headers
   loop-generate-construct-or-for-loop:
     name: meta.for.sv
     begin: ${keywordStart}${startOfIdentifier}(for)${endOfIdentifier}\s*
@@ -4010,82 +4010,110 @@ repository:
     patterns:
       - include: "#if-generate-construct"
       - include: "#case-generate-construct"
-  if-generate-construct:
+  # Where a module item may stand, an "if" or a "case" is a generate construct
+  # or the statement of an initial, always or final before it, which may start
+  # on an earlier line. So one rule reads both, as for "for", and its condition
+  # is read as an expression, which a constant expression also is.
+  if-generate-construct-or-conditional-statement:
     patterns:
-      - begin: ${keywordStart}${startOfIdentifier}(if)${endOfIdentifier}\s*
+      - include: "#unique-priority"
+      - name: meta.conditional-statement.sv
+        begin: ${keywordStart}${startOfIdentifier}(if)${endOfIdentifier}\s*
         end: ${keywordGroupEnd}
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
         patterns:
-          - contentName: meta.constant-expression.sv
-            begin: (\()\s*
+          - begin: (\()\s*
             end: (\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
             endCaptures:
               "1": { name: punctuation.section.group.end.sv }
             patterns:
-              - include: "#constant-expression"
+              - include: "#cond-predicate"
+              - include: "#expression"
       - match: ${keywordStart}${startOfIdentifier}(else)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.$1.sv }
-  case-generate-construct:
-    begin: (?=${startOfIdentifier}(case)${endOfIdentifier})
-    end: ${startOfIdentifier}(endcase)${endOfIdentifier}\s*|${closersFailSafe}
-    endCaptures:
-      "1": { name: keyword.control.$1.sv }
+  if-generate-construct:
+    readBy: if-generate-construct-or-conditional-statement
+  case-generate-construct-or-case-statement:
     patterns:
-      - name: meta.case-generate-construct-header.sv
-        begin: ${keywordStart}${startOfIdentifier}(case)${endOfIdentifier}\s*
-        end: ${keywordGroupEnd}
-        beginCaptures:
+      - include: "#unique-priority"
+      - name: meta.case-statement.sv
+        begin: (?=${startOfIdentifier}(${case-keyword})${endOfIdentifier})
+        end: ${startOfIdentifier}(endcase)${endOfIdentifier}\s*|${closersFailSafe}
+        endCaptures:
           "1": { name: keyword.control.$1.sv }
         patterns:
-          - contentName: meta.constant-expression.sv
-            begin: (\()\s*
-            end: (\))|${statementsFailSafe}
+          - name: meta.case-statement-header.sv
+            begin: ${startOfIdentifier}(${case-keyword})${endOfIdentifier}\s*
+            end: ${keywordGroupEnd}
             beginCaptures:
-              "1": { name: punctuation.section.group.begin.sv }
-            endCaptures:
-              "1": { name: punctuation.section.group.end.sv }
+              "1": { name: keyword.control.$1.sv }
             patterns:
-              - include: "#constant-expression"
-      - name: meta.case-generate-construct-body.sv
-        begin: ${keywordGroupBodyStart}
-        end: ${closersFailSafe}
-        patterns:
-          - include: "#case-generate-item"
+              - begin: (\()\s*
+                end: (\))|${statementsFailSafe}
+                beginCaptures:
+                  "1": { name: punctuation.section.group.begin.sv }
+                endCaptures:
+                  "1": { name: punctuation.section.group.end.sv }
+                patterns:
+                  - include: "#case-expression"
+          - name: meta.case-statement-body.sv
+            begin: ${keywordGroupBodyStart}
+            end: ${closersFailSafe}
+            patterns:
+              - match: ${startOfIdentifier}(matches)${endOfIdentifier}\s*
+                captures:
+                  "1": { name: keyword.control.matches.sv }
+              - match: ${startOfIdentifier}(inside)${endOfIdentifier}\s*
+                captures:
+                  "1": { name: keyword.control.$1.sv }
+              # Each kind of item may be the default, and an item of case
+              # matches may hold "&&&", which an expression would read as "&&".
+              # "default clocking" and "default disable" start an item instead.
+              - match: ${startOfIdentifier}(default)${endOfIdentifier}(?!\s*${startOfIdentifier}(?:clocking|disable)${endOfIdentifier})\s*
+                captures:
+                  "1": { name: keyword.control.default.sv }
+              - match: (\&\&\&)\s*
+                captures:
+                  "1": { name: keyword.operator.andandand.sv }
+              # A name right after the colon of a label and followed by a colon
+              # of its own labels the block or the assertion after it
+              - match: (?<!\:)(\:)(?!\:)\s*(?:(${identifierNotKeyword})\s*(\:)(?!\:)\s*)?
+                captures:
+                  "1": { name: punctuation.separator.colon.sv }
+                  "2":
+                    patterns:
+                      - include: "#block-identifier"
+                  "3": { name: punctuation.separator.colon.sv }
+              # A name followed by "," or ":" is a label. The rules for module
+              # items and statements below would read it as the label of a
+              # statement or an assertion.
+              - match: (?<!\.)(${identifierNotKeyword})(?=\s*(?:\,|\:(?!\:)))
+                captures:
+                  "1":
+                    patterns:
+                      - include: "#identifier"
+              # What follows a label is the generate block of a case generate
+              # item or the statement of a case item, which a generate item
+              # reads too. It comes before the rest of a label, since an
+              # instance or a declaration starts with two names, which an
+              # expression would read as a type and a call.
+              - include: "#generate-item"
+              - include: "#case-pattern-item"
+              - include: "#case-item"
+              - include: "#case-inside-item"
+  case-generate-construct:
+    readBy: case-generate-construct-or-case-statement
   case-generate-item:
-    patterns:
-      - match: ${startOfIdentifier}(default)${endOfIdentifier}\s*
-        captures:
-          "1": { name: keyword.control.default.sv }
-      - include: "#constant-expression"
-      - include: "#colon"
-      - include: "#generate-block"
+    readBy: case-generate-construct-or-case-statement
   generate-block:
-    patterns:
-      - include: "#generate-item"
-      - match: (${identifier})\s*(\:)\s*(?!\:)
-        captures:
-          "1":
-            patterns:
-              - include: "#block-identifier"
-          "2": { name: punctuation.separator.colon.sv }
-      - match: ${keywordStart}${startOfIdentifier}(begin)${endOfIdentifier}\s*
-        captures:
-          "1": { name: keyword.control.begin.sv }
-      - match: ${keywordStart}${startOfIdentifier}(end)${endOfIdentifier}\s*
-        captures:
-          "1": { name: keyword.control.end.sv }
-      - match: (\:)\s*(${identifier})\s*
-        captures:
-          "1": { name: punctuation.separator.colon.sv }
-          "2":
-            patterns:
-              - include: "#block-identifier"
+    readBy: seq-block
   generate-item:
     patterns:
+      - include: "#data-declaration-or-module-instantiation"
       - include: "#module-or-generate-item"
       - include: "#interface-or-generate-item"
       - include: "#checker-or-generate-item"
@@ -4528,26 +4556,7 @@ repository:
           - include: "#hierarchical-block-identifier"
   # A.6.6 Conditional statements
   conditional-statement:
-    patterns:
-      - include: "#unique-priority"
-      - name: meta.conditional-statement.sv
-        begin: ${keywordStart}${startOfIdentifier}(if)${endOfIdentifier}\s*
-        end: ${keywordGroupEnd}
-        beginCaptures:
-          "1": { name: keyword.control.$1.sv }
-        patterns:
-          - begin: (\()\s*
-            end: (\))|${statementsFailSafe}
-            beginCaptures:
-              "1": { name: punctuation.section.group.begin.sv }
-            endCaptures:
-              "1": { name: punctuation.section.group.end.sv }
-            patterns:
-              - include: "#cond-predicate"
-              - include: "#expression"
-      - match: ${keywordStart}${startOfIdentifier}(else)${endOfIdentifier}\s*
-        captures:
-          "1": { name: keyword.control.$1.sv }
+    readBy: if-generate-construct-or-conditional-statement
   unique-priority:
     match: (?<!\.)${startOfIdentifier}(unique|unique0|priority)${endOfIdentifier}\s*
     captures:
@@ -4570,74 +4579,27 @@ repository:
       - include: "#pattern"
   # A.6.7 Case statements
   case-statement:
-    patterns:
-      - include: "#unique-priority"
-      - name: meta.case-statement.sv
-        begin: (?=${startOfIdentifier}(${case-keyword})${endOfIdentifier})
-        end: ${startOfIdentifier}(endcase)${endOfIdentifier}\s*|${closersFailSafe}
-        endCaptures:
-          "1": { name: keyword.control.$1.sv }
-        patterns:
-          - name: meta.case-statement-header.sv
-            begin: ${startOfIdentifier}(${case-keyword})${endOfIdentifier}\s*
-            end: ${keywordGroupEnd}
-            beginCaptures:
-              "1": { name: keyword.control.$1.sv }
-            patterns:
-              - begin: (\()\s*
-                end: (\))|${statementsFailSafe}
-                beginCaptures:
-                  "1": { name: punctuation.section.group.begin.sv }
-                endCaptures:
-                  "1": { name: punctuation.section.group.end.sv }
-                patterns:
-                  - include: "#case-expression"
-          - name: meta.case-statement-body.sv
-            begin: ${keywordGroupBodyStart}
-            end: ${closersFailSafe}
-            patterns:
-              - match: ${startOfIdentifier}(matches)${endOfIdentifier}\s*
-                captures:
-                  "1": { name: keyword.control.matches.sv }
-              - match: ${startOfIdentifier}(inside)${endOfIdentifier}\s*
-                captures:
-                  "1": { name: keyword.control.$1.sv }
-              - include: "#case-pattern-item"
-              - include: "#case-item"
-              - include: "#case-inside-item"
+    readBy: case-generate-construct-or-case-statement
   case-keyword:
     regex: (?:case|casex|casez)
   case-expression:
     readBy: expression
+  # The three kinds of item are read together, so the statement after a label,
+  # the default and the "&&&" of a pattern item are read by the case body
   case-item:
     patterns:
       - include: "#colon"
       - include: "#comma"
-      - match: ${startOfIdentifier}(default)${endOfIdentifier}\s*
-        captures:
-          "1": { name: keyword.control.default.sv }
       - include: "#case-item-expression"
-      - include: "#statement-or-null"
   case-pattern-item:
     patterns:
-      - match: (\&\&\&)\s*
-        captures:
-          "1": { name: keyword.operator.andandand.sv }
       - include: "#colon"
-      - match: ${startOfIdentifier}(default)${endOfIdentifier}\s*
-        captures:
-          "1": { name: keyword.control.default.sv }
       - include: "#expression"
       - include: "#pattern"
-      - include: "#statement-or-null"
   case-inside-item:
     patterns:
       - include: "#colon"
-      - match: ${startOfIdentifier}(default)${endOfIdentifier}\s*
-        captures:
-          "1": { name: keyword.control.default.sv }
       - include: "#range-list"
-      - include: "#statement-or-null"
   case-item-expression:
     readBy: expression
   randcase-statement:
