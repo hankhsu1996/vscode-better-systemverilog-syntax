@@ -27,6 +27,13 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Fix a variable of a parameterized type in a generate block, such as `c #(4) v = 1;`, being highlighted as an instance, which left `= 1` unhighlighted
 - Fix `assign #(1) y = a;` and a gate with a delay, such as `and #(1) g (o, a, b);`, being highlighted as an instance of a module named by the keyword
 - Fix a class scope with parameters at the start of a statement or a declaration, such as `uvm_config_db#(virtual bus_if)::set(...);`, being highlighted as an instance, and the `::` of a nested class after `extends`, such as `extends c #(8)::inner`, not being highlighted (#103)
+- Fix `constraint` and its name not being highlighted in `extern static constraint c;`, also at the top level of a file or in a macro (#93)
+- Fix a constraint prototype whose name or `;` is on a later line, or after a comment, taking in the rest of the class
+- Fix the qualifiers of an extern method, such as `pure` in `extern pure virtual function` or `static` in `extern static function` at the top level of a file, not being highlighted
+- Fix `protected`, `local` or `static` after `virtual`, as in `virtual protected function`, being highlighted as a type
+- Fix the parameter values of a virtual interface type, as in `virtual bus_if #(8) v;`, being highlighted as a delay
+- Fix the constraint block of `randomize() with (x) { ... }` being highlighted as a concatenation
+- Fix a `//` comment that ends in `)` or `}` ending a construct whose group starts on the next line, such as the weights of `dist`
 
 ## [1.4.0] - 2026-10-17
 
