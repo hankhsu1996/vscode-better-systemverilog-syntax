@@ -11,9 +11,11 @@ import {
 // strings, comments, and the file paths of a library map) `//`, `/* */`, and
 // git markers are literal characters, not tokens, so nothing is injected. Only
 // the `define `"..."` construct expands macros, so it alone keeps the
-// compiler-directive include.
+// compiler-directive include. Macro text is code.
+const CODE_INCLUDES = ["#comment", "#compiler-directive", "#git-conflict-marker"];
 const INJECTED_INCLUDES: Record<ContextKind, string[]> = {
-  code: ["#comment", "#compiler-directive", "#git-conflict-marker"],
+  code: CODE_INCLUDES,
+  macroText: CODE_INCLUDES,
   literal: [],
   macroString: ["#compiler-directive"],
 };
@@ -21,9 +23,8 @@ const INJECTED_INCLUDES: Record<ContextKind, string[]> = {
 export class IncludePrependVisitor implements TmLanguageVisitor {
   visitBeginEnd(node: TmLanguagePatternBeginEnd): void {
     // contextKind is authored in YAML, so validate the raw value rather than
-    // trusting the compile-time type, and never emit it into the grammar.
+    // trusting the compile-time type.
     const raw: unknown = node.contextKind;
-    delete node.contextKind;
 
     if (raw !== undefined && !isContextKind(raw)) {
       throw new Error(
