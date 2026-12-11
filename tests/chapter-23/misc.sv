@@ -5,7 +5,7 @@
 module Test;
   bind cpu fpu_props fpu_rules_1(a,b,c);
 //^^^^ 	keyword.control.bind.sv
-//     ^^^ variable.other.sv
+//     ^^^ entity.name.type.sv
 //         ^^^^^^^^^ entity.name.type.sv
 //                   ^^^^^^^^^^^ variable.other.sv
 //                               ^ variable.other.sv
@@ -36,7 +36,7 @@ module Test;
 
   bind cr_unit range r1(c_clk,c_en,v_low,(in1&&in2));
 //^^^^ 	keyword.control.bind.sv
-//     ^^^^^^^ variable.other.sv
+//     ^^^^^^^ entity.name.type.sv
 //             ^^^^^ entity.name.type.sv
 //                   ^^ variable.other.sv
 //                      ^^^^^ variable.other.sv
@@ -47,7 +47,7 @@ module Test;
 
   bind targetmod
 //^^^^ 	keyword.control.bind.sv
-//     ^^^^^^^^^ variable.other.sv
+//     ^^^^^^^^^ entity.name.type.sv
   mycheck #(.param1(const4), .param2(8'h44))
 //^^^^^^^ entity.name.type.sv
 //           ^^^^^^ variable.parameter.sv

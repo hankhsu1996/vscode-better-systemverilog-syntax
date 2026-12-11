@@ -50,7 +50,18 @@ variables:
   # A token that closes a block or a bracket. While a region is open the end of
   # the region around it is not tried, and a region cannot know which block
   # holds it, so a region whose code is unfinished ends at any of these.
-  closersFailSafe: (?=${startOfIdentifier}(?:end|endcase|endchecker|endclass|endclocking|endconfig|endfunction|endgenerate|endgroup|endinterface|endmodule|endpackage|endprimitive|endprogram|endproperty|endsequence|endspecify|endtable|endtask|join|join_any|join_none)${endOfIdentifier})|(?=[)\]}])
+  blockClosersFailSafe: (?=${startOfIdentifier}(?:end|endcase|endchecker|endclass|endclocking|endconfig|endfunction|endgenerate|endgroup|endinterface|endmodule|endpackage|endprimitive|endprogram|endproperty|endsequence|endspecify|endtable|endtask|join|join_any|join_none)${endOfIdentifier})|(?=[)\]}])
+  # A coverpoint or a cross starts an item of a covergroup and stands nowhere
+  # else, so it ends whatever the item before it left open
+  coverageItemsFailSafe: (?=${startOfIdentifier}(?:coverpoint|cross)${endOfIdentifier})
+  # Every region ends at both, except the covergroup that holds the items
+  closersFailSafe: ${blockClosersFailSafe}|${coverageItemsFailSafe}
+  # The label before a coverpoint or a cross is a name and one colon (A.2.11),
+  # unlike the "::" of a scope or the ":" of a condition. A coverpoint, a cross
+  # and a list of bins left open end before it, and the regions inside them end
+  # after it, since a name tried at every end slows every line. A data type or
+  # an attribute before the label stays with the item before.
+  coverageLabelFailSafe: (?=${identifier}\s*\:\s*${startOfIdentifier}(?:coverpoint|cross)${endOfIdentifier})
   # Inside a config, the start of the next statement ends an unfinished one
   configItemsFailSafe: (?=${startOfIdentifier}(?:design|default|instance|cell|localparam)${endOfIdentifier})|${closersFailSafe}
   # A statement keyword that a property never holds. A property has its own
@@ -91,6 +102,9 @@ variables:
   # The same for `with`, which takes a group, a group in braces, the first and
   # then the second, or a range in brackets
   keywordGroupThenBracesEnd: (?<=[}\]])|(?=(?!${commentStart})[^\s({\[])
+  # The same for `new`, which takes brackets, a group, or the first and then
+  # the second
+  keywordBracketsThenGroupEnd: (?<=\))|(?=(?!${commentStart})[^\s(\[])
   # A prefix such as `#`, `##` or `@` before one operand, a name, a number, a
   # group, a range or `*`, is a region from the prefix whose children take no
   # space after the operand. It ends after the operand's last character unless a
@@ -585,20 +599,29 @@ repository:
     patterns:
       - include: "#port-direction"
       - include: "#variable-port-type"
+  # An interface, or the keyword interface, and a modport after a dot. The
+  # modport's name may stand on a later line than the dot.
   interface-port-header:
     patterns:
-      - match: ${startOfIdentifier}(interface)${endOfIdentifier}
+      - match: ${startOfIdentifier}(interface)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.type.interface.sv }
-      - include: "#dot"
-      - match: (${identifierNotKeyword})
+      - match: (${identifierNotKeyword})\s*(?=\.)
         captures:
           "1": { name: entity.name.type.interface.sv }
+      - begin: (\.)\s*
+        end: (${identifierNotKeyword})\s*|${anyTokenEnd}
+        applyEndPatternLast: 1
+        beginCaptures:
+          "1": { name: punctuation.accessor.dot.sv }
+        endCaptures:
+          "1": { name: entity.name.type.sv }
+  # A name followed by a dot is an interface, and never a net type
   ansi-port-declaration:
     patterns:
       - include: "#port-identifier"
-      - include: "#net-port-header"
       - include: "#interface-port-header"
+      - include: "#net-port-header"
       - include: "#variable-port-header"
       - include: "#dimension"
       - name: meta.ansi-port-declaration.sv
@@ -745,33 +768,32 @@ repository:
       "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#list-of-defparam-assignments"
+  # The name after bind, which may stand on a later line, is a module or an
+  # interface, and a colon before its instances may follow. A simple name with
+  # no colon may also name an instance (23.11), and is read as a module or an
+  # interface, as in every example there. A name followed by a dot or a bracket
+  # starts the hierarchical name or the select of an instance.
   bind-directive:
     name: meta.bind-directive.sv
-    begin: ${keywordStart}${startOfIdentifier}(bind)${endOfIdentifier}\s*
+    begin: (?=${keywordStart}${startOfIdentifier}bind${endOfIdentifier})
     end: (\;)\s*|${closersFailSafe}
-    beginCaptures:
-      "1": { name: keyword.control.bind.sv }
     endCaptures:
       "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
-      - match: (${identifier})\s*(?=\s*(\:))
-        captures:
+      - begin: ${keywordStart}${startOfIdentifier}(bind)${endOfIdentifier}\s*
+        end: (${identifierNotKeyword})(?![.\[])\s*|${anyTokenEnd}
+        applyEndPatternLast: 1
+        beginCaptures:
+          "1": { name: keyword.control.bind.sv }
+        endCaptures:
           "1": { name: entity.name.type.sv }
+      - include: "#colon"
       - include: "#bind-instantiation"
       - include: "#bind-target-instance-list"
-      - include: "#bind-target-scope"
   bind-target-scope:
-    patterns:
-      - include: "#module-identifier"
-      - include: "#interface-identifier"
+    fragmentOf: bind-directive
   bind-target-instance:
     patterns:
-      - begin: (\,)\s*
-        end: \s
-        beginCaptures:
-          "1": { name: punctuation.separator.comma.sv }
-        patterns:
-          - include: "#hierarchical-identifier"
       - match: (\$root)\s*
         captures:
           "1": { name: variable.language.root.sv }
@@ -984,12 +1006,14 @@ repository:
       - include: "#local-parameter-declaration"
       - include: "#parameter-declaration"
       - include: "#semicolon"
+  # A constant property names one constant and gives it a constant expression
+  # (A.1.9). A comma makes it a data declaration, whose later names take an
+  # ordinary expression (A.2.4), so the region ends there.
   class-property:
     patterns:
       - include: "#property-qualifier"
-      - include: "#data-declaration"
       - begin: ${keywordStart}${startOfIdentifier}(const)${endOfIdentifier}\s*
-        end: (\;)\s*|${closersFailSafe}
+        end: (\;)\s*|(?=\,)|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.const.sv }
         endCaptures:
@@ -1005,6 +1029,7 @@ repository:
             patterns:
               - include: "#constant-expression"
           - include: "#data-type"
+      - include: "#data-declaration"
       - name: meta.assignments.sv
         begin: (\=)(?!\=)\s*
         end: ${assignmentEnd}
@@ -1548,14 +1573,14 @@ repository:
     patterns:
       # A name before the "'", a type or a constant that gives the width, is
       # read by #casting-type-identifier in A.8.4, and void is here for
-      # void'(f())
+      # void'(f()). A const not right before the "'" starts a declaration.
       - include: "#integer-type"
       - include: "#non-integer-type"
       - include: "#signing"
       - match: ${startOfIdentifier}(void|string)${endOfIdentifier}\s*
         captures:
           "1": { name: entity.name.type.sv }
-      - match: ${startOfIdentifier}(const)${endOfIdentifier}\s*
+      - match: ${startOfIdentifier}(const)${endOfIdentifier}(?=\')
         captures:
           "1": { name: storage.modifier.const.sv }
   data-type:
@@ -1791,14 +1816,16 @@ repository:
       - match: ${startOfIdentifier}(soft)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.soft.sv }
+  # The default value of a member is a constant expression (7.2.2)
   struct-union-member:
     patterns:
-      - begin: (\=)(?!\=)\s*
+      - contentName: meta.constant-expression.sv
+        begin: (\=)(?!\=)\s*
         end: ${assignmentEnd}
         beginCaptures:
           "1": { name: keyword.operator.assignment.sv }
         patterns:
-          - include: "#expression"
+          - include: "#constant-expression"
       - include: "#attribute-instance"
       - include: "#random-qualifier"
       - include: "#list-of-variable-decl-assignments"
@@ -1806,12 +1833,13 @@ repository:
       - include: "#data-type-or-void"
   tagged-union-member:
     patterns:
-      - begin: (\=)(?!\=)\s*
+      - contentName: meta.constant-expression.sv
+        begin: (\=)(?!\=)\s*
         end: ${assignmentEnd}
         beginCaptures:
           "1": { name: keyword.operator.assignment.sv }
         patterns:
-          - include: "#expression"
+          - include: "#constant-expression"
       - include: "#attribute-instance"
       - include: "#random-qualifier"
       - include: "#list-of-tagged-variable-decl-assignments"
@@ -2060,28 +2088,28 @@ repository:
       - match: (${identifierNotKeyword})\s*(?=\=|\,|\;|((\[[^\[\]]*?\]\s*)+(\=|\,|\;)))
         captures:
           "1": { name: variable.other.constant.sv }
+  # The size of a dynamic array in brackets and the array it copies in a group,
+  # or the arguments of a constructor in a group, each of which may stand on a
+  # later line (A.2.4). The class scope before new and the object after it that
+  # a copy is made of are read as an expression's. After a dot, new is a method.
   class-new:
+    name: meta.class-new.sv
+    begin: (?<!\.)${startOfIdentifier}(new)${endOfIdentifier}\s*
+    end: ${keywordBracketsThenGroupEnd}
+    beginCaptures:
+      "1": { name: entity.name.function.sv }
     patterns:
-      - include: "#class-scope"
-      - match: ${keywordStart}${startOfIdentifier}(new)${endOfIdentifier}\s*
-        captures:
-          "1": { name: entity.name.function.sv }
-      - name: meta.class-new.sv
-        begin: (\()\s*
-        end: (\))\s*|${statementsFailSafe}
+      - include: "#dimension"
+      - begin: (\()\s*
+        end: (\))|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
           "1": { name: punctuation.section.group.end.sv }
         patterns:
           - include: "#list-of-arguments"
-      - include: "#expression"
   dynamic-array-new:
-    patterns:
-      - match: ${keywordStart}${startOfIdentifier}(new)${endOfIdentifier}\s*
-        captures:
-          "1": { name: entity.name.function.sv }
-      - include: "#dimension"
+    readBy: class-new
   # A.2.5 Declaration ranges
   # Reads every dimension below, and a bit select and a part select too, since
   # each is an expression or a range in brackets
@@ -2222,6 +2250,7 @@ repository:
       - include: "#dpi-function-import-property"
       - include: "#dpi-task-import-property"
       - include: "#c-identifier"
+      - include: "#equals"
       - include: "#function-identifier"
       - include: "#task-identifier"
   dpi-spec-string:
@@ -2234,10 +2263,7 @@ repository:
         captures:
           "1": { name: storage.modifier.$1.sv }
   dpi-task-import-property:
-    patterns:
-      - match: ${startOfIdentifier}(context)${endOfIdentifier}\s*
-        captures:
-          "1": { name: storage.modifier.$1.sv }
+    readBy: dpi-function-import-property
   dpi-function-proto:
     readBy: function-prototype
   dpi-task-proto:
@@ -2306,22 +2332,26 @@ repository:
         patterns:
           - include: "#expression"
       - include: "#data-type-or-implicit"
+  # A port passed by reference may be static (13.5.2)
   tf-port-direction:
     patterns:
       - match: ${startOfIdentifier}(const)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.$1.sv }
-      - match: ${startOfIdentifier}(ref)${endOfIdentifier}\s*
-        captures:
+      - begin: ${startOfIdentifier}(ref)${endOfIdentifier}\s*
+        end: ${anyTokenEnd}
+        applyEndPatternLast: 1
+        beginCaptures:
           "1": { name: storage.modifier.$1.sv }
+        patterns:
+          - match: ${startOfIdentifier}(static)${endOfIdentifier}\s*
+            captures:
+              "1": { name: storage.modifier.$1.sv }
       - include: "#port-direction"
   tf-port-declaration:
     patterns:
       - include: "#attribute-instance"
       - include: "#tf-port-direction"
-      - match: ${startOfIdentifier}(var)${endOfIdentifier}\s*
-        captures:
-          "1": { name: storage.modifier.var.sv }
       - include: "#list-of-tf-variable-identifiers"
       - include: "#data-type-or-implicit"
       - include: "#semicolon"
@@ -2509,16 +2539,19 @@ repository:
     readBy: immediate-or-concurrent-assertion-statement
   property-instance:
     patterns:
-      - include: "#ps-or-hierarchical-property-identifier"
+      # A function call here starts as an instance with arguments does, and
+      # the arguments of an instance hold any expression, so this reads both
       - name: meta.property-instance.sv
-        begin: (\()\s*
+        begin: (${functionIdentifier})\s*(\()\s*
         end: (\))\s*|${propertyFailSafe}
         beginCaptures:
-          "1": { name: punctuation.section.group.begin.sv }
+          "1": { name: entity.name.function.sv }
+          "2": { name: punctuation.section.group.begin.sv }
         endCaptures:
           "1": { name: punctuation.section.group.end.sv }
         patterns:
           - include: "#property-list-of-arguments"
+      - include: "#ps-or-hierarchical-property-identifier"
   property-list-of-arguments:
     patterns:
       # The name and the group may each stand on a later line, so the dot
@@ -2614,7 +2647,7 @@ repository:
       - include: "#sequence-formal-type"
       - match: ${startOfIdentifier}(property)${endOfIdentifier}\s*
         captures:
-          "1": { name: entity.name.type.sv }
+          "1": { name: storage.type.property.sv }
   # The parenthesized property of an assertion statement, as the group of a
   # region from the keyword that ends at keywordGroupEnd
   property-spec-group:
@@ -2800,8 +2833,8 @@ repository:
               "1": { name: punctuation.section.group.end.sv }
             patterns:
               - include: "#expression-or-dist"
-      - include: "#sequence-expr"
       - include: "#property-instance"
+      - include: "#sequence-expr"
       - include: "#clocking-event"
   property-case-item:
     patterns:
@@ -2880,7 +2913,7 @@ repository:
     patterns:
       - match: ${startOfIdentifier}(sequence)${endOfIdentifier}\s*
         captures:
-          "1": { name: entity.name.type.sv }
+          "1": { name: storage.type.sequence.sv }
       - match: ${startOfIdentifier}(untyped)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.$1.sv }
@@ -2931,9 +2964,9 @@ repository:
         captures:
           "1": { name: keyword.other.within.sv }
       - include: "#boolean-abbrev"
+      - include: "#sequence-instance"
       - include: "#expression-or-dist"
       - include: "#cycle-delay-range"
-      - include: "#sequence-instance"
       - include: "#sequence-abbrev"
       - include: "#clocking-event"
   # "##" and then a range, a group or a primary, which may stand on a later line
@@ -2991,16 +3024,18 @@ repository:
       - include: "#subroutine-call"
   sequence-instance:
     patterns:
-      - include: "#ps-or-hierarchical-sequence-identifier"
+      # As in #property-instance
       - name: meta.sequence-instance.sv
-        begin: (\()\s*
+        begin: (${functionIdentifier})\s*(\()\s*
         end: (\))\s*|${statementsFailSafe}
         beginCaptures:
-          "1": { name: punctuation.section.group.begin.sv }
+          "1": { name: entity.name.function.sv }
+          "2": { name: punctuation.section.group.begin.sv }
         endCaptures:
           "1": { name: punctuation.section.group.end.sv }
         patterns:
           - include: "#sequence-list-of-arguments"
+      - include: "#ps-or-hierarchical-sequence-identifier"
   sequence-list-of-arguments:
     patterns:
       # As in #property-list-of-arguments
@@ -3023,10 +3058,11 @@ repository:
               - include: "#sequence-actual-arg"
       - include: "#sequence-actual-arg"
       - include: "#comma"
+  # A sequence's repetition starts as a select does, so the sequence goes first
   sequence-actual-arg:
     patterns:
-      - include: "#event-expression"
       - include: "#sequence-expr"
+      - include: "#event-expression"
   boolean-abbrev:
     patterns:
       - include: "#consecutive-repetition"
@@ -3103,7 +3139,7 @@ repository:
   covergroup-declaration:
     name: meta.covergroup-declaration.sv
     begin: (?=${startOfIdentifier}(covergroup)${endOfIdentifier}\s*)
-    end: ${startOfIdentifier}(endgroup)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${closersFailSafe}
+    end: ${startOfIdentifier}(endgroup)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${blockClosersFailSafe}
     endCaptures:
       "1": { name: storage.type.covergroup.sv }
       "2": { name: punctuation.separator.colon.sv }
@@ -3129,7 +3165,7 @@ repository:
           - include: "#coverage-event"
       - name: meta.covergroup-declaration-body.sv
         begin: (\;)\s*
-        end: ${closersFailSafe}
+        end: ${blockClosersFailSafe}
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
@@ -3250,25 +3286,38 @@ repository:
         captures:
           "1": { name: variable.other.sv }
           "2": { name: punctuation.separator.colon.sv }
+      # Braces right after the keyword start the expression, and other braces
+      # are read as the bins. Right after the keyword can be told only on the
+      # keyword's own line, so braces that start the expression on a later line
+      # read as bins, and so does a concatenation after an operator, as in
+      # `a + {b, c}`. The coverpoint ends at the brace that closes its bins,
+      # which it reads itself, since a brace that closes the expression looks
+      # the same from behind.
       - name: meta.cover-point.sv
         begin: ${startOfIdentifier}(coverpoint)${endOfIdentifier}\s*
-        end: (?<=\;|\})|(?=${startOfIdentifier}(coverpoint|cross|endgroup)${endOfIdentifier})|(?=${identifier}\s*\:)|${closersFailSafe}
+        end: (\})\s*|(?<=\;)|${coverageLabelFailSafe}|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.type.coverpoint.sv }
+        endCaptures:
+          "1": { name: meta.bins-or-empty.sv punctuation.section.braces.end.sv }
         patterns:
+          - begin: \G(?=\{)
+            end: (?<=\}\s*)|${statementsFailSafe}
+            patterns:
+              - include: "#concatenation"
           - include: "#coverage-iff"
-          - include: "#expression"
           - include: "#bins-or-empty"
+          - include: "#expression"
       - include: "#data-type-or-implicit"
   bins-or-empty:
     patterns:
+      # The closing brace is read by the coverpoint. Left open, the bins end
+      # where the coverpoint does.
       - name: meta.bins-or-empty.sv
         begin: (\{)\s*
-        end: (\})\s*|${statementsFailSafe}
+        end: (?=\})|${coverageLabelFailSafe}|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.braces.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.braces.end.sv }
         patterns:
           - include: "#attribute-instance"
           - include: "#bins-or-options"
@@ -3366,7 +3415,7 @@ repository:
           - include: "#repeat-range"
       - include: "#trans-item"
   trans-item:
-    readBy: covergroup-range-list
+    readBy: range-list
   repeat-range:
     patterns:
       - include: "#colon"
@@ -3374,7 +3423,7 @@ repository:
   cover-cross:
     patterns:
       - begin: ${startOfIdentifier}(cross)${endOfIdentifier}\s*
-        end: (?<=\;|\})|(?=${startOfIdentifier}(coverpoint|cross|endgroup)${endOfIdentifier})|(?=${identifier}\s*\:)|${closersFailSafe}
+        end: (?<=\;|\})|${coverageLabelFailSafe}|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.type.cross.sv }
         patterns:
@@ -3503,22 +3552,12 @@ repository:
       - include: "#cover-point-identifier"
       - include: "#dot"
       - include: "#bin-identifier"
+  # A covergroup expression is an expression, so these are a range list and a
+  # value range
   covergroup-range-list:
-    patterns:
-      - include: "#covergroup-value-range"
-      - include: "#comma"
+    readBy: range-list
   covergroup-value-range:
-    patterns:
-      - include: "#covergroup-expression"
-      - begin: (\[)\s*
-        end: (\])\s*|${statementsFailSafe}
-        beginCaptures:
-          "1": { name: punctuation.section.brackets.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.brackets.end.sv }
-        patterns:
-          - include: "#colon"
-          - include: "#covergroup-expression"
+    readBy: value-range
   with-covergroup-expression:
     readBy: expression
   set-covergroup-expression:
@@ -4153,7 +4192,9 @@ repository:
     readBy: hierarchical-instance
   # A.6 Behavioral statements
   # A.6.1 Continuous assignment and net alias statements
-  # A strength is read in the region "assign" opens, as after a net type
+  # A strength and a delay are read in the region "assign" opens, as after a
+  # net type, and so is an assignment pattern on the left side, which an
+  # expression would read as an ordinary pattern (A.8.5)
   continuous-assign:
     patterns:
       - begin: ${keywordStart}${startOfIdentifier}(assign)${endOfIdentifier}\s*
@@ -4163,8 +4204,9 @@ repository:
           "1": { name: keyword.control.assign.sv }
         patterns:
           - include: "#drive-strength"
-      - include: "#delay3"
-      - include: "#delay-control"
+          - include: "#delay3"
+          - include: "#delay-control"
+          - include: "#assignment-pattern-net-lvalue"
   # The item list that holds an assign reads what follows it
   list-of-net-assignments:
     readBy: package-or-generate-item-declaration
@@ -4305,8 +4347,6 @@ repository:
     patterns:
       - include: "#statement"
       - include: "#attribute-instance"
-      - match: \;
-        name: punctuation.terminator.semicolon.sv
   statement:
     patterns:
       - match: (?<!\.)(${identifierNotKeyword})\s*(\:)\s*(?!\:)
@@ -4436,11 +4476,11 @@ repository:
         patterns:
           - include: "#event-expression"
       - include: "#edge-identifier"
+      - include: "#sequence-instance"
       - include: "#expression"
       - match: ${startOfIdentifier}(iff)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.control.iff.sv }
-      - include: "#sequence-instance"
       - match: ${startOfIdentifier}(or)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.or.sv }
@@ -4599,9 +4639,25 @@ repository:
     patterns:
       - include: "#comma"
       - include: "#value-range"
+  # A value, or in brackets a range or a value with a tolerance (11.4.13). A
+  # bracket right after an operand is the operand's select.
   value-range:
     patterns:
-      - include: "#dimension"
+      - begin: (?<![\w$)\]])(\[)\s*
+        end: (\])\s*|${statementsFailSafe}
+        beginCaptures:
+          "1": { name: punctuation.section.brackets.begin.sv }
+        endCaptures:
+          "1": { name: punctuation.section.brackets.end.sv }
+        patterns:
+          - match: (\+\/\-|\+\%\-)\s*
+            captures:
+              "1": { name: keyword.operator.tolerance.sv }
+          - match: (\$)(?!${identifierCharacter})\s*
+            captures:
+              "1": { name: constant.numeric.dollar.sv }
+          - include: "#colon"
+          - include: "#expression"
       - include: "#expression"
   # A.6.7.1 Patterns
   # We mix pattern and assignment-pattern together.
@@ -4648,26 +4704,7 @@ repository:
               "1":
                 patterns:
                   - include: "#identifier"
-      - match: ${startOfIdentifier}(default)${endOfIdentifier}\s*
-        name: keyword.other.default.sv
       - include: "#pattern"
-      - name: meta.assignment-pattern-replication.sv
-        begin: (?<=[^{,'\s])\s*(\{)\s*
-        end: (\})\s*|${statementsFailSafe}
-        beginCaptures:
-          "1": { name: punctuation.section.braces.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.braces.end.sv }
-        patterns:
-          - include: "#comma"
-          - include: "#expression"
-      - name: meta.assignment-pattern-key-value.sv
-        begin: (\:)\s*
-        end: (?=,)|${closersFailSafe}
-        beginCaptures:
-          "1": { name: punctuation.separator.colon.sv }
-        patterns:
-          - include: "#expression"
       - include: "#expression"
       - include: "#structure-pattern-key"
       - include: "#array-pattern-key"
@@ -4772,15 +4809,9 @@ repository:
     patterns:
       - include: "#concurrent-assertion-item"
       - include: "#deferred-immediate-assertion-item"
+  # Its label and statement are read as a concurrent item's are
   deferred-immediate-assertion-item:
-    patterns:
-      - match: (?<!\.)(${identifierNotKeyword})\s*(\:)\s*(?!\:)
-        captures:
-          "1":
-            patterns:
-              - include: "#block-identifier"
-          "2": { name: punctuation.separator.colon.sv }
-      - include: "#deferred-immediate-assertion-statement"
+    readBy: concurrent-assertion-item
   procedural-assertion-statement:
     patterns:
       - include: "#concurrent-assertion-statement"
@@ -4883,16 +4914,10 @@ repository:
     patterns:
       - include: "#edge-identifier"
       - include: "#delay-control"
+  # Its "<=" is a nonblocking assignment's, and the statement around it reads
+  # the cycle delay and the operands
   clocking-drive:
-    patterns:
-      - include: "#clockvar-expression"
-      - begin: (\<\=)\s*
-        end: (?=\;)|${statementsFailSafe}
-        beginCaptures:
-          "1": { name: keyword.operator.assignment.sv }
-        patterns:
-          - include: "#cycle-delay"
-          - include: "#expression"
+    readBy: nonblocking-assignment
   # As #cycle-delay-range, with a number, a name or a group after "##"
   cycle-delay:
     begin: (\#\#)\s*
@@ -4914,10 +4939,9 @@ repository:
           "1": { name: variable.other.sv }
   clockvar:
     readBy: hierarchical-identifier
+  # A statement's left side is read as an expression
   clockvar-expression:
-    patterns:
-      - include: "#clockvar"
-      - include: "#select"
+    readBy: expression
   # A.6.12 Randsequence
   randsequence-statement:
     begin: (?=${startOfIdentifier}(randsequence)${endOfIdentifier})
@@ -5280,11 +5304,9 @@ repository:
     patterns:
       - include: "#input-port-identifier"
       - include: "#inout-port-identifier"
-      # interface_identifier . port_identifier
-      - match: (${identifier})(\.)
-        captures:
-          "1": { name: variable.other.sv }
-          "2": { name: punctuation.accessor.dot.sv }
+      # interface_identifier . port_identifier, whose interface name the
+      # rules above read
+      - include: "#dot"
       - include: "#port-identifier"
   output-identifier:
     readBy: input-identifier
@@ -5870,7 +5892,6 @@ repository:
     endCaptures:
       "1": { name: punctuation.section.braces.end.sv }
     patterns:
-      - include: "#bins-or-options"
       # The slice size between the stream operator and the braces is a
       # constant expression (11.4.14)
       - contentName: meta.constant-expression.sv
@@ -5918,9 +5939,6 @@ repository:
   array-range-expression:
     patterns:
       - include: "#expression"
-      - match: (\:)\s*
-        captures:
-          "1": { name: punctuation.separator.colon.sv }
       - match: (\+\:)\s*
         captures:
           "1": { name: punctuation.separator.pluscolon.sv }
@@ -5934,7 +5952,7 @@ repository:
     readBy: subroutine-call
   tf-call:
     name: meta.tf-call.sv
-    begin: (?<!${simpleIdentifierCore}\s+)(${functionIdentifier}|${startOfIdentifier}new${endOfIdentifier})\s*(\()\s*
+    begin: (?<!${simpleIdentifierCore}\s+)(${functionIdentifier})\s*(\()\s*
     end: (\))\s*|${statementsFailSafe}
     beginCaptures:
       "1": { name: entity.name.function.sv }
@@ -6191,23 +6209,16 @@ repository:
       - include: "#select"
       - include: "#empty-unpacked-array-concatenation"
       - include: "#concatenation"
-      - begin: (\[)\s*
-        end: (\])\s*|${statementsFailSafe}
-        beginCaptures:
-          "1": { name: punctuation.section.brackets.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.brackets.end.sv }
-        patterns:
-          - include: "#range-expression"
       - include: "#function-subroutine-call"
       - include: "#type-reference"
       - include: "#cast"
       - include: "#assignment-pattern-expression"
       - include: "#streaming-concatenation"
       - include: "#sequence-method-call"
-      - match: ${startOfIdentifier}(this)${endOfIdentifier}\s*
-        captures:
-          "1": { name: variable.language.this.sv }
+      # The syntax puts new only on the right of an assignment or an initializer
+      # (A.2.4, A.6.2), but new is a keyword and means nothing else where an
+      # expression holds it
+      - include: "#class-new"
       - match: (\$)(?!${identifierCharacter})\s*
         captures:
           "1": { name: variable.language.dollar.sv }
@@ -6679,9 +6690,7 @@ repository:
   modport-identifier:
     readBy: identifier
   module-identifier:
-    match: (?<!\#\s*)(${identifierNotKeyword})(?=\s+${identifier})
-    captures:
-      "1": { name: entity.name.type.sv }
+    fragmentOf: module-ansi-header
   net-identifier:
     readBy: identifier
   nettype-identifier:
@@ -6759,14 +6768,6 @@ repository:
   ps-type-identifier:
     patterns:
       - include: "#type-identifier"
-      # "local ::", whose "::" may stand on a later line
-      - begin: ${startOfIdentifier}(local)${endOfIdentifier}\s*
-        end: (::)\s*|${anyTokenEnd}
-        applyEndPatternLast: 1
-        beginCaptures:
-          "1": { name: keyword.other.local.sv }
-        endCaptures:
-          "1": { name: punctuation.separator.scope-resolution.sv }
       - include: "#package-scope"
       - include: "#class-scope"
   rs-production-identifier:
@@ -6778,9 +6779,7 @@ repository:
         captures:
           "1": { name: variable.other.sv }
   sequence-identifier:
-    match: (${identifierNotKeyword})\s*${variableIdentifierEnd}
-    captures:
-      "1": { name: variable.other.sv }
+    readBy: identifier
   signal-identifier:
     readBy: identifier
   simple-identifier:
@@ -6788,8 +6787,10 @@ repository:
     match: ${simpleIdentifier}
   specparam-identifier:
     readBy: parameter-identifier
+  # $root and $unit name the top of the hierarchy and the compilation unit
+  # (23.3.1, 3.12.1), not a system task or function
   system-tf-identifier:
-    regex: (?:\$${identifierCharacter}+)
+    regex: (?:(?!\$(?:root|unit)${endOfIdentifier})\$${identifierCharacter}+)
   task-identifier:
     readBy: function-identifier
   tf-identifier:
@@ -6848,21 +6849,20 @@ repository:
   macro-resetall:
     match: (`resetall)${endOfIdentifier}
     name: keyword.control.resetall.sv
+  # Only a comment may follow the file name on its line (22.4). In a macro the
+  # file name may be a formal argument.
   macro-include:
+    begin: (`include)${endOfIdentifier}\s*
+    end: $
+    beginCaptures:
+      "1": { name: keyword.control.include.sv }
     patterns:
-      - match: (`include)${endOfIdentifier}\s*(?:(".*")\s*)?
-        captures:
-          "1": { name: keyword.control.include.sv }
-          "2": { name: string.quoted.double.sv }
-      - match: (`include)${endOfIdentifier}\s*(?:(<.*>)\s*)?
-        captures:
-          "1": { name: keyword.control.include.sv }
-          "2": { name: string.quoted.angle.include.sv }
-      # Inside a macro definition, the file name can be a macro argument
-      - match: (`include)${endOfIdentifier}\s*(?:(${simpleIdentifier})\s*)?
-        captures:
-          "1": { name: keyword.control.include.sv }
-          "2": { name: variable.other.sv }
+      - match: \"[^"]*\"
+        name: string.quoted.double.sv
+      - match: <[^>]*>
+        name: string.quoted.angle.include.sv
+      - match: ${simpleIdentifier}
+        name: variable.other.sv
   macro-define:
     patterns:
       # The macro text ends at a newline no backslash continues (22.5.1), and
@@ -6892,32 +6892,22 @@ repository:
     name: punctuation.separator.continuation.sv
   macro-text:
     patterns:
-      # Like a quoted string, it ends at a newline that no backslash escapes
+      # It becomes a string literal where the macro is used (22.5.1), and ends
+      # where the macro text ends, at a newline no backslash precedes
       - name: string.quoted.macro.sv
         contextKind: macroString
         begin: \`\"
-        end: \`\"|(?=\n)
+        end: \`\"|(?<!\\\s*)$
         beginCaptures:
           "0": { name: constant.character.escape.sv }
         endCaptures:
           "0": { name: constant.character.escape.sv }
         patterns:
-          - match: \`\`
-            name: constant.character.escape.sv
           - match: \`\\\`\"
             name: constant.character.escape.sv
-          - match: (?:\\u[0-9a-fA-F]{4}|\\U[0-9a-fA-F]{8})
-            name: constant.character.escape.sv
-          - match: (?:\\[abfnrtv\\\"\'\?])
-            name: constant.character.escape.sv
-          - match: (?:\\[0-7]{1,3})
-            name: constant.character.escape.sv
-          - match: (?:\\x[0-9a-fA-F]{1,2})
-            name: constant.character.escape.sv
+          - include: "#string-escape-seq"
           - match: \%(\d+\$)?[#0\- +']*[,;:_]?((-?\d+)|\*(-?\d+\$)?)?(\.((-?\d+)|\*(-?\d+\$)?)?)?(hh|h|ll|l|j|t|z|q|L|vh|vl|v|hv|hl)?[hHxXdDoObBcClLvVmMpPsStTuUzZieEfFgGaAn%]
             name: constant.other.placeholder.sv
-          - match: \\\n
-            name: punctuation.separator.continuation.sv
       - match: (${identifierNotKeyword})
         captures:
           "1":
@@ -7080,26 +7070,21 @@ repository:
       - include: "#unary-operator"
       - include: "#string-literal"
       - include: "#simple-identifier"
+  # A number, a string literal and a number, each required (22.12). Anything
+  # else on the line is illegal.
   macro-line:
+    begin: (`line)${endOfIdentifier}\s*
+    end: $
+    beginCaptures:
+      "1": { name: keyword.control.line.sv }
     patterns:
-      - match: (`line)${endOfIdentifier}\s*(?:${startOfIdentifier}([0-9]+)${endOfIdentifier}\s*)?(?:([^"\s]+)\s*)?(?:${startOfIdentifier}([0-9]+)${endOfIdentifier}\s*)?
+      - match: ${startOfIdentifier}([0-9]+)${endOfIdentifier}\s*
         captures:
-          "1": { name: keyword.control.line.sv }
-          "2": { name: constant.numeric.integer.sv }
-          "3": { name: invalid.illegal.sv }
-          "4": { name: constant.numeric.integer.sv }
-      - match: (`line)${endOfIdentifier}\s*(?:(\-[0-9]+)${endOfIdentifier}\s*)?(?:(\"[^"]+\")\s*)?(?:${startOfIdentifier}([0-9]+)${endOfIdentifier}\s*)?
+          "1": { name: constant.numeric.integer.sv }
+      - include: "#quoted-string"
+      - match: ([^"\s]+)\s*
         captures:
-          "1": { name: keyword.control.line.sv }
-          "2": { name: invalid.illegal.sv }
-          "3": { name: string.quoted.double.sv }
-          "4": { name: constant.numeric.integer.sv }
-      - match: (`line)${endOfIdentifier}\s*(?:${startOfIdentifier}([0-9]+)${endOfIdentifier}\s*)?(?:(\"[^"]+\")\s*)?(?:${startOfIdentifier}([0-9]+)${endOfIdentifier}\s*)?
-        captures:
-          "1": { name: keyword.control.line.sv }
-          "2": { name: constant.numeric.integer.sv }
-          "3": { name: string.quoted.double.sv }
-          "4": { name: constant.numeric.integer.sv }
+          "1": { name: invalid.illegal.sv }
   macro-begin-keywords:
     match: (`begin_keywords)${endOfIdentifier}\s*(\"[^"]+\")?\s*
     captures:

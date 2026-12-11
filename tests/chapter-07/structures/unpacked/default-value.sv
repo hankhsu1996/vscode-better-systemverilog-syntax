@@ -20,7 +20,7 @@ parameter c = 4'h5;
 struct {
   bit [3:0] lo = c;
 //             ^ keyword.operator.assignment.sv
-//               ^ variable.other.sv
+//               ^ variable.other.constant.sv
   bit [3:0] hi;
 } p1;
 

@@ -40,6 +40,20 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Fix a construct whose words are split by a line break or a comment being highlighted as another construct, such as `assert` and `property` on two lines, `default clocking cb` with its `;` on the next line, or `extern` and `static constraint` on two lines (#67, #79, #107)
 - Fix the strength keyword in `pullup (pull1)` and `pulldown (pull0)` getting a different scope than in the strength of a gate (#94)
 - Fix a macro whose text opens something it does not close, such as `` `define START begin `` or `` `define CALL f(a, ``, leaving the rest of the file unhighlighted (#106)
+- Fix the file name of an include in angle brackets, such as `` `include <defs.svh> ``, being highlighted as operators and names, and a comment after the file name being highlighted as a second file name (#83)
+- Fix the dot of an interface port in a specify path, such as `(itf.a => y) = 1;`, not being highlighted (#84)
+- Fix the bins of a coverpoint, in the braces after its expression, being highlighted as a concatenation (#100)
+- Fix a coverpoint whose expression holds `::` or a `? :` condition, such as `coverpoint pkg::v { ... }`, leaving the rest of the covergroup unhighlighted
+- Fix the tolerance operators in a value range, such as `[10 +/- 2]` and `[10 +%- 5]`, being highlighted as arithmetic
+- Fix the arguments of a property or a sequence, such as `assert property (p_hold(a, b |-> c));`, losing the highlighting of `|->`, `##` and `[*2]`
+- Fix `property` and `sequence` as the type of a port of a property or a sequence being highlighted as a type name
+- Fix the interface of a port such as `bus_if.master m` being highlighted as a type and not as an interface
+- Fix the module after `bind`, as in `bind cpu cpu_props u1 (.a(x));` or `bind blk_m : u1, u2 chk c1 (...);`, being highlighted as a variable, and the colon and the instances after the first not being highlighted
+- Fix `$unit` and `$root` at the start of a statement being highlighted as a system function
+- Fix `static` in `ref static`, a port passed by reference, not being highlighted
+- Fix the `=` after the C name of an imported subroutine, as in `import "DPI-C" c_add = function int add(int a);`, not being highlighted
+- Fix a name in the value of a constant class property, as in `const int b = k + 1;`, or in the default value of a structure member, as in `int addr = w + 1;`, not being highlighted as a constant
+- Fix a string in a macro, `` `"...`" ``, that a backslash continues on the next line ending at the line break
 
 ## [1.4.0] - 2026-10-17
 

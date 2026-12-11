@@ -15,7 +15,7 @@ The built `.tmLanguage.json` files are not committed.
 
 ```bash
 npm run build                    # build both grammars, running every check
-npm run test                     # build, then run every test
+npm run test                     # build, run every test, then check that every rule is reached
 npm run test:only <test file>    # build, then run one test
 npm run compare                  # list test tokens whose scopes differ from where this branch left origin/main
 npm run compare -- v1.4.0        # the same, against any git ref
@@ -30,9 +30,8 @@ To see every scope of a probe file, run `npx vscode-tmgrammar-snap -g syntaxes/s
 
 ## Confirming a change
 
-1. `npm run test`. The build refuses a grammar that TextMate would read wrongly or ignore without an error. Each refusal names the repository entry and what to change. The reason for each check is in the comment above it in `src/`.
+1. `npm run test`. The build refuses a grammar that TextMate would read wrongly or ignore without an error. Each refusal names the repository entry and what to change. The reason for each check is in the comment above it in `src/`. After the tests, `npm run coverage` fails on any rule no test reaches. Such a rule is untested, or shadowed, which means the rules tried before it at the same position always win. Give it a test, make it win, or delete it.
 2. `npm run compare`. A test checks only the tokens it asserts, and a change to a shared rule moves tokens no test asserts. Read every token it lists before calling a grammar change done. CI writes the same list to the job summary of "Compare Scopes".
-3. `npm run coverage`. A rule it lists is untested or shadowed, which means the rules tried before it at the same position always win. A new rule should not appear there.
 
 `vscode-tmgrammar-test` loads the grammars named in the `package.json` of the directory it runs in, and those win over `-g`. Passing `-g` with an older grammar from here still tests this tree's grammar. To watch a test fail on an older grammar, copy the test into a git worktree of that commit and run `npm --prefix <worktree> run test:only <test>`.
 

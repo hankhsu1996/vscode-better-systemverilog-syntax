@@ -6,7 +6,7 @@ interface itf;
 endinterface
 
 module dtype (itf.flop ch);
-//            ^^^ entity.name.type.sv
+//            ^^^ entity.name.type.interface.sv
 //                ^^^^ entity.name.type.sv
 //                     ^^ variable.other.sv
   always_ff @(posedge ch.c) ch.q <= ch.d;
