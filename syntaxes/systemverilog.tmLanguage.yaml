@@ -554,8 +554,9 @@ repository:
   #   data declaration:     id #(...) name [dimension] [= expression] {, ...} ;
   data-declaration-or-module-instantiation:
     patterns:
+      # A name whose parameter values are followed by "::" is a class scope
       - name: meta.data-declaration-or-module-instantiation.sv
-        begin: (${identifierNotKeyword})\s*(?=\#\s*\()
+        begin: (${identifierNotKeyword})\s*(?=\#\s*\()(?!${parameter-value-assignment}\s*::)
         end: (\;)\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
@@ -1691,21 +1692,24 @@ repository:
   class-scope:
     patterns:
       - include: "#package-scope"
-      - match: (${identifier})\s*(\#\s*\(.*?\)\s*)?(::)\s*
+      - match: (${identifier})\s*(${parameter-value-assignment}\s*)?(::)\s*
         name: meta.class-scope.sv
         captures:
           "1": { name: entity.name.type.sv }
           "2":
             patterns:
               - include: "#parameter-value-assignment"
-          "3": { name: punctuation.separator.scope-resolution.sv }
+          "4": { name: punctuation.separator.scope-resolution.sv }
       # A module or interface name can also come before "#(", so reading it as a
       # class type is a guess
       - match: (${identifier})\s*(?=\#\s*\()
         captures:
           "1": { name: entity.name.type.sv }
+  # Every name of the chain but the last, with its parameter values and "::", is
+  # read as a class scope
   class-type:
     patterns:
+      - include: "#class-scope"
       - include: "#parameter-value-assignment"
       - include: "#ps-class-identifier"
   interface-class-type:
@@ -3842,8 +3846,9 @@ repository:
     # 1. module_identifier # ...
     # 2. module_identifier name_of_instance ( ...
     patterns:
+      # A name whose parameter values are followed by "::" is a class scope
       - name: meta.module-instantiation.sv
-        begin: (${identifierNotKeyword})\s*(?=\#)
+        begin: (${identifierNotKeyword})\s*(?=\#)(?!${parameter-value-assignment}\s*::)
         end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
@@ -3859,7 +3864,11 @@ repository:
         patterns:
           - include: "#hierarchical-instance"
           - include: "#comma"
+  # The regex holds the whole text with its parentheses balanced, at any depth,
+  # on one line, and skips a parenthesis inside a string. Its group is the one
+  # the recursion calls, and it takes a capture number where it is used.
   parameter-value-assignment:
+    regex: \#\s*(\((?:${quoted-string}|[^()"]|\g<-1>)*\))
     begin: (\#)\s*(\()
     end: (\))\s*|${statementsFailSafe}
     beginCaptures:
@@ -6507,6 +6516,7 @@ repository:
   # #string-escape-seq takes an escaped newline before the end can see it, and
   # the end looks for the newline itself, since $ also matches after it.
   quoted-string:
+    regex: \"(?:[^"\\\n]|\\.)*\"
     name: string.quoted.double.sv
     contextKind: literal
     begin: \"
