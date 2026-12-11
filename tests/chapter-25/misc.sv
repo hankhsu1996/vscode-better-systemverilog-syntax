@@ -31,10 +31,10 @@ endmodule
 // delay
 module virtual_interface_with_parameters;
   virtual bus_if #(8) v;
-//               ^ - meta.delay3.sv
+//               ^ - meta.delay.sv
 //                    ^ variable.other.sv
   virtual bus_if #(
     8) w;
-//  ^ - meta.delay3.sv
+//  ^ - meta.delay.sv
 //     ^ variable.other.sv
 endmodule

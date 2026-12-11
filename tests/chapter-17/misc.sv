@@ -39,9 +39,9 @@ checker c(logic clk, logic a);
 //^^ variable.other.block.sv
 //    ^^^^^^ keyword.control.assert.sv
   a2: assert #0 (a);
-//    ^^^^^^ meta.assertion-statement.sv keyword.control.assert.sv
+//    ^^^^^^ meta.assert-statement.sv keyword.control.assert.sv
   assert final (a);
-//^^^^^^ meta.assertion-statement.sv keyword.control.assert.sv
+//^^^^^^ meta.assert-statement.sv keyword.control.assert.sv
 
   assign flag = a;
 //^^^^^^ keyword.control.assign.sv

@@ -35,6 +35,8 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Fix the parameter values of a virtual interface type, as in `virtual bus_if #(8) v;`, being highlighted as a delay
 - Fix the constraint block of `randomize() with (x) { ... }` being highlighted as a concatenation
 - Fix a `//` comment that ends in `)` or `}` ending a construct whose group starts on the next line, such as the weights of `dist`
+- Fix a construct whose words are split by a line break or a comment being highlighted as another construct, such as `assert` and `property` on two lines, `default clocking cb` with its `;` on the next line, or `extern` and `static constraint` on two lines (#67, #79, #107)
+- Fix the strength keyword in `pullup (pull1)` and `pulldown (pull0)` getting a different scope than in the strength of a gate (#94)
 
 ## [1.4.0] - 2026-10-17
 

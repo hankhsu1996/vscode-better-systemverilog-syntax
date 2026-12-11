@@ -224,8 +224,8 @@ endclass
 // A qualifier after "virtual" is a qualifier, never the name of an interface.
 class extern_static_constraints;
   extern static constraint c1;
-//^^^^^^ meta.class-constraint.sv storage.modifier.extern.sv
-//              ^^^^^^^^^^ storage.type.constraint.sv
+//^^^^^^ storage.modifier.extern.sv
+//              ^^^^^^^^^^ meta.class-constraint.sv storage.type.constraint.sv
 //                         ^^ variable.other.sv
   extern pure virtual function void p();
 //       ^^^^ storage.modifier.pure.sv
@@ -284,7 +284,8 @@ extern static constraint c5;
 `define DECLARE_C6 extern constraint c6;
 //                        ^^^^^^^^^^ storage.type.constraint.sv
 static constraint k::c7 { x > 0; }
-//<------ meta.class-constraint.sv storage.modifier.static.sv
+//<------ storage.modifier.static.sv
+//     ^^^^^^^^^^ meta.class-constraint.sv storage.type.constraint.sv
 extern static function void f2();
 //     ^^^^^^ storage.modifier.static.sv
 extern function new(int a);
@@ -293,7 +294,8 @@ extern function new(int a);
 //                        ^^^^^^^^^ storage.modifier.protected.sv
 package constraint_in_package;
   static constraint k::c8 { x > 0; }
-//^^^^^^ meta.class-constraint.sv storage.modifier.static.sv
+//^^^^^^ storage.modifier.static.sv
+//       ^^^^^^^^^^ meta.class-constraint.sv storage.type.constraint.sv
 endpackage
 interface extern_methods_in_interface;
   extern static function void f3();
