@@ -5,7 +5,8 @@
 //
 // A rule listed here is untested, or can never match because the rules tried
 // before it at the same position always win. A match rule that matches only an
-// empty string gives no token, so it is listed even where it matches.
+// empty string gives no token, so it is listed even where it matches. Either
+// way no test shows what text the rule reads, so a listed rule fails the run.
 //
 // Usage: ts-node src/coverage.ts
 import { markedGrammars, rulesReachedBy } from "./markedGrammars";
@@ -33,6 +34,7 @@ async function main(): Promise<void> {
     for (const [, path] of unreached) {
       console.log(`  ${path}`);
     }
+    if (unreached.length > 0) process.exitCode = 1;
   }
 }
 

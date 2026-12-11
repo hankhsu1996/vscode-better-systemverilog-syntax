@@ -20,7 +20,7 @@ interface i2;
 endinterface
 
 module m (i2.master i);
-//        ^^ entity.name.type.sv
+//        ^^ entity.name.type.interface.sv
 //           ^^^^^^ entity.name.type.sv
 //                  ^ variable.other.sv
 endmodule

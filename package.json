@@ -25,7 +25,7 @@
     "package": "npm run build && vsce package",
     "profile": "ts-node src/profile.ts",
     "publish": "npm run package && vsce publish",
-    "test": "npm run build && vscode-tmgrammar-test -g syntaxes/systemverilog.tmLanguage.json -g syntaxes/systemverilog-libmap.tmLanguage.json \"tests/**/*.{sv,map}\"",
+    "test": "npm run build && vscode-tmgrammar-test -g syntaxes/systemverilog.tmLanguage.json -g syntaxes/systemverilog-libmap.tmLanguage.json \"tests/**/*.{sv,map}\" && npm run coverage",
     "test:only": "npm run build && vscode-tmgrammar-test -g syntaxes/systemverilog.tmLanguage.json -g syntaxes/systemverilog-libmap.tmLanguage.json",
     "test-watch": "node --watch-path=src --watch-path=tests --watch-path=syntaxes/systemverilog.tmLanguage.yaml --watch-path=syntaxes/systemverilog-libmap.tmLanguage.yaml src/runTests.mjs"
   },
