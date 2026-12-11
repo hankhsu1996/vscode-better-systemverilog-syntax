@@ -9,6 +9,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 ### Changed
 
 - Lower the minimum VS Code version from 1.75.1 to 1.67.0, the first version that reads `unbalancedBracketScopes`
+- Highlight about nine times faster and with half the memory, by giving each place in the grammar every rule it may try once instead of many times (#95)
 
 ### Fixed
 

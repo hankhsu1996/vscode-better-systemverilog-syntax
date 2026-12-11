@@ -1,10 +1,13 @@
-// Reads the tests and tokenizes their code the way an editor would, for the
-// commands that look at every token rather than only the asserted ones.
+// Reads the tests, and tokenizes code the way an editor would, for the
+// commands that tokenize outside vscode-tmgrammar-test.
 import * as fs from "fs";
 import * as path from "path";
 import * as textmate from "vscode-textmate";
 
 export type Grammars = Map<string, textmate.IRawGrammar>;
+
+// The scope of the SystemVerilog grammar, which the measured code is read with
+export const systemVerilogScopeName = "source-text.sv";
 
 // The header and the assertion lines, as vscode-tmgrammar-test reads them
 // (dist/unit/parsing.js), so a line here has the scopes a test asserts.
@@ -59,6 +62,26 @@ export function grammarLoaderOf(
     loadGrammar: async (scopeName) => grammars.get(scopeName) ?? null,
   });
   return async (scopeName) => (grammars.has(scopeName) ? registry.loadGrammar(scopeName) : null);
+}
+
+// A grammar loaded afresh, which compiles each regex again on first use. Its
+// compiled regexes stay in Oniguruma's memory, which stops growing at 2 GB,
+// until it is disposed.
+export async function freshGrammar(
+  grammars: Grammars,
+  onigLib: Promise<textmate.IOnigLib>,
+  scopeName: string
+): Promise<{ grammar: textmate.IGrammar; dispose: () => void }> {
+  const registry = new textmate.Registry({
+    onigLib,
+    loadGrammar: async (scope) => grammars.get(scope) ?? null,
+  });
+  const grammar = grammars.has(scopeName) ? await registry.loadGrammar(scopeName) : null;
+  if (grammar === null) {
+    registry.dispose();
+    throw new Error(`No grammar here has ${scopeName}`);
+  }
+  return { grammar, dispose: () => registry.dispose() };
 }
 
 // The tokens of every line, the lines given in order

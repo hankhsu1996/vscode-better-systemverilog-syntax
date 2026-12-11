@@ -15,6 +15,7 @@ import {
   PatternChecker,
 } from "./checker";
 import { includeReaders } from "./recordIncludes";
+import { removeRedundantRules } from "./redundantRules";
 import { checkRegionEnds } from "./regionEndChecker";
 import { checkStructure } from "./structureChecker";
 import { PatternPaths, forEachPattern, pathsOf, placed, visitPattern } from "./walk";
@@ -113,8 +114,8 @@ export class TmLanguageProcessor {
     this.paths = pathsOf(tmLanguage);
   }
 
-  // Checks the grammar and expands it into the form TextMate reads, with the
-  // repository names as written. A problem it finds names the file.
+  // Checks the grammar and expands it into rules TextMate reads, with the lists
+  // and the repository names as written. A problem it finds names the file.
   public process(): void {
     placed(this.file, () => {
       const names = new Set([...Object.keys(this.variables), ...Object.keys(this.regexProductions)]);
@@ -141,6 +142,13 @@ export class TmLanguageProcessor {
     });
   }
 
+  // Writes each list of rules out with every regex once. A rule no list keeps
+  // is gone after this, so what reports on the rules as written reads them
+  // first.
+  public removeRedundantRules(): void {
+    removeRedundantRules(this.tmLanguage);
+  }
+
   // A problem the visitor finds is placed where the author wrote the pattern
   private apply(visitor: TmLanguageVisitor): void {
     forEachPattern(this.tmLanguage, (pattern, path) =>
@@ -149,8 +157,7 @@ export class TmLanguageProcessor {
   }
 
   // Renames each repository entry to a short name, the most included first.
-  // checkStructure has established that an include reaches every entry, so
-  // each one gets a name.
+  // An include reaches every entry left, so each one gets a name.
   public minify(): void {
     const includeFrequencyCounter = new IncludeFrequencyCounter();
     this.apply(includeFrequencyCounter);

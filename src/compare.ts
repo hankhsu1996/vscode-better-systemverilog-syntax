@@ -5,12 +5,9 @@
 // Usage: ts-node src/compare.ts [ref] [--max-entries N]
 // The ref defaults to where this branch left origin/main. Build this tree
 // first; the ref is built here, with its own build code.
-import { execFileSync, spawnSync } from "child_process";
-import * as fs from "fs";
-import * as os from "os";
-import * as path from "path";
 import * as textmate from "vscode-textmate";
 import { loadOniguruma } from "./oniguruma";
+import { commitToCompare, grammarsAt, readGrammars } from "./refGrammars";
 import { Grammars, grammarLoaderOf, readTestCode, testFiles, tokensOf } from "./testTokens";
 
 interface Change {
@@ -28,11 +25,7 @@ interface FileResult {
   missing?: string;
 }
 
-function git(args: string[]): string {
-  return execFileSync("git", args, { encoding: "utf8" }).trim();
-}
-
-function parseArguments(args: string[]): { ref: string; label: string; maxEntries: number } {
+function parseArguments(args: string[]): { ref: string | undefined; maxEntries: number } {
   let ref: string | undefined;
   let maxEntries = Infinity;
   for (let i = 0; i < args.length; i++) {
@@ -47,57 +40,7 @@ function parseArguments(args: string[]): { ref: string; label: string; maxEntrie
       throw new Error(`Unexpected argument ${args[i]}`);
     }
   }
-  if (ref === undefined) {
-    return { ref: git(["merge-base", "HEAD", "origin/main"]), label: "where this branch left origin/main", maxEntries };
-  }
-  return { ref, label: ref, maxEntries };
-}
-
-function buildIn(directory: string): void {
-  const tsNode = require.resolve("ts-node/dist/bin.js");
-  const { status } = spawnSync(process.execPath, [tsNode, "src/index.ts"], {
-    cwd: directory,
-    stdio: ["ignore", process.stderr, process.stderr],
-  });
-  if (status !== 0) {
-    throw new Error(`The grammar build failed in ${directory}`);
-  }
-}
-
-function readGrammars(directory: string): Grammars {
-  const grammars: Grammars = new Map();
-  const syntaxes = path.join(directory, "syntaxes");
-  for (const name of fs.readdirSync(syntaxes)) {
-    if (name.endsWith(".tmLanguage.json")) {
-      const file = path.join(syntaxes, name);
-      const grammar = textmate.parseRawGrammar(fs.readFileSync(file, "utf8"), file);
-      grammars.set(grammar.scopeName, grammar);
-    }
-  }
-  return grammars;
-}
-
-// Writes the ref's build code and grammar sources to a temporary directory,
-// builds them there, and reads the grammars that build wrote.
-function grammarsAt(sha: string): Grammars {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "compare-"));
-  const modules = path.join(directory, "node_modules");
-  try {
-    const files = git(["ls-tree", "-r", "-z", "--name-only", sha, "--", "src", "syntaxes", "package.json"]);
-    for (const file of files.split("\0").filter(Boolean)) {
-      const target = path.join(directory, file);
-      fs.mkdirSync(path.dirname(target), { recursive: true });
-      fs.writeFileSync(target, execFileSync("git", ["show", `${sha}:${file}`]));
-    }
-    fs.symlinkSync(path.resolve("node_modules"), modules, "junction");
-    buildIn(directory);
-    return readGrammars(directory);
-  } finally {
-    if (fs.existsSync(modules)) {
-      fs.unlinkSync(modules);
-    }
-    fs.rmSync(directory, { recursive: true, force: true });
-  }
+  return { ref, maxEntries };
 }
 
 // One side of the comparison, and how it loads the grammar of a scope
@@ -183,8 +126,8 @@ function print(results: FileResult[], maxEntries: number): void {
 }
 
 async function main(): Promise<void> {
-  const { ref, label, maxEntries } = parseArguments(process.argv.slice(2));
-  const sha = git(["rev-parse", "--short", `${ref}^{commit}`]);
+  const { ref, maxEntries } = parseArguments(process.argv.slice(2));
+  const { sha, label } = commitToCompare(ref);
   const onigLib = loadOniguruma();
   const base = sideOf(sha, grammarsAt(sha), onigLib);
   const head = sideOf("this tree", readGrammars("."), onigLib);

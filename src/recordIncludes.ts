@@ -1,14 +1,14 @@
 import { TmLanguage, TmLanguagePattern, TmLanguagePatternInclude, isPatternInclude, repositoryKeyOf } from "./types";
-import { forEachPattern, regexesOf } from "./walk";
+import { forEachPattern, listHoldersOf } from "./walk";
 
 // A rule includes a production by the name Annex A gives it. Where that
 // production is recorded as readBy, TextMate is given the entry that reads it
 // instead, since the records are left out of what it reads.
 //
 // Two productions of one list can be read by one entry, as concatenation and
-// multiple_concatenation are. TextMate would try the second include for
-// nothing, so only the first is kept. Two includes of one name are the
-// author's to remove, which checkStructure says.
+// multiple_concatenation are. Only the first include is kept, since the author
+// wrote no repeat there. Two includes of one name are the author's to remove,
+// which checkStructure says.
 export function includeReaders(tmLanguage: TmLanguage, readers: ReadonlyMap<string, string>): void {
   // The name each include that now names a reader was written with
   const written = new Map<TmLanguagePatternInclude, string>();
@@ -34,15 +34,7 @@ export function includeReaders(tmLanguage: TmLanguage, readers: ReadonlyMap<stri
       return !drop;
     });
   };
-  tmLanguage.patterns = withoutRepeats(tmLanguage.patterns);
-  forEachPattern(tmLanguage, (pattern) => {
-    if ("patterns" in pattern && pattern.patterns !== undefined) {
-      pattern.patterns = withoutRepeats(pattern.patterns);
-    }
-    for (const { captures } of regexesOf(pattern)) {
-      for (const capture of Object.values(captures ?? {})) {
-        if (capture.patterns !== undefined) capture.patterns = withoutRepeats(capture.patterns);
-      }
-    }
-  });
+  for (const holder of listHoldersOf(tmLanguage)) {
+    if (holder.patterns !== undefined) holder.patterns = withoutRepeats(holder.patterns);
+  }
 }

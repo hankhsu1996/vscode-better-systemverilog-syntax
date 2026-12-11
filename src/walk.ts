@@ -94,6 +94,17 @@ export function forEachPattern(
   }
 }
 
+// Every object of a grammar that holds a list of rules: the grammar itself,
+// each rule that holds patterns, and each capture
+export function listHoldersOf(tmLanguage: TmLanguage): { patterns?: TmLanguagePattern[] }[] {
+  const holders: { patterns?: TmLanguagePattern[] }[] = [tmLanguage];
+  forEachPattern(tmLanguage, (pattern) => {
+    if ("patterns" in pattern) holders.push(pattern);
+    for (const { captures } of regexesOf(pattern)) holders.push(...Object.values(captures ?? {}));
+  });
+  return holders;
+}
+
 // Where each pattern of a grammar is written in its YAML. Taken before the
 // build adds patterns to the grammar, so a problem found later is still placed
 // where the author wrote it.
