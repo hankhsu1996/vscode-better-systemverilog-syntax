@@ -26,7 +26,10 @@ module case_tb ();
       4'b01??, [5:6]: b = 2;
 //    ^^^^^^^ constant.numeric.binary.sv
 //           ^ punctuation.separator.comma.sv
-//             ^^^^^ meta.dimension.sv
+//             ^ punctuation.section.brackets.begin.sv
+//              ^ constant.numeric.integer.sv
+//               ^ punctuation.separator.colon.sv
+//                 ^ punctuation.section.brackets.end.sv
       default b = 3;
     endcase
   end

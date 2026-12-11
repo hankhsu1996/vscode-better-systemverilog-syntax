@@ -58,6 +58,8 @@ The variables at the top of the file are the lexical level. They hold the identi
 
 Code left unfinished while it is typed must not take in the rest of the file. Every region therefore ends at any token that closes a block or a bracket. The fail-safe variables hold those ends, and the build refuses a region without one.
 
+A region for a declaration, a directive or a statement ends before its semicolon, and the region around it reads the semicolon. A region cannot tell that a child has read a semicolon, since a lookbehind in its end sees only the line it is tried on. A region that ends at a semicolon, such as the statement of a case item, would run on past a child that read its own. It also cannot tell that a child has read its own closer, such as `endfunction`. It therefore ends before the keyword that opens such a child, and the region around it reads the child.
+
 The text of a macro is any fragment of source and ends at a newline that no backslash continues (22.5.1), so whatever it opens ends there too. The region that holds it has `contextKind: macroText`. The build reads its text with copies of the rules it reaches, in which every region also ends where the macro text ends. A block comment and a triple-quoted string keep their own end, since they may hold newlines inside the macro text.
 
 One grammar cannot include a single rule of another, because repository names are minified. It includes the other grammar whole by its scope name, which is how the library map grammar gets `config`.
