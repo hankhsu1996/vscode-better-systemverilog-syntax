@@ -23,6 +23,9 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Fix the `/` in `timeunit 1ns / 1ps` not being highlighted. Thanks to @whiteepronx (#66)
 - Fix a `timeunit` or `timeprecision` left without its `;` leaving the rest of the file unhighlighted
 - Fix the `*` in `import pkg::*;`, `export pkg::*;` and `export *::*;` not being highlighted as a wildcard
+- Fix an item of a case generate construct without `begin`, such as `0: sub u0 (.a(d));`, being highlighted as a statement, with the instance name as a function and a parameter override as a delay (#51)
+- Fix a variable of a parameterized type in a generate block, such as `c #(4) v = 1;`, being highlighted as an instance, which left `= 1` unhighlighted
+- Fix `assign #(1) y = a;` and a gate with a delay, such as `and #(1) g (o, a, b);`, being highlighted as an instance of a module named by the keyword
 
 ## [1.4.0] - 2026-10-17
 
