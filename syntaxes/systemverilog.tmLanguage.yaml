@@ -74,6 +74,11 @@ variables:
   # The fail-safe of a parenthesis that holds a property
   propertyFailSafe: ${closersFailSafe}|(?=${statementStartOutsideProperty})
   assignmentEnd: (?=\,|\)|\;)|${statementsFailSafe}
+  # The right side of "=" or "<=" tries its children before its end, so it also
+  # ends at any keyword that none of them reads, such as the one that starts the
+  # next item after an assignment left without its semicolon. A directive may
+  # stand inside the expression, so it does not end the region.
+  rightSideEnd: ${assignmentEnd}|(?=(?!`)(?:${keywords})${endOfIdentifier})
   # A rule reads one token, since white space, a comment or a line break may
   # stand between any two (5.3, 5.4) and TextMate tries a rule against one line.
   # A construct whose kind takes more tokens to tell is a region opened at its
@@ -83,6 +88,23 @@ variables:
   anyTokenEnd: (?=\S)
   # Where a comment starts (5.4)
   commentStart: /[/*]
+  # A colon that is no part of a "::"
+  singleColon: (?<!\:)\:(?!\:)
+  # The label of a case item starts at any token but a keyword, since a
+  # statement left at the level of the items, such as the "while" of a do,
+  # starts with one. The few keywords that are an operand or start a pattern
+  # start a label too. It ends at its colon. A label holds no assignment, so an
+  # "=" that starts no longer operator shows a statement typed where a label was
+  # expected, such as after a case left without its expression, and ends the
+  # label too, as do a ";" and a "default" left after an unfinished label.
+  caseItemLabelStart: (?=(?!${commentStart})(?![:;,=)\]}]|\(\*(?!\)))(?!(?!(?:tagged|this|super|null|local|type)${endOfIdentifier})(?:${keywords})${endOfIdentifier})\S)
+  caseItemLabelEnd: (?=${singleColon})|(?=\=(?!\=))|(?=\;)|(?=${startOfIdentifier}default${endOfIdentifier})|${statementsFailSafe}
+  # The statement of a case item ends at its semicolon. A block, a case, or an
+  # item of a case generate that ends at its own closer, such as a function or
+  # a clocking block, is followed by the next label with no semicolon between,
+  # so the statement ends before the first keyword of such an item, and the
+  # list of items reads it.
+  caseItemStatementEnd: (\;)[ \t]*|(?=${startOfIdentifier}(?:begin|fork|case|casex|casez|randcase|randsequence|function|task|class|interface|virtual|covergroup|property|sequence|checker|clocking|constraint)${endOfIdentifier})|${closersFailSafe}
   # A group or brackets that holds either a token of its own, such as the "*"
   # of `@(*)` and `[*]`, or an expression tries that token first, and holds the
   # expression in a region from any other first token. The token stands alone,
@@ -112,8 +134,6 @@ variables:
   # at a keyword, since no operand of these starts with one (A.2.2.3, A.6.5,
   # A.6.11). A directive may stand between the prefix and its operand.
   operandEnd: (?<=[\w$)\]*])(?!\.)|(?=(?!${commentStart})[^\s\w$\\(\[`*.])|(?=(?!`)(?:${keywords})${endOfIdentifier})|${closersFailSafe}
-  # The same for a system timing check, which ends at its semicolon
-  timingCheckEnd: (\;)\s*|(?=(?!${commentStart})[^\s(;])
   # The body after a keyword's group, such as the items of a case, begins as
   # the group closes, or where the group is missing at the next thing
   keywordGroupBodyStart: (?<=\))|(?=\S)
@@ -174,7 +194,7 @@ repository:
   # the tokens after the qualifier, which may stand on later lines, tell what it
   # declares: the header of a module, interface or program (A.1.2, 23.5), a
   # method (A.1.6, A.1.9) or a constraint (A.1.10). So each qualifier opens one
-  # region, which reads all of them and ends at the semicolon.
+  # region, which reads all of them and ends before the semicolon.
   #
   # A header left without its semicolon ends at a design element that starts a
   # later line. After an "extern" that ends its line, that line holds the header
@@ -185,11 +205,9 @@ repository:
     patterns:
       - name: meta.extern-declaration.sv
         begin: ${keywordStart}${startOfIdentifier}(extern)${endOfIdentifier}\s*
-        end: (\;)\s*|${closersFailSafe}|^(?!\G)(?=\s*${designElementsFailSafe})
+        end: (?=\;)|${closersFailSafe}|^(?!\G)(?=\s*${designElementsFailSafe})
         beginCaptures:
           "1": { name: storage.modifier.extern.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#module-ansi-header"
           - include: "#interface-ansi-header"
@@ -203,11 +221,9 @@ repository:
           - include: "#method-prototype"
       - name: meta.pure-declaration.sv
         begin: ${keywordStart}${startOfIdentifier}(pure)${endOfIdentifier}\s*
-        end: (\;)\s*|${closersFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.pure.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#method-qualifier"
           - include: "#class-constraint"
@@ -225,7 +241,7 @@ repository:
       "1": { name: storage.type.$1.sv }
     patterns:
       - include: "#lifetime"
-      - include: "#package-import-declaration"
+      - include: "#package-import-in-header"
       - include: "#parameter-port-list"
       - include: "#list-of-ports"
       - include: "#list-of-port-declarations"
@@ -311,7 +327,7 @@ repository:
             captures:
               "1": { name: entity.name.type.sv }
       - include: "#lifetime"
-      - include: "#package-import-declaration"
+      - include: "#package-import-in-header"
       - include: "#parameter-port-list"
       - include: "#list-of-ports"
       - include: "#list-of-port-declarations"
@@ -351,7 +367,7 @@ repository:
       "1": { name: storage.type.program.sv }
     patterns:
       - include: "#lifetime"
-      - include: "#package-import-declaration"
+      - include: "#package-import-in-header"
       - include: "#parameter-port-list"
       - include: "#list-of-ports"
       - include: "#list-of-port-declarations"
@@ -480,13 +496,11 @@ repository:
           - include: "#package-item"
   timeunits-declaration:
     begin: ${startOfIdentifier}(timeunit|timeprecision)${endOfIdentifier}\s*
-    # Left without its ";", it ends at the first thing that cannot be part of
-    # a time literal, a "/", a comment or a macro
-    end: (\;)\s*|(?=[^\s/0-9.`])
+    # It ends at the first thing that cannot be part of a time literal, a "/",
+    # a comment or a macro, which is its ";" or, left without it, the next item
+    end: (?=[^\s/0-9.`])
     beginCaptures:
       "1": { name: storage.type.$1.sv }
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - match: (\/)\s*
         captures:
@@ -665,11 +679,9 @@ repository:
       # A name whose parameter values are followed by "::" is a class scope
       - name: meta.data-declaration-or-module-instantiation.sv
         begin: (${identifierNotKeyword})\s*(?=\#\s*\()(?!${parameter-value-assignment}\s*::)
-        end: (\;)\s*|${statementsFailSafe}
+        end: (?=\;)|${statementsFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#parameter-value-assignment"
           - begin: (${identifier})\s*
@@ -686,14 +698,7 @@ repository:
                   "1": { name: punctuation.section.group.end.sv }
                 patterns:
                   - include: "#list-of-port-connections"
-              - begin: (\=)\s*
-                end: ${assignmentEnd}
-                beginCaptures:
-                  "1": { name: keyword.operator.assignment.sv }
-                patterns:
-                  - include: "#expression"
-                  - include: "#dynamic-array-new"
-                  - include: "#class-new"
+              - include: "#blocking-assignment"
       - name: meta.data-declaration-or-module-instantiation.sv
         begin: (${identifierNotKeyword})\s*(?=${identifierNotKeyword}\s*\()
         end: (?=\;)|${statementsFailSafe}
@@ -722,7 +727,9 @@ repository:
       - include: "#clocking-declaration"
       - include: "#default-clocking-or-disable"
   # A default clocking block, the name of one (14.12) and a default disable
-  # condition (16.15) all start with "default"
+  # condition (16.15) all start with "default". The clocking declaration after
+  # it is read by the list around it, as one without "default" is, so that a
+  # region around the item can end before "clocking" (see caseItemStatementEnd).
   default-clocking-or-disable:
     begin: ${keywordStart}${startOfIdentifier}(default)${endOfIdentifier}\s*
     end: ${anyTokenEnd}
@@ -730,19 +737,11 @@ repository:
     beginCaptures:
       "1": { name: keyword.other.default.sv }
     patterns:
-      - include: "#clocking-or-disable-after-default"
-  # What follows "default" in an item, which a case also reads after its own
-  # "default" (see #case-generate-construct-or-case-statement)
-  clocking-or-disable-after-default:
-    patterns:
-      - include: "#clocking-declaration"
       - name: meta.default-disable.sv
         begin: ${startOfIdentifier}(disable)${endOfIdentifier}\s*
-        end: (\;)\s*|${closersFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.control.disable.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - match: ${startOfIdentifier}(iff)${endOfIdentifier}\s*
             captures:
@@ -761,11 +760,9 @@ repository:
       - include: "#timeunits-declaration"
   parameter-override:
     begin: ${keywordStart}${startOfIdentifier}(defparam)${endOfIdentifier}\s*
-    end: (\;)\s*|${closersFailSafe}
+    end: (?=\;)|${closersFailSafe}
     beginCaptures:
       "1": { name: keyword.control.defparam.sv }
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#list-of-defparam-assignments"
   # The name after bind, which may stand on a later line, is a module or an
@@ -776,9 +773,7 @@ repository:
   bind-directive:
     name: meta.bind-directive.sv
     begin: (?=${keywordStart}${startOfIdentifier}bind${endOfIdentifier})
-    end: (\;)\s*|${closersFailSafe}
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
+    end: (?=\;)|${closersFailSafe}
     patterns:
       - begin: ${keywordStart}${startOfIdentifier}(bind)${endOfIdentifier}\s*
         end: (${identifierNotKeyword})(?![.\[])\s*|${anyTokenEnd}
@@ -831,11 +826,9 @@ repository:
           "1": { name: entity.name.type.sv }
   design-statement:
     begin: ${startOfIdentifier}(design)${endOfIdentifier}\s*
-    end: (\;)\s*|${configItemsFailSafe}
+    end: (?=\;)|${configItemsFailSafe}
     beginCaptures:
       "1": { name: keyword.other.design.sv }
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#library-identifier"
       - include: "#dot"
@@ -1013,11 +1006,9 @@ repository:
     patterns:
       - include: "#property-qualifier"
       - begin: ${keywordStart}${startOfIdentifier}(const)${endOfIdentifier}\s*
-        end: (\;)\s*|(?=\,)|${closersFailSafe}
+        end: (?=\;|\,)|${closersFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.const.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#class-item-qualifier"
           - include: "#const-identifier"
@@ -1030,16 +1021,7 @@ repository:
               - include: "#constant-expression"
           - include: "#data-type"
       - include: "#data-declaration"
-      - name: meta.assignments.sv
-        begin: (\=)(?!\=)\s*
-        end: ${assignmentEnd}
-        beginCaptures:
-          "1": { name: keyword.operator.assignment.sv }
-        patterns:
-          - include: "#expression"
-          - include: "#dynamic-array-new"
-          - include: "#class-new"
-          - include: "#delay-or-event-control"
+      - include: "#blocking-assignment"
   class-method:
     patterns:
       - include: "#extern-or-pure-declaration"
@@ -1074,8 +1056,7 @@ repository:
     readBy: extern-or-pure-declaration
   # A prototype and a declaration start alike, and only the ";" or the "{" after
   # the name, which may come lines later, tells them apart. One region reads
-  # both and ends at the "}" of its block or before the ";", which belongs to
-  # the item, since an extern or pure prototype reads it.
+  # both and ends at the "}" of its block or before the ";".
   class-constraint:
     name: meta.class-constraint.sv
     begin: ${keywordStart}${startOfIdentifier}(constraint)${endOfIdentifier}\s*
@@ -1137,11 +1118,9 @@ repository:
         patterns:
           - include: "#solve-before-list"
       - begin: ${keywordStart}${startOfIdentifier}(before)${endOfIdentifier}\s*
-        end: (\;)\s*|${closersFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.control.before.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#solve-before-list"
       - include: "#constraint-expression"
@@ -1196,11 +1175,9 @@ repository:
                   - include: "#loop-variables"
       # disable soft
       - begin: ${keywordStart}${startOfIdentifier}(disable)${endOfIdentifier}\s*
-        end: (\;)\s*|${closersFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.control.disable.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - match: ${startOfIdentifier}(soft)${endOfIdentifier}\s*
             captures:
@@ -1283,19 +1260,9 @@ repository:
       - include: "#timeunits-declaration"
   package-or-generate-item-declaration:
     patterns:
-      # The "= expression" after a name in an item list. It reads the initializer
-      # of a declared net or variable, and the right side of assign, which
-      # #continuous-assign leaves to this rule
-      - name: meta.assignments.sv
-        begin: (\=)(?!\=)\s*
-        end: ${assignmentEnd}
-        beginCaptures:
-          "1": { name: keyword.operator.assignment.sv }
-        patterns:
-          - include: "#expression"
-          - include: "#dynamic-array-new"
-          - include: "#class-new"
-          - include: "#delay-or-event-control"
+      # The initializers of an item list, and the right side of assign, which
+      # #continuous-assign leaves to this list
+      - include: "#blocking-assignment"
       - include: "#extern-constraint-declaration"
       - include: "#net-declaration"
       - include: "#data-declaration"
@@ -1362,11 +1329,9 @@ repository:
   specparam-declaration:
     name: meta.specparam-declaration.sv
     begin: ${keywordStart}${startOfIdentifier}(specparam)${endOfIdentifier}\s*
-    end: (\;)\s*|${closersFailSafe}
+    end: (?=\;)|${closersFailSafe}
     beginCaptures:
       "1": { name: storage.modifier.specparam.sv }
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#dimension"
       - include: "#list-of-specparam-assignments"
@@ -1425,16 +1390,23 @@ repository:
       - include: "#package-import-declaration"
       - include: "#nettype-declaration"
       - include: "#data-type-or-implicit"
+  # In the header of a module, an interface or a program, an import stands
+  # before the ";" that ends the header (A.1.2), so its own ";" is read here.
+  package-import-in-header:
+    begin: (?=${keywordStart}${startOfIdentifier}import${endOfIdentifier})
+    end: (\;)\s*|${designElementsFailSafe}|${closersFailSafe}
+    endCaptures:
+      "1": { name: punctuation.terminator.semicolon.sv }
+    patterns:
+      - include: "#package-import-declaration"
   # A DPI import (A.2.6) also starts with "import", and only the string after
-  # it, which may stand on a later line, tells the two apart, so this reads both
+  # it, which may stand on a later line, tells the two apart, so this reads both.
   package-import-declaration:
     name: meta.package-import-declaration.sv
     begin: ${keywordStart}${startOfIdentifier}(import)${endOfIdentifier}\s*
-    end: (\;)\s*|${designElementsFailSafe}|(?=${startOfIdentifier}(import)${endOfIdentifier})|${closersFailSafe}
+    end: (?=\;)|${designElementsFailSafe}|(?=${startOfIdentifier}(import)${endOfIdentifier})|${closersFailSafe}
     beginCaptures:
       "1": { name: keyword.control.import.sv }
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#dpi-import-export"
       - include: "#package-import-item"
@@ -1443,11 +1415,9 @@ repository:
   package-export-declaration:
     name: meta.package-export-declaration.sv
     begin: ${keywordStart}${startOfIdentifier}(export)${endOfIdentifier}\s*
-    end: (\;)\s*|${closersFailSafe}
+    end: (?=\;)|${closersFailSafe}
     beginCaptures:
       "1": { name: keyword.control.export.sv }
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#dpi-import-export"
       # *::*
@@ -1491,11 +1461,9 @@ repository:
   genvar-declaration:
     name: meta.genvar-declaration.sv
     begin: ${keywordStart}${startOfIdentifier}(genvar)${endOfIdentifier}\s*
-    end: (\;)\s*|${closersFailSafe}
+    end: (?=\;)|${closersFailSafe}
     beginCaptures:
       "1": { name: storage.modifier.genvar.sv }
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#list-of-genvar-identifiers"
   net-declaration:
@@ -1522,15 +1490,12 @@ repository:
   type-declaration:
     name: meta.type-declaration.sv
     begin: ${keywordStart}${startOfIdentifier}(typedef)${endOfIdentifier}\s*
-    end: (;)\s*|${closersFailSafe}
+    end: (?=\;)|${closersFailSafe}
     beginCaptures:
       "1": { name: keyword.control.typedef.sv }
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#type-identifier"
       - include: "#dimension"
-      - include: "#semicolon"
       - include: "#interface-port-identifier"
       - include: "#constant-bit-select"
       - include: "#dot"
@@ -1547,9 +1512,7 @@ repository:
     begin: ${keywordStart}${startOfIdentifier}(nettype)${endOfIdentifier}\s*
     beginCaptures:
       "1": { name: keyword.control.nettype.sv }
-    end: (\;)|${closersFailSafe}
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
+    end: (?=\;)|${closersFailSafe}
     patterns:
       - name: meta.net-type-declaration-with.sv
         begin: ${keywordStart}${startOfIdentifier}(with)${endOfIdentifier}\s*
@@ -2187,8 +2150,10 @@ repository:
               - include: "#class-constructor-arg-list"
           - include: "#function-data-type-or-implicit"
       - name: meta.function-declaration-body.sv
-        begin: (?<=\;\s*)
+        begin: (\;)\s*
         end: ${closersFailSafe}
+        beginCaptures:
+          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           # The call of the base class constructor, super.new, from its "new"
           - begin: (?<=\.)${startOfIdentifier}(new)${endOfIdentifier}\s*
@@ -2237,8 +2202,7 @@ repository:
           - include: "#class-constructor-arg-list"
       - include: "#data-type-or-void"
   # Read from its string on, since its "import" or "export" is read by
-  # #package-import-declaration or #package-export-declaration. The semicolon
-  # belongs to that region.
+  # #package-import-declaration or #package-export-declaration
   dpi-import-export:
     name: meta.dpi-import-export.sv
     begin: (?=\"(?:DPI\-C|DPI)\")
@@ -2374,7 +2338,7 @@ repository:
           - include: "#tf-port-list"
   # Each specifier is a colon and a keyword, which may stand on a later line
   dynamic-override-specifiers:
-    begin: (\:)(?!\:)\s*
+    begin: (${singleColon})\s*
     end: ${anyTokenEnd}
     applyEndPatternLast: 1
     beginCaptures:
@@ -2399,11 +2363,9 @@ repository:
   modport-declaration:
     name: meta.modport-declaration.sv
     begin: ${startOfIdentifier}(modport)${endOfIdentifier}\s*
-    end: (\;)\s*|${closersFailSafe}
+    end: (?=\;)|${closersFailSafe}
     beginCaptures:
       "1": { name: storage.type.modport.sv }
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#modport-item"
   modport-item:
@@ -2506,7 +2468,7 @@ repository:
       - include: "#action-block"
   concurrent-assertion-item:
     patterns:
-      - match: (?<!\.)(${identifierNotKeyword})\s*(\:)\s*(?!\:)
+      - match: (?<!\.)(${identifierNotKeyword})\s*(${singleColon})\s*
         captures:
           "1":
             patterns:
@@ -3330,9 +3292,7 @@ repository:
       # may stand on a later line
       - name: meta.bins.sv
         begin: (?=${startOfIdentifier}(?:wildcard|${bins-keyword})${endOfIdentifier})
-        end: (\;)\s*|${closersFailSafe}
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
+        end: (?=\;)|${closersFailSafe}
         patterns:
           - name: meta.bins-header.sv
             begin: ${startOfIdentifier}(wildcard)${endOfIdentifier}\s*|${startOfIdentifier}(${bins-keyword})${endOfIdentifier}\s*
@@ -3572,11 +3532,9 @@ repository:
   let-declaration:
     name: meta.let-declaration.sv
     begin: ${startOfIdentifier}(let)${endOfIdentifier}\s*
-    end: (\;)\s*|${closersFailSafe}
+    end: (?=\;)|${closersFailSafe}
     beginCaptures:
       "1": { name: storage.type.$1.sv }
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#let-identifier"
       - name: meta.let-declaration-header.sv
@@ -3634,89 +3592,71 @@ repository:
   gate-instantiation:
     patterns:
       - begin: ${startOfIdentifier}(${cmos-switchtype})${endOfIdentifier}\s*
-        end: (\;)\s*|${closersFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#delay3"
           - include: "#cmos-switch-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(${enable-gatetype})${endOfIdentifier}\s*
-        end: (\;)\s*|${closersFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#delay3"
           - include: "#enable-gate-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(${mos-switchtype})${endOfIdentifier}\s*
-        end: (\;)\s*|${closersFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#delay3"
           - include: "#mos-switch-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(${n-input-gatetype})${endOfIdentifier}\s*
-        end: (\;)\s*|${closersFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#delay2"
           - include: "#n-input-gate-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(${n-output-gatetype})${endOfIdentifier}\s*
-        end: (\;)\s*|${closersFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#delay2"
           - include: "#n-output-gate-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(${pass-en-switchtype})${endOfIdentifier}\s*
-        end: (\;)\s*|${closersFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#delay2"
           - include: "#pass-enable-switch-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(${pass-switchtype})${endOfIdentifier}\s*
-        end: (\;)\s*|${closersFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#pass-switch-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(pulldown)${endOfIdentifier}\s*
-        end: (\;)\s*|${closersFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#pull-gate-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(pullup)${endOfIdentifier}\s*
-        end: (\;)\s*|${closersFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#pull-gate-instance"
           - include: "#comma"
@@ -4063,61 +4003,21 @@ repository:
             begin: ${keywordGroupBodyStart}
             end: ${closersFailSafe}
             patterns:
-              - match: ${startOfIdentifier}(matches)${endOfIdentifier}\s*
-                captures:
+              # Only the keyword after the case expression says what the label
+              # of every item holds, so it opens a region to the body's end
+              - begin: ${startOfIdentifier}(matches)${endOfIdentifier}\s*
+                end: ${closersFailSafe}
+                beginCaptures:
                   "1": { name: keyword.control.matches.sv }
-              - match: ${startOfIdentifier}(inside)${endOfIdentifier}\s*
-                captures:
-                  "1": { name: keyword.control.$1.sv }
-              # Each kind of item may be the default, and an item of case
-              # matches may hold "&&&", which an expression would read as "&&".
-              # A "default" here is read as the label, also before "clocking"
-              # or "disable", where it starts an item of a case generate
-              # instead, since only the token after it tells the two apart.
-              # The region still reads that item.
-              - begin: ${startOfIdentifier}(default)${endOfIdentifier}\s*
-                end: ${anyTokenEnd}
-                applyEndPatternLast: 1
-                beginCaptures:
-                  "1": { name: keyword.control.default.sv }
                 patterns:
-                  - include: "#clocking-or-disable-after-default"
-              - match: (\&\&\&)\s*
-                captures:
-                  "1": { name: keyword.operator.andandand.sv }
-              # A name right after the colon of a label and followed by a colon
-              # of its own labels the block or the assertion after it
-              - begin: (?<!\:)(\:)(?!\:)\s*
-                end: ${anyTokenEnd}
-                applyEndPatternLast: 1
+                  - include: "#case-pattern-item"
+              - begin: ${startOfIdentifier}(inside)${endOfIdentifier}\s*
+                end: ${closersFailSafe}
                 beginCaptures:
-                  "1": { name: punctuation.separator.colon.sv }
+                  "1": { name: keyword.control.inside.sv }
                 patterns:
-                  - match: (${identifierNotKeyword})\s*(?=\:(?!\:))
-                    captures:
-                      "1":
-                        patterns:
-                          - include: "#block-identifier"
-                  - match: (\:)(?!\:)\s*
-                    captures:
-                      "1": { name: punctuation.separator.colon.sv }
-              # A name followed by "," or ":" is a label. The rules for module
-              # items and statements below would read it as the label of a
-              # statement or an assertion.
-              - match: (?<!\.)(${identifierNotKeyword})(?=\s*(?:\,|\:(?!\:)))
-                captures:
-                  "1":
-                    patterns:
-                      - include: "#identifier"
-              # What follows a label is the generate block of a case generate
-              # item or the statement of a case item, which a generate item
-              # reads too. It comes before the rest of a label, since an
-              # instance or a declaration starts with two names, which an
-              # expression would read as a type and a call.
-              - include: "#generate-item"
-              - include: "#case-pattern-item"
+                  - include: "#case-inside-item"
               - include: "#case-item"
-              - include: "#case-inside-item"
   case-generate-construct:
     readBy: case-generate-construct-or-case-statement
   case-generate-item:
@@ -4215,11 +4115,9 @@ repository:
   net-alias:
     name: meta.net-alias.sv
     begin: ${keywordStart}${startOfIdentifier}(alias)${endOfIdentifier}\s*
-    end: (\;)\s*|${closersFailSafe}
+    end: (?=\;)|${closersFailSafe}
     beginCaptures:
       "1": { name: keyword.control.alias.sv }
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#equals"
       - include: "#net-lvalue"
@@ -4246,9 +4144,25 @@ repository:
         captures:
           "1": { name: keyword.control.final.sv }
       - include: "#function-statement"
+  # The right side of "=". The initializer of a variable or a net and the right
+  # side of a net assignment start with the same "=" and hold a part of what a
+  # blocking assignment may hold there (A.2.4, A.6.1), so this rule reads them
+  # too. The region tries its children first, since its end counts repeat as the
+  # start of the next statement and repeat also starts the third form of the
+  # control after "=" (A.6.5), and it ends at any keyword, as rightSideEnd says.
   blocking-assignment:
     patterns:
-      - include: "#equals"
+      - name: meta.assignments.sv
+        begin: (\=)(?!\=)\s*
+        end: ${rightSideEnd}
+        applyEndPatternLast: 1
+        beginCaptures:
+          "1": { name: keyword.operator.assignment.sv }
+        patterns:
+          - include: "#expression"
+          - include: "#dynamic-array-new"
+          - include: "#class-new"
+          - include: "#delay-or-event-control"
       - include: "#assignment-operator"
   operator-assignment:
     patterns:
@@ -4259,11 +4173,19 @@ repository:
       - match: (=|\+=|-=|\*=|\/=|%=|&=|\|=|\^=|<<=|>>=|<<<=|>>>=)(?!\=)\s*
         captures:
           "1": { name: keyword.operator.assignment.sv }
+  # The right side of "<=", read as the right side of "=" is, where a clocking
+  # drive may also wait for a cycle delay (A.6.11)
   nonblocking-assignment:
+    name: meta.assignments.sv
+    begin: (\<=)\s*
+    end: ${rightSideEnd}
+    applyEndPatternLast: 1
+    beginCaptures:
+      "1": { name: keyword.operator.assignment.sv }
     patterns:
-      - match: (\<=)\s*
-        captures:
-          "1": { name: keyword.operator.assignment.sv }
+      - include: "#expression"
+      - include: "#delay-or-event-control"
+      - include: "#cycle-delay"
   procedural-continuous-assignment:
     name: meta.procedural-continuous-assignment.sv
     begin: ${startOfIdentifier}(assign|deassign|force|release)${endOfIdentifier}\s*
@@ -4349,7 +4271,7 @@ repository:
       - include: "#attribute-instance"
   statement:
     patterns:
-      - match: (?<!\.)(${identifierNotKeyword})\s*(\:)\s*(?!\:)
+      - match: (?<!\.)(${identifierNotKeyword})\s*(${singleColon})\s*
         captures:
           "1":
             patterns:
@@ -4360,18 +4282,8 @@ repository:
   statement-item:
     patterns:
       - include: "#semicolon"
-      - name: meta.assignments.sv
-        begin: (\=)(?!\=)\s*
-        end: ${assignmentEnd}
-        beginCaptures:
-          "1": { name: keyword.operator.assignment.sv }
-        patterns:
-          - include: "#expression"
-          - include: "#dynamic-array-new"
-          - include: "#class-new"
-          - include: "#delay-or-event-control"
-      - include: "#event-trigger"
       - include: "#blocking-assignment"
+      - include: "#event-trigger"
       - include: "#nonblocking-assignment"
       - include: "#procedural-continuous-assignment"
       - include: "#case-statement"
@@ -4495,9 +4407,7 @@ repository:
       - begin: ${startOfIdentifier}(return)${endOfIdentifier}\s*
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
-        end: (\;)\s*|${statementsFailSafe}
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
+        end: (?=\;)|${statementsFailSafe}
         patterns:
           - include: "#expression"
       - match: ${startOfIdentifier}(break|continue)${endOfIdentifier}\s*
@@ -4536,21 +4446,17 @@ repository:
   event-trigger:
     patterns:
       - begin: (\-\>\>)\s*
-        end: (\;)\s*|${closersFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: punctuation.definition.event-trigger.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#delay-or-event-control"
           - include: "#hierarchical-event-identifier"
           - include: "#nonrange-select"
       - begin: (\-\>)\s*
-        end: (\;)\s*|${closersFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: punctuation.definition.event-trigger.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#hierarchical-event-identifier"
           - include: "#nonrange-select"
@@ -4561,12 +4467,10 @@ repository:
       # region tries its children first. A "disable iff" is read here too where
       # a statement and a property item share a list.
       - begin: ${keywordStart}${startOfIdentifier}(disable)${endOfIdentifier}\s*
-        end: (\;)\s*|${statementsFailSafe}
+        end: (?=\;)|${statementsFailSafe}
         applyEndPatternLast: 1
         beginCaptures:
           "1": { name: keyword.control.disable.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - match: ${startOfIdentifier}(fork|iff)${endOfIdentifier}\s*
             captures:
@@ -4603,22 +4507,94 @@ repository:
     regex: (?:case|casex|casez)
   case-expression:
     readBy: expression
-  # The three kinds of item are read together, so the statement after a label,
-  # the default and the "&&&" of a pattern item are read by the case body
+  # An item is a label, its colon and a statement, or the default and a
+  # statement. A label may hold any operator and a statement any token, so each
+  # is a region, and a block in the statement, or an item of a case generate
+  # that ends at its own closer, is read by the list of items (see
+  # caseItemStatementEnd). A case generate item is read here too, with its
+  # generate block in place of the statement.
   case-item:
     patterns:
-      - include: "#colon"
-      - include: "#comma"
-      - include: "#case-item-expression"
+      - include: "#case-item-statement"
+      - begin: ${caseItemLabelStart}
+        end: ${caseItemLabelEnd}
+        patterns:
+          - include: "#case-item-label-condition"
+          - include: "#comma"
+          - include: "#case-item-expression"
+      - include: "#generate-item"
+      - include: "#statement-or-null"
   case-pattern-item:
     patterns:
-      - include: "#colon"
-      - include: "#expression"
-      - include: "#pattern"
+      - include: "#case-item-statement"
+      - begin: ${caseItemLabelStart}
+        end: ${caseItemLabelEnd}
+        patterns:
+          - include: "#case-item-label-condition"
+          - match: (\&\&\&)\s*
+            captures:
+              "1": { name: keyword.operator.andandand.sv }
+          - include: "#pattern"
+      - include: "#statement-or-null"
   case-inside-item:
     patterns:
-      - include: "#colon"
-      - include: "#range-list"
+      - include: "#case-item-statement"
+      - begin: ${caseItemLabelStart}
+        end: ${caseItemLabelEnd}
+        patterns:
+          - include: "#case-item-label-condition"
+          - include: "#range-list"
+      - include: "#statement-or-null"
+  # The statement after the colon of a label, after "default", which may stand
+  # without a colon, or after the "else" of an if or an assertion, which stands
+  # after the statement before it. A "default" in the statement, as in
+  # `0: default disable iff (r);` of a case generate, starts a default disable
+  # item, which the statement reads, or a default clocking item, whose
+  # "clocking" ends the statement and is read by the list of items.
+  case-item-statement:
+    begin: (?=${singleColon})|${startOfIdentifier}(default|else)${endOfIdentifier}\s*
+    end: ${caseItemStatementEnd}
+    beginCaptures:
+      "1": { name: keyword.control.$1.sv }
+    endCaptures:
+      "1": { name: punctuation.terminator.semicolon.sv }
+    patterns:
+      - include: "#statement-or-generate-block"
+  # The branches of a conditional operator in a label, up to the colon between
+  # them, which would otherwise end the label (11.4.11)
+  case-item-label-condition:
+    begin: (\?)\s*
+    end: (${singleColon})\s*|(?=\;)|${statementsFailSafe}
+    beginCaptures:
+      "1": { name: keyword.operator.ternary.sv }
+    endCaptures:
+      "1": { name: punctuation.separator.colon.sv }
+    patterns:
+      - include: "#case-item-label-condition"
+      - include: "#expression"
+  # What a case item holds after its label
+  statement-or-generate-block:
+    patterns:
+      # A name right after the colon of a label and followed by a colon of its
+      # own labels the block or the assertion after it
+      - begin: (${singleColon})\s*
+        end: ${anyTokenEnd}
+        applyEndPatternLast: 1
+        beginCaptures:
+          "1": { name: punctuation.separator.colon.sv }
+        patterns:
+          - match: (${identifierNotKeyword})\s*(?=${singleColon})
+            captures:
+              "1":
+                patterns:
+                  - include: "#block-identifier"
+          - match: (${singleColon})\s*
+            captures:
+              "1": { name: punctuation.separator.colon.sv }
+      # It comes before a statement, since an instance or a declaration starts
+      # with two names, which an expression would read as a type and a call
+      - include: "#generate-item"
+      - include: "#statement-or-null"
   case-item-expression:
     readBy: expression
   randcase-statement:
@@ -4632,8 +4608,12 @@ repository:
       - include: "#randcase-item"
   randcase-item:
     patterns:
-      - include: "#colon"
-      - include: "#expression"
+      - include: "#case-item-statement"
+      - begin: ${caseItemLabelStart}
+        end: ${caseItemLabelEnd}
+        patterns:
+          - include: "#case-item-label-condition"
+          - include: "#expression"
       - include: "#statement-or-null"
   range-list:
     patterns:
@@ -4699,7 +4679,7 @@ repository:
           "1": { name: punctuation.section.braces.begin.sv }
           "2": { name: punctuation.separator.comma.sv }
         patterns:
-          - match: (${identifierNotKeyword})\s*(?=\:(?!\:))
+          - match: (${identifierNotKeyword})\s*(?=${singleColon})
             captures:
               "1":
                 patterns:
@@ -4839,11 +4819,11 @@ repository:
   # After "default", `clocking cb;` names a block declared elsewhere (14.12),
   # and only the event after the name tells a declaration from it. So the
   # declaration is the region from that event to "endclocking", and the
-  # region from "clocking" also ends at the semicolon of a name.
+  # region from "clocking" also ends before the semicolon of a name.
   clocking-declaration:
     patterns:
       - begin: ${startOfIdentifier}(clocking)${endOfIdentifier}\s*
-        end: ${startOfIdentifier}(endclocking)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|(\;)\s*|${anyTokenEnd}
+        end: ${startOfIdentifier}(endclocking)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${anyTokenEnd}
         applyEndPatternLast: 1
         beginCaptures:
           "1": { name: storage.type.clocking.sv }
@@ -4851,7 +4831,6 @@ repository:
           "1": { name: storage.type.clocking.sv }
           "2": { name: punctuation.separator.colon.sv }
           "3": { name: variable.other.sv }
-          "4": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#clocking-identifier"
           - name: meta.clocking-declaration.sv
@@ -4870,11 +4849,9 @@ repository:
   clocking-item:
     patterns:
       - begin: ${startOfIdentifier}(default)${endOfIdentifier}\s*
-        end: (\;)\s*|${closersFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.other.default.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#default-skew"
       - include: "#clocking-direction"
@@ -4914,8 +4891,8 @@ repository:
     patterns:
       - include: "#edge-identifier"
       - include: "#delay-control"
-  # Its "<=" is a nonblocking assignment's, and the statement around it reads
-  # the cycle delay and the operands
+  # Its "<=" and what follows are read as a nonblocking assignment's, and the
+  # statement around it reads the clocking variable before it
   clocking-drive:
     readBy: nonblocking-assignment
   # As #cycle-delay-range, with a number, a name or a group after "##"
@@ -5145,37 +5122,29 @@ repository:
   pulsestyle-declaration:
     patterns:
       - begin: ${startOfIdentifier}(pulsestyle_onevent)${endOfIdentifier}\s*
-        end: (\;)\s*|${closersFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.other.$1.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#list-of-path-outputs"
       - begin: ${startOfIdentifier}(pulsestyle_ondetect)${endOfIdentifier}\s*
-        end: (\;)\s*|${closersFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.other.$1.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#list-of-path-outputs"
   showcancelled-declaration:
     patterns:
       - begin: ${startOfIdentifier}(showcancelled)${endOfIdentifier}\s*
-        end: (\;)\s*|${closersFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.other.$1.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#list-of-path-outputs"
       - begin: ${startOfIdentifier}(noshowcancelled)${endOfIdentifier}\s*
-        end: (\;)\s*|${closersFailSafe}
+        end: (?=\;)|${closersFailSafe}
         beginCaptures:
           "1": { name: keyword.other.$1.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#list-of-path-outputs"
   # A.7.2 Specify path declarations
@@ -5391,16 +5360,14 @@ repository:
       - include: "#period-timing-check"
       - include: "#width-timing-check"
       - include: "#nochange-timing-check"
-  # Each timing check is a region from its keyword, ending at the semicolon after
-  # its arguments, and holding the parenthesized arguments as a child region
+  # Each timing check is a region from its keyword, ending before the semicolon
+  # after its arguments, and holding the parenthesized arguments as a child region
   setup-timing-check:
     name: meta.setup-timing-check.sv
     begin: (\$setup)${endOfIdentifier}\s*
-    end: ${timingCheckEnd}
+    end: ${keywordGroupEnd}
     beginCaptures:
       "1": { name: keyword.other.setup.sv }
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#setup-timing-check-arguments"
   setup-timing-check-arguments:
@@ -5434,21 +5401,17 @@ repository:
   hold-timing-check:
     name: meta.hold-timing-check.sv
     begin: (\$hold)${endOfIdentifier}\s*
-    end: ${timingCheckEnd}
+    end: ${keywordGroupEnd}
     beginCaptures:
       "1": { name: keyword.other.hold.sv }
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#setup-timing-check-arguments"
   setuphold-timing-check:
     name: meta.setuphold-timing-check.sv
     begin: (\$setuphold)${endOfIdentifier}\s*
-    end: ${timingCheckEnd}
+    end: ${keywordGroupEnd}
     beginCaptures:
       "1": { name: keyword.other.setuphold.sv }
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#setuphold-timing-check-arguments"
   setuphold-timing-check-arguments:
@@ -5512,51 +5475,41 @@ repository:
   recovery-timing-check:
     name: meta.recovery-timing-check.sv
     begin: (\$recovery)${endOfIdentifier}\s*
-    end: ${timingCheckEnd}
+    end: ${keywordGroupEnd}
     beginCaptures:
       "1": { name: keyword.other.recovery.sv }
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#setup-timing-check-arguments"
   removal-timing-check:
     name: meta.removal-timing-check.sv
     begin: (\$removal)${endOfIdentifier}\s*
-    end: ${timingCheckEnd}
+    end: ${keywordGroupEnd}
     beginCaptures:
       "1": { name: keyword.other.removal.sv }
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#setup-timing-check-arguments"
   recrem-timing-check:
     name: meta.recrem-timing-check.sv
     begin: (\$recrem)${endOfIdentifier}\s*
-    end: ${timingCheckEnd}
+    end: ${keywordGroupEnd}
     beginCaptures:
       "1": { name: keyword.other.recrem.sv }
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#setuphold-timing-check-arguments"
   skew-timing-check:
     name: meta.skew-timing-check.sv
     begin: (\$skew)${endOfIdentifier}\s*
-    end: ${timingCheckEnd}
+    end: ${keywordGroupEnd}
     beginCaptures:
       "1": { name: keyword.other.skew.sv }
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#setup-timing-check-arguments"
   timeskew-timing-check:
     name: meta.timeskew-timing-check.sv
     begin: (\$timeskew)${endOfIdentifier}\s*
-    end: ${timingCheckEnd}
+    end: ${keywordGroupEnd}
     beginCaptures:
       "1": { name: keyword.other.timeskew.sv }
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#timeskew-timing-check-arguments"
   timeskew-timing-check-arguments:
@@ -5602,11 +5555,9 @@ repository:
   fullskew-timing-check:
     name: meta.fullskew-timing-check.sv
     begin: (\$fullskew)${endOfIdentifier}\s*
-    end: ${timingCheckEnd}
+    end: ${keywordGroupEnd}
     beginCaptures:
       "1": { name: keyword.other.fullskew.sv }
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#fullskew-timing-check-arguments"
   fullskew-timing-check-arguments:
@@ -5658,11 +5609,9 @@ repository:
   period-timing-check:
     name: meta.period-timing-check.sv
     begin: (\$period)${endOfIdentifier}\s*
-    end: ${timingCheckEnd}
+    end: ${keywordGroupEnd}
     beginCaptures:
       "1": { name: keyword.other.period.sv }
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#period-timing-check-arguments"
   period-timing-check-arguments:
@@ -5690,11 +5639,9 @@ repository:
   width-timing-check:
     name: meta.width-timing-check.sv
     begin: (\$width)${endOfIdentifier}\s*
-    end: ${timingCheckEnd}
+    end: ${keywordGroupEnd}
     beginCaptures:
       "1": { name: keyword.other.width.sv }
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#width-timing-check-arguments"
   width-timing-check-arguments:
@@ -5728,11 +5675,9 @@ repository:
   nochange-timing-check:
     name: meta.nochange-timing-check.sv
     begin: (\$nochange)${endOfIdentifier}\s*
-    end: ${timingCheckEnd}
+    end: ${keywordGroupEnd}
     beginCaptures:
       "1": { name: keyword.other.nochange.sv }
-    endCaptures:
-      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#nochange-timing-check-arguments"
   nochange-timing-check-arguments:

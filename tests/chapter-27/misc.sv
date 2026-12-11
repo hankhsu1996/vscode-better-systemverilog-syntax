@@ -200,17 +200,17 @@ module labels_after_item_labels;
 endmodule
 
 // "default clocking" and "default disable iff" are items of a case generate
-// construct. The "default" is read as the label, since only the token after it
-// tells the two apart, and the item after it is still read.
+// construct. After the colon of a label, the "default" is theirs.
 module default_items_in_case_generate;
   case (W)
     0: default clocking cb @(posedge c); endclocking
-//     ^^^^^^^ keyword.control.default.sv
+//     ^^^^^^^ keyword.other.default.sv
 //             ^^^^^^^^ storage.type.clocking.sv
 //                         ^^^^^^^^^^^^^ meta.clocking-declaration.sv
 //                                       ^^^^^^^^^^^ storage.type.clocking.sv
     1: default disable iff (r);
-//             ^^^^^^^^^^^^^^^^ meta.default-disable.sv
+//     ^^^^^^^ keyword.other.default.sv
+//             ^^^^^^^^^^^^^^^ meta.default-disable.sv
     2: sub u1 (.a(d));
 //         ^^ variable.other.sv
   endcase

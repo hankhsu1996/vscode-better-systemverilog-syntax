@@ -14,7 +14,7 @@ module m(input logic clk, rst);
 //^^^^^^^^^^^^^^^^^^^^ - meta.clocking-declaration.sv
   default disable iff rst;
 //^^^^^^^ keyword.other.default.sv
-//        ^^^^^^^^^^^^^^^^ meta.default-disable.sv
+//        ^^^^^^^^^^^^^^^ meta.default-disable.sv
 //        ^^^^^^^ keyword.control.disable.sv
   initial begin
 //^^^^^^^^^^^^^ - meta.clocking-declaration.sv
@@ -74,7 +74,7 @@ checker c(logic clk, rst);
 //^^^^^^^^^^^^^^^^^^^^ - meta.clocking-declaration.sv
   default disable iff rst;
 //^^^^^^^ keyword.other.default.sv
-//        ^^^^^^^^^^^^^^^^ meta.default-disable.sv
+//        ^^^^^^^^^^^^^^^ meta.default-disable.sv
 //        ^^^^^^^ keyword.control.disable.sv
   initial begin
 //^^^^^^^^^^^^^ - meta.clocking-declaration.sv
