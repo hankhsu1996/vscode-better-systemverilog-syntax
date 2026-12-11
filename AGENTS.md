@@ -49,6 +49,8 @@ A rule includes a production by the production's own name, also where its entry 
 
 Some productions are contained in another regex, such as a set of keywords matched together with what follows it. A regex cannot include a rule, so such a production is an entry that holds a `regex`, a regex production. It is written `${name}` where it is used. Where the production also stands alone, the same entry holds its rule beside the regex, as `lifetime` does. Regex productions may refer to each other in any order.
 
+A rule cannot be told where it is included. Where a position changes how its content reads, the region gives its content a scope with `contentName`. A rule under `injections`, keyed by that scope, then reads the content at any depth. A region whose content is a constant expression gives it `meta.constant-expression.sv`, and the injection for that scope reads a name there as a constant. The build checks injections as it checks the repository.
+
 The variables at the top of the file are the lexical level. They hold the identifiers and keywords of 5.6, A.9.3 and Annex B, and where an identifier starts and ends. They also hold how a region after a keyword ends, and the fail-safe ends. The guesses that tell a type from a variable by its neighbors are variables too. A variable refers only to the variables above it. A keyword is written between `${startOfIdentifier}` and `${endOfIdentifier}`, never `\b`, since `$` is part of a name.
 
 Code left unfinished while it is typed must not take in the rest of the file. Every region therefore ends at any token that closes a block or a bracket. The fail-safe variables hold those ends, and the build refuses a region without one.

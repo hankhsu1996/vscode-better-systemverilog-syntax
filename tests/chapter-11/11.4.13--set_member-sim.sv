@@ -20,7 +20,9 @@ int a = 12;
 initial begin
   $display(":assert: (1 == %d)", a inside {2, 4, 6, 8, 10, 12});
 //                                 ^^^^^^ keyword.other.inside.sv
-//                                        ^^^^^^^^^^^^^^^^^^^^ meta.concatenation.sv
+//                                        ^ punctuation.section.braces.begin.sv
+//                                                           ^ punctuation.section.braces.end.sv
+//                                        ^^^^^^^^^^^^^^^^^^^^ - meta.concatenation.sv
 end
 
 endmodule

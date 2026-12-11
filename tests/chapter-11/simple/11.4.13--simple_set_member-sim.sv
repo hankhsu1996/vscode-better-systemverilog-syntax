@@ -19,7 +19,9 @@ assign b = (a inside {2, 3, 4, 5});
 //         ^ punctuation.section.group.begin.sv
 //          ^ variable.other.sv
 //            ^^^^^^ keyword.other.inside.sv
-//                   ^^^^^^^^^^^^ meta.concatenation.sv
+//                   ^ punctuation.section.braces.begin.sv
+//                              ^ punctuation.section.braces.end.sv
+//                   ^^^^^^^^^^^^ - meta.concatenation.sv
 //                               ^ punctuation.section.group.end.sv
 
 endmodule

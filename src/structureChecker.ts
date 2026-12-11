@@ -48,7 +48,7 @@ export function checkStructure(tmLanguage: TmLanguage, paths: PatternPaths): voi
   });
   for (const key of unreachedEntries(tmLanguage)) {
     problems.push(
-      `repository.${key} is included from nowhere the top-level patterns reach; include it where it is used, or delete it`
+      `repository.${key} is included from nowhere the injections or the top-level patterns reach; include it where it is used, or delete it`
     );
   }
   if (problems.length > 0) {
@@ -130,6 +130,9 @@ function unreachedEntries(tmLanguage: TmLanguage): string[] {
       reached.add(key);
       reach(tmLanguage.repository[key], `repository.${key}`);
     });
+  for (const [selector, pattern] of Object.entries(tmLanguage.injections ?? {})) {
+    reach(pattern, `injections["${selector}"]`);
+  }
   tmLanguage.patterns.forEach((pattern, index) => reach(pattern, `patterns[${index}]`));
   return Object.keys(tmLanguage.repository).filter((key) => !reached.has(key));
 }

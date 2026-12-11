@@ -23,7 +23,9 @@ initial begin
   a = b inside {c, d};
 //    ^ variable.other.sv
 //      ^^^^^^ keyword.other.inside.sv
-//             ^^^^^^ meta.concatenation.sv
+//             ^ punctuation.section.braces.begin.sv
+//                  ^ punctuation.section.braces.end.sv
+//             ^^^^^^ - meta.concatenation.sv
 end
 
 endmodule

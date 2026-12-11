@@ -21,7 +21,7 @@ import { PatternPaths, forEachPattern, pathsOf, placed, visitPattern } from "./w
 import { TmLanguage, TmLanguagePattern, TmLanguageSource, TmLanguageVisitor, partsOf } from "./types";
 
 // The keys a grammar's YAML holds at its top level
-const sourceKeys = ["name", "scopeName", "variables", "patterns", "repository"];
+const sourceKeys = ["name", "scopeName", "variables", "injections", "patterns", "repository"];
 
 // A grammar's YAML taken apart into the grammar written out and what the
 // build expands into its regexes. The production records are left out of the
@@ -78,8 +78,14 @@ function split(written: TmLanguageSource): SplitSource {
       throw new Error(`repository.${key} names ${entry}, which is no entry of this grammar that holds a rule`);
     }
   }
-  const { name, scopeName, patterns } = source;
-  return { tmLanguage: { name, scopeName, patterns, repository }, variables, regexProductions, readers, notIncludable };
+  const { name, scopeName, injections, patterns } = source;
+  return {
+    tmLanguage: { name, scopeName, injections, patterns, repository },
+    variables,
+    regexProductions,
+    readers,
+    notIncludable,
+  };
 }
 
 export class TmLanguageProcessor {

@@ -77,12 +77,15 @@ export function forEachPatternIn(
   }
 }
 
-// Calls visit on the top-level patterns of a grammar, on each repository
-// entry, and on every pattern inside them
+// Calls visit on each injection of a grammar, on its top-level patterns, on
+// each repository entry, and on every pattern inside them
 export function forEachPattern(
   tmLanguage: TmLanguage,
   visit: (pattern: TmLanguagePattern, path: string) => void
 ): void {
+  for (const [selector, pattern] of Object.entries(tmLanguage.injections ?? {})) {
+    forEachPatternIn(pattern, `injections["${selector}"]`, visit);
+  }
   tmLanguage.patterns.forEach((pattern, index) =>
     forEachPatternIn(pattern, `patterns[${index}]`, visit)
   );

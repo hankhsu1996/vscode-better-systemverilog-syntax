@@ -32,6 +32,8 @@ variables:
   # A variable's name can be followed by ":" (ternary statement, label, etc.)
   # but not by another identifier
   variableIdentifierEnd: (?!\s*(${identifierNotKeyword}|\.${identifier}\s+${identifier}|#(?!\#|\-\#|\=\#)|\(|\'|::))
+  # A name spelled t_... or ..._t is guessed to be a type
+  typeNameBySpelling: (?:t_${identifierCharacter}*|${identifierCharacter}*_t)
   typeIdentifierStart: (?<!\#\s*)
   # Type identifier can be followed by "[" (unpacked dimension)
   typeIdentifierEnd: (?!\s*(\(|\=|::|:|#))
@@ -72,6 +74,25 @@ variables:
   # the group closes, or where the group is missing at the next thing
   keywordGroupBodyStart: (?<=\))|(?=\S)
   keywordStart: (?<!(?:\.|\=))
+
+# Outside a constant expression, only its spelling says whether a name is a
+# constant. The operands of a constant expression are constants (11.2.1), so a
+# region whose content is one gives that content the scope
+# meta.constant-expression.sv, and a name under that scope is a constant at any
+# depth. A name spelled like a type stays one, since a type can stand there too,
+# as in $bits(t_x). A member after a dot is named by the type before it, not by
+# elaboration, so it reads as a member anywhere.
+#
+# This rule wins over every other rule that starts at the same name, so a name
+# that is a label rather than an operand, such as the key of an assignment
+# pattern or the name of an attribute, is read by a rule that starts at the
+# token before it.
+injections:
+  L:meta.constant-expression.sv - meta.assignment-pattern-key.sv - string - comment:
+    patterns:
+      - match: (?<!\.)${startOfIdentifier}(?!${typeNameBySpelling}${endOfIdentifier})(${identifierNotKeyword})\s*${variableIdentifierEnd}
+        captures:
+          "1": { name: variable.other.constant.sv }
 
 patterns:
   - include: "#comment"
@@ -496,6 +517,7 @@ repository:
       - include: "#variable-port-header"
       - include: "#dimension"
       - name: meta.ansi-port-declaration.sv
+        contentName: meta.constant-expression.sv
         begin: (\=)\s*(?!\=)
         end: ${assignmentEnd}
         beginCaptures:
@@ -897,7 +919,8 @@ repository:
         patterns:
           - include: "#class-item-qualifier"
           - include: "#const-identifier"
-          - begin: (\=)\s*(?!\=)
+          - contentName: meta.constant-expression.sv
+            begin: (\=)\s*(?!\=)
             end: ${assignmentEnd}
             beginCaptures:
               "1": { name: keyword.operator.assignment.sv }
@@ -1150,7 +1173,6 @@ repository:
               "1": { name: punctuation.section.braces.end.sv }
             patterns:
               - include: "#range-list"
-              - include: "#expression"
   constraint-set:
     patterns:
       - begin: (\{)\s*
@@ -1181,11 +1203,11 @@ repository:
     patterns:
       - include: "#dist-item"
       - include: "#comma"
+  # The weight goes first, or the colon of an expression would take its := or :/
   dist-item:
     patterns:
-      - include: "#value-range"
       - include: "#dist-weight"
-      - include: "#expression"
+      - include: "#value-range"
   dist-weight:
     begin: (\:\=|\:\/)\s*
     end: (?=\,)|${closersFailSafe}
@@ -1659,6 +1681,7 @@ repository:
           - include: "#integral-number"
           - include: "#colon"
       - name: meta.enum-assignment.sv
+        contentName: meta.constant-expression.sv
         begin: (\=)\s*(?!\=)
         end: (?=\,)|${closersFailSafe}
         beginCaptures:
@@ -1930,6 +1953,7 @@ repository:
   defparam-assignment:
     patterns:
       - name: meta.defparam-assignment.sv
+        contentName: meta.constant-expression.sv
         begin: (\=)\s*(?!\=)
         end: ${assignmentEnd}
         beginCaptures:
@@ -1944,6 +1968,7 @@ repository:
   param-assignment:
     patterns:
       - name: meta.param-assignment.sv
+        contentName: meta.constant-expression.sv
         begin: (\=)\s*(?!\=)
         end: ${assignmentEnd}
         beginCaptures:
@@ -1956,6 +1981,7 @@ repository:
     patterns:
       - include: "#pulse-control-specparam"
       - name: meta.specparam-assignment.sv
+        contentName: meta.constant-expression.sv
         begin: (\=)\s*(?!\=)
         end: ${assignmentEnd}
         beginCaptures:
@@ -2006,11 +2032,18 @@ repository:
               - include: "#error-limit-value"
           - include: "#limit-value"
   error-limit-value:
-    readBy: constant-mintypmax-expression
+    readBy: limit-value
   reject-limit-value:
-    readBy: constant-mintypmax-expression
+    readBy: limit-value
+  # A constant expression that is one argument among others ends before the
+  # comma or the parenthesis after it, so the argument after it is not marked
+  # constant with it
   limit-value:
-    readBy: constant-mintypmax-expression
+    contentName: meta.constant-expression.sv
+    begin: (?=[^\s,;)])
+    end: (?=[,;)])|${statementsFailSafe}
+    patterns:
+      - include: "#constant-mintypmax-expression"
   type-assignment:
     patterns:
       - name: meta.type-assignment.sv
@@ -2075,11 +2108,7 @@ repository:
       - match: (\$)\s*(?!${identifierCharacter})
         captures:
           "1": { name: constant.numeric.dollar.sv }
-      - include: "#expression"
       - include: "#range-expression"
-      - include: "#constant-range-expression"
-      - include: "#constant-range"
-      - include: "#constant-expression"
       - include: "#data-type"
   unpacked-dimension:
     readBy: dimension
@@ -2652,14 +2681,6 @@ repository:
               "1": { name: punctuation.section.group.end.sv }
             patterns:
               - include: "#sequence-expr"
-      - begin: (\()\s*
-        end: (\))\s*|${propertyFailSafe}
-        beginCaptures:
-          "1": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
-        patterns:
-          - include: "#property-expr"
       - match: ${startOfIdentifier}(not)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.not.sv }
@@ -2719,7 +2740,8 @@ repository:
       - match: (#=#)\s*
         captures:
           "1": { name: keyword.operator.property.sv }
-      - begin: ${startOfIdentifier}(nexttime)${endOfIdentifier}\s*(\[)\s*
+      - contentName: meta.constant-expression.sv
+        begin: ${startOfIdentifier}(nexttime)${endOfIdentifier}\s*(\[)\s*
         end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.nexttime.sv }
@@ -2731,7 +2753,8 @@ repository:
       - match: ${startOfIdentifier}(nexttime)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.nexttime.sv }
-      - begin: ${startOfIdentifier}(s_nexttime)${endOfIdentifier}\s*(\[)\s*
+      - contentName: meta.constant-expression.sv
+        begin: ${startOfIdentifier}(s_nexttime)${endOfIdentifier}\s*(\[)\s*
         end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.s_nexttime.sv }
@@ -2743,7 +2766,8 @@ repository:
       - match: ${startOfIdentifier}(s_nexttime)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.s_nexttime.sv }
-      - begin: ${startOfIdentifier}(always)${endOfIdentifier}\s*(\[)\s*
+      - contentName: meta.constant-expression.sv
+        begin: ${startOfIdentifier}(always)${endOfIdentifier}\s*(\[)\s*
         end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.always.sv }
@@ -2755,7 +2779,8 @@ repository:
       - match: ${startOfIdentifier}(always)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.always.sv }
-      - begin: ${startOfIdentifier}(s_always)${endOfIdentifier}\s*(\[)\s*
+      - contentName: meta.constant-expression.sv
+        begin: ${startOfIdentifier}(s_always)${endOfIdentifier}\s*(\[)\s*
         end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.s_always.sv }
@@ -2764,7 +2789,8 @@ repository:
           "1": { name: punctuation.section.brackets.end.sv }
         patterns:
           - include: "#constant-range"
-      - begin: ${startOfIdentifier}(s_eventually)${endOfIdentifier}\s*(\[)\s*
+      - contentName: meta.constant-expression.sv
+        begin: ${startOfIdentifier}(s_eventually)${endOfIdentifier}\s*(\[)\s*
         end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.s_eventually.sv }
@@ -2776,7 +2802,8 @@ repository:
       - match: ${startOfIdentifier}(s_eventually)${endOfIdentifier}\s*
         captures:
           "1": { name: keyword.other.s_eventually.sv }
-      - begin: ${startOfIdentifier}(eventually)${endOfIdentifier}\s*(\[)\s*
+      - contentName: meta.constant-expression.sv
+        begin: ${startOfIdentifier}(eventually)${endOfIdentifier}\s*(\[)\s*
         end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.other.eventually.sv }
@@ -2914,8 +2941,8 @@ repository:
           "1": { name: punctuation.section.group.end.sv }
         patterns:
           - include: "#sequence-expr"
-          # Sometimes it is difficult to distinguish between a sequence parenthesis and
-          # a property parenthesis. Therefore, we include the property-expr pattern here as well
+          # A property in parentheses starts as a sequence in parentheses does,
+          # so this region reads both
           - include: "#property-expr"
           - include: "#comma"
           - include: "#sequence-match-item"
@@ -2956,7 +2983,8 @@ repository:
       - include: "#clocking-event"
   cycle-delay-range:
     patterns:
-      - begin: (\#\#)\s*(\[)\s*
+      - contentName: meta.constant-expression.sv
+        begin: (\#\#)\s*(\[)\s*
         end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.operator.cycle-delay.sv }
@@ -2971,6 +2999,23 @@ repository:
           - match: (\+)\s*
             captures:
               "1": { name: keyword.operator.cycle-delay.sv }
+      # The delay is one constant primary, and the sequence follows it with no
+      # token between. A name there is a constant although another name
+      # follows it, which the injection refuses everywhere else.
+      - match: (\#\#)\s*(${identifierNotKeyword})(?!\s*(?:\(|::|\.|\[|\'))\s*
+        captures:
+          "1": { name: keyword.operator.cycle-delay.sv }
+          "2": { name: variable.other.constant.sv }
+      - contentName: meta.constant-expression.sv
+        begin: (\#\#)\s*(\()\s*
+        end: (\))\s*|${statementsFailSafe}
+        beginCaptures:
+          "1": { name: keyword.operator.cycle-delay.sv }
+          "2": { name: punctuation.section.group.begin.sv }
+        endCaptures:
+          "1": { name: punctuation.section.group.end.sv }
+        patterns:
+          - include: "#constant-mintypmax-expression"
       - match: (\#\#)\s*
         captures:
           "1": { name: keyword.operator.cycle-delay.sv }
@@ -3037,6 +3082,7 @@ repository:
           "2": { name: keyword.operator.consecutive-repetition.sv }
           "3": { name: punctuation.section.brackets.end.sv }
       - name: meta.consecutive-repetition.sv
+        contentName: meta.constant-expression.sv
         begin: (\[)\s*(\*)\s*
         end: (\])\s*|${statementsFailSafe}
         beginCaptures:
@@ -3049,6 +3095,7 @@ repository:
   nonconsecutive-repetition:
     patterns:
       - name: meta.non-consecutive-repetition.sv
+        contentName: meta.constant-expression.sv
         begin: (\[)\s*(\=)\s*
         end: (\])\s*|${statementsFailSafe}
         beginCaptures:
@@ -3061,6 +3108,7 @@ repository:
   goto-repetition:
     patterns:
       - name: meta.goto-repetition.sv
+        contentName: meta.constant-expression.sv
         begin: (\[)\s*(\-\>)\s*
         end: (\])\s*|${statementsFailSafe}
         beginCaptures:
@@ -3142,6 +3190,7 @@ repository:
         patterns:
           - include: "#expression"
       - name: meta.coverage-option.sv
+        contentName: meta.constant-expression.sv
         begin: ${startOfIdentifier}(type_option)${endOfIdentifier}\s*(\.)\s*(${identifier})\s*(\=)\s*
         end: (?=\;)|${closersFailSafe}
         beginCaptures:
@@ -3559,33 +3608,12 @@ repository:
         captures:
           "1": { name: storage.modifier.$1.sv }
       - include: "#data-type-or-implicit"
+  # A let expression is spelled as a subroutine call, and only the declaration
+  # its name finds tells the two apart (11.12)
   let-expression:
-    patterns:
-      - include: "#package-scope"
-      - include: "#let-identifier"
-      - name: meta.let-expression.sv
-        begin: (\()\s*
-        end: (\))\s*|${statementsFailSafe}
-        beginCaptures:
-          "1": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
-        patterns:
-          - include: "#let-list-of-arguments"
+    readBy: tf-call
   let-list-of-arguments:
-    patterns:
-      - begin: (?<!${identifierCharacter})(\.)\s*(${identifier})\s*(\()\s*
-        end: (\))\s*|${statementsFailSafe}
-        beginCaptures:
-          "1": { name: punctuation.definition.named-parameter-assignment.sv }
-          "2": { name: variable.parameter.sv }
-          "3": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
-        patterns:
-          - include: "#let-actual-arg"
-      - include: "#comma"
-      - include: "#let-actual-arg"
+    readBy: list-of-arguments
   let-actual-arg:
     readBy: expression
   # A.3 Primitive instances
@@ -3989,7 +4017,8 @@ repository:
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
         patterns:
-          - begin: (\()\s*
+          - contentName: meta.constant-expression.sv
+            begin: (\()\s*
             end: (\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
@@ -4012,7 +4041,8 @@ repository:
         beginCaptures:
           "1": { name: keyword.control.$1.sv }
         patterns:
-          - begin: (\()\s*
+          - contentName: meta.constant-expression.sv
+            begin: (\()\s*
             end: (\))|${statementsFailSafe}
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
@@ -4629,7 +4659,9 @@ repository:
       - include: "#comma"
       - include: "#value-range"
   value-range:
-    readBy: dimension
+    patterns:
+      - include: "#dimension"
+      - include: "#expression"
   # A.6.7.1 Patterns
   # We mix pattern and assignment-pattern together.
   pattern:
@@ -4649,12 +4681,18 @@ repository:
           "1": { name: keyword.other.tagged.sv }
           "2": { name: variable.other.enummember.sv }
       - include: "#assignment-pattern"
+  # A key stands after the brace or after a comma, and is read together with
+  # that token (see injections)
   assignment-pattern:
     name: meta.pattern.sv
-    begin: (\'\{)\s*
+    begin: (\'\{)\s*(?:(${identifierNotKeyword})\s*(?=\:(?!\:)))?
     end: (\})\s*|${statementsFailSafe}
     beginCaptures:
       "1": { name: punctuation.section.braces.begin.sv }
+      "2":
+        name: meta.assignment-pattern-key.sv
+        patterns:
+          - include: "#identifier"
     endCaptures:
       "1": { name: punctuation.section.braces.end.sv }
     patterns:
@@ -4678,10 +4716,13 @@ repository:
           "1": { name: punctuation.separator.colon.sv }
         patterns:
           - include: "#expression"
-      - match: (${identifier})\s*(?=\:)
+      - match: (\,)\s*(?:(${identifierNotKeyword})\s*(?=\:(?!\:)))?
         captures:
-          "1": { name: variable.other.sv }
-      - include: "#comma"
+          "1": { name: punctuation.separator.comma.sv }
+          "2":
+            name: meta.assignment-pattern-key.sv
+            patterns:
+              - include: "#identifier"
       - include: "#expression"
       - include: "#structure-pattern-key"
       - include: "#array-pattern-key"
@@ -5252,7 +5293,8 @@ repository:
     readBy: simple-or-edge-sensitive-path-declaration
   simple-or-edge-sensitive-path-declaration:
     patterns:
-      - begin: (\=)\s*
+      - contentName: meta.constant-expression.sv
+        begin: (\=)\s*
         end: (?=\;)|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.operator.assignment.sv }
@@ -5351,7 +5393,8 @@ repository:
   specify-input-terminal-descriptor:
     patterns:
       - include: "#input-identifier"
-      - begin: (\[)\s*
+      - contentName: meta.constant-expression.sv
+        begin: (\[)\s*
         end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.brackets.begin.sv }
@@ -5405,39 +5448,39 @@ repository:
       - include: "#tzx-path-delay-expression"
       - include: "#comma"
   t-path-delay-expression:
-    readBy: constant-mintypmax-expression
+    readBy: mintypmax-expression
   trise-path-delay-expression:
-    readBy: constant-mintypmax-expression
+    readBy: mintypmax-expression
   tfall-path-delay-expression:
-    readBy: constant-mintypmax-expression
+    readBy: mintypmax-expression
   tz-path-delay-expression:
-    readBy: constant-mintypmax-expression
+    readBy: mintypmax-expression
   t01-path-delay-expression:
-    readBy: constant-mintypmax-expression
+    readBy: mintypmax-expression
   t10-path-delay-expression:
-    readBy: constant-mintypmax-expression
+    readBy: mintypmax-expression
   t0z-path-delay-expression:
-    readBy: constant-mintypmax-expression
+    readBy: mintypmax-expression
   tz1-path-delay-expression:
-    readBy: constant-mintypmax-expression
+    readBy: mintypmax-expression
   t1z-path-delay-expression:
-    readBy: constant-mintypmax-expression
+    readBy: mintypmax-expression
   tz0-path-delay-expression:
-    readBy: constant-mintypmax-expression
+    readBy: mintypmax-expression
   t0x-path-delay-expression:
-    readBy: constant-mintypmax-expression
+    readBy: mintypmax-expression
   tx1-path-delay-expression:
-    readBy: constant-mintypmax-expression
+    readBy: mintypmax-expression
   t1x-path-delay-expression:
-    readBy: constant-mintypmax-expression
+    readBy: mintypmax-expression
   tx0-path-delay-expression:
-    readBy: constant-mintypmax-expression
+    readBy: mintypmax-expression
   txz-path-delay-expression:
-    readBy: constant-mintypmax-expression
+    readBy: mintypmax-expression
   tzx-path-delay-expression:
-    readBy: constant-mintypmax-expression
+    readBy: mintypmax-expression
   path-delay-expression:
-    readBy: constant-mintypmax-expression
+    readBy: mintypmax-expression
   # A.7.5 System timing checks
   # A.7.5.1 System timing check commands
   system-timing-check:
@@ -5840,7 +5883,8 @@ repository:
   delayed-data:
     patterns:
       - include: "#terminal-identifier"
-      - begin: (\[)\s*
+      - contentName: meta.constant-expression.sv
+        begin: (\[)\s*
         end: (\])\s*|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.brackets.begin.sv }
@@ -5852,14 +5896,19 @@ repository:
     readBy: delayed-data
   end-edge-offset:
     readBy: mintypmax-expression
+  # The same as limit-value, for a constant expression without min:typ:max
   event-based-flag:
-    readBy: constant-expression
+    contentName: meta.constant-expression.sv
+    begin: (?=[^\s,;)])
+    end: (?=[,;)])|${statementsFailSafe}
+    patterns:
+      - include: "#constant-expression"
   notifier:
     readBy: variable-identifier
   reference-event:
     readBy: timing-check-event
   remain-active-flag:
-    readBy: constant-mintypmax-expression
+    readBy: limit-value
   timecheck-condition:
     readBy: mintypmax-expression
   timestamp-condition:
@@ -5867,7 +5916,7 @@ repository:
   start-edge-offset:
     readBy: mintypmax-expression
   threshold:
-    readBy: constant-expression
+    readBy: event-based-flag
   timing-check-limit:
     readBy: expression
   # A.7.5.3 System timing check event definitions
@@ -5946,11 +5995,16 @@ repository:
       "1": { name: punctuation.section.braces.end.sv }
     patterns:
       - include: "#bins-or-options"
-      - include: "#stream-operator"
+      # The slice size between the stream operator and the braces is a
+      # constant expression (11.4.14)
+      - contentName: meta.constant-expression.sv
+        begin: \G(?=>>|<<)
+        end: (?=\{)|${statementsFailSafe}
+        patterns:
+          - include: "#stream-operator"
+          - include: "#slice-size"
       - include: "#expression"
       - include: "#stream-concatenation"
-      - include: "#constant-expression"
-      - include: "#slice-size"
       - include: "#comma"
       - include: "#semicolon"
       - include: "#expression-or-dist"
@@ -5960,19 +6014,9 @@ repository:
   constant-multiple-concatenation:
     readBy: concatenation
   module-path-concatenation:
-    begin: (\{)\s*
-    end: (\})\s*|${statementsFailSafe}
-    beginCaptures:
-      "1": { name: punctuation.section.braces.begin.sv }
-    endCaptures:
-      "1": { name: punctuation.section.braces.end.sv }
-    patterns:
-      - include: "#module-path-expression"
-      - include: "#comma"
+    readBy: concatenation
   module-path-multiple-concatenation:
-    patterns:
-      - include: "#constant-expression"
-      - include: "#module-path-concatenation"
+    readBy: concatenation
   multiple-concatenation:
     readBy: concatenation
   streaming-concatenation:
@@ -6023,7 +6067,6 @@ repository:
     endCaptures:
       "1": { name: punctuation.section.group.end.sv }
     patterns:
-      - include: "#let-list-of-arguments"
       - include: "#list-of-arguments"
   system-tf-call:
     patterns:
@@ -6159,37 +6202,14 @@ repository:
       - match: (\:)\s*
         captures:
           "1": { name: punctuation.separator.colon.sv }
+  # A constant expression differs from an expression only in what its operands
+  # may name, which elaboration decides, so its names are read by the injection
   constant-expression:
-    # LRM formal syntax (Annex A) does not include inside_expression or
-    # tagged_union_expression in constant_expression. However, most tools
-    # (VCS, Questa, etc.) accept these in parameter contexts, so we include
-    # them here for practical syntax highlighting.
-    patterns:
-      - match: (\?)\s*
-        captures:
-          "1": { name: keyword.operator.ternary.sv }
-      - match: (\:)\s*
-        captures:
-          "1": { name: punctuation.separator.colon.sv }
-      - include: "#attribute-instance"
-      - include: "#inside-expression"
-      - include: "#tagged-union-expression"
-      - include: "#constant-primary"
-      - include: "#binary-operator"
-      - include: "#unary-operator"
+    readBy: expression
   constant-mintypmax-expression:
-    patterns:
-      - match: (\:)\s*
-        captures:
-          "1": { name: punctuation.separator.colon.sv }
-      - include: "#constant-expression"
+    readBy: mintypmax-expression
   constant-param-expression:
-    patterns:
-      - match: (\$)\s*(?!${identifierCharacter})
-        captures:
-          "1": { name: variable.language.dollar.sv }
-      - include: "#constant-mintypmax-expression"
-      - include: "#data-type"
+    readBy: param-expression
   param-expression:
     patterns:
       - match: (\$)\s*(?!${identifierCharacter})
@@ -6198,24 +6218,13 @@ repository:
       - include: "#mintypmax-expression"
       - include: "#data-type"
   constant-range-expression:
-    patterns:
-      - include: "#constant-part-select-range"
-      - include: "#constant-expression"
+    readBy: range-expression
   constant-part-select-range:
-    patterns:
-      - include: "#constant-indexed-range"
-      - include: "#constant-range"
+    readBy: part-select-range
   constant-range:
-    readBy: constant-mintypmax-expression
+    readBy: mintypmax-expression
   constant-indexed-range:
-    patterns:
-      - match: (\+\:)\s*
-        captures:
-          "1": { name: punctuation.separator.pluscolon.sv }
-      - match: (\-\:)\s*
-        captures:
-          "1": { name: punctuation.separator.minuscolon.sv }
-      - include: "#constant-expression"
+    readBy: indexed-range
   # The parenthesized expression after a keyword such as `wait` or `iff`, as
   # the group of a region from the keyword that ends at keywordGroupEnd
   keyword-expression-group:
@@ -6265,88 +6274,49 @@ repository:
       "1": { name: keyword.other.tagged.sv }
       "2": { name: variable.other.enummember.sv }
   inside-expression:
+    begin: ${startOfIdentifier}(inside)${endOfIdentifier}\s*
+    end: ${keywordBracesEnd}
+    beginCaptures:
+      "1": { name: keyword.other.inside.sv }
     patterns:
-      - match: ${startOfIdentifier}(inside)${endOfIdentifier}\s*
-        captures:
-          "1": { name: keyword.other.inside.sv }
-      - include: "#range-list"
+      - begin: (\{)\s*
+        end: (\})|${statementsFailSafe}
+        beginCaptures:
+          "1": { name: punctuation.section.braces.begin.sv }
+        endCaptures:
+          "1": { name: punctuation.section.braces.end.sv }
+        patterns:
+          - include: "#range-list"
   mintypmax-expression:
     patterns:
       - include: "#expression"
       - include: "#colon"
   module-path-conditional-expression:
-    patterns:
-      - match: (\?)\s*
-        captures:
-          "1": { name: keyword.operator.ternary.sv }
-      - match: (\:)\s*
-        captures:
-          "1": { name: punctuation.separator.colon.sv }
-      - include: "#attribute-instance"
+    readBy: conditional-expression
   module-path-expression:
-    patterns:
-      - include: "#module-path-primary"
-      - include: "#unary-module-path-operator"
-      - include: "#binary-module-path-operator"
-      - include: "#module-path-conditional-expression"
-      - include: "#attribute-instance"
+    readBy: expression
   module-path-mintypmax-expression:
-    patterns:
-      - include: "#module-path-expression"
-      - include: "#colon"
+    readBy: mintypmax-expression
   part-select-range:
-    readBy: constant-part-select-range
+    patterns:
+      - include: "#indexed-range"
+      - include: "#constant-range"
   indexed-range:
-    readBy: constant-indexed-range
+    patterns:
+      - match: (\+\:)\s*
+        captures:
+          "1": { name: punctuation.separator.pluscolon.sv }
+      - match: (\-\:)\s*
+        captures:
+          "1": { name: punctuation.separator.minuscolon.sv }
+      - include: "#expression"
   genvar-expression:
-    readBy: constant-expression
+    readBy: expression
   # A.8.4 Primaries
   constant-primary:
-    patterns:
-      - include: "#casting-type-identifier"
-      - include: "#primary-literal"
-      - include: "#ps-parameter-identifier"
-      - include: "#constant-select"
-      - include: "#specparam-identifier"
-      - include: "#dimension"
-      - include: "#genvar-identifier"
-      - include: "#formal-port-identifier"
-      - include: "#package-scope"
-      - include: "#class-scope"
-      - include: "#enum-identifier"
-      - include: "#constant-concatenation"
-      - include: "#constant-multiple-concatenation"
-      - include: "#constant-function-call"
-      - include: "#constant-let-expression"
-      - begin: (\()\s*
-        end: (\))\s*|${statementsFailSafe}
-        beginCaptures:
-          "1": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
-        patterns:
-          - include: "#constant-mintypmax-expression"
-      - include: "#constant-cast"
-      - include: "#constant-assignment-pattern-expression"
-      - include: "#type-reference"
-      - match: ${startOfIdentifier}(null)${endOfIdentifier}\s*
-        captures:
-          "1": { name: constant.language.null.sv }
+    readBy: primary
   module-path-primary:
-    patterns:
-      - include: "#number"
-      - include: "#identifier"
-      - include: "#module-path-concatenation"
-      - include: "#module-path-multiple-concatenation"
-      - include: "#function-subroutine-call"
-      - begin: (\()\s*
-        end: (\))\s*|${statementsFailSafe}
-        beginCaptures:
-          "1": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
-        patterns:
-          - include: "#module-path-mintypmax-expression"
+    readBy: primary
   primary:
     patterns:
       - include: "#casting-type-identifier"
@@ -6366,15 +6336,7 @@ repository:
         patterns:
           - include: "#range-expression"
       - include: "#function-subroutine-call"
-      - include: "#let-expression"
-      - begin: (\()\s*
-        end: (\))\s*|${statementsFailSafe}
-        beginCaptures:
-          "1": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
-        patterns:
-          - include: "#mintypmax-expression"
+      - include: "#type-reference"
       - include: "#cast"
       - include: "#assignment-pattern-expression"
       - include: "#streaming-concatenation"
@@ -6468,19 +6430,9 @@ repository:
         patterns:
           - include: "#expression"
   constant-cast:
-    patterns:
-      - include: "#casting-type"
-      - begin: (\')\s*(\()\s*
-        end: (\))\s*|${statementsFailSafe}
-        beginCaptures:
-          "1": { name: punctuation.definition.casting.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
-        patterns:
-          - include: "#constant-expression"
+    readBy: cast
   constant-let-expression:
-    readBy: let-expression
+    readBy: tf-call
   # A.8.5 Expression left-side values
   net-lvalue:
     patterns:
@@ -6508,13 +6460,9 @@ repository:
     captures:
       "1": { name: keyword.operator.incdec.sv }
   unary-module-path-operator:
-    match: (~&|~\||~\^|\^~|!|~|&|\||\^)\s*
-    captures:
-      "1": { name: keyword.operator.unary.sv }
+    readBy: unary-operator
   binary-module-path-operator:
-    match: (==|!=|&&|\|\||\^~|~\^|&|\||\^)\s*
-    captures:
-      "1": { name: keyword.operator.binary.sv }
+    readBy: binary-operator
   # A.8.7 Numbers
   number:
     patterns:
@@ -6632,24 +6580,30 @@ repository:
         name: constant.character.escape.sv
   # A.9 General
   # A.9.1 Attributes
+  # An attribute can stand in a constant expression, so the name of each is
+  # read together with the "(*" or the comma before it (see injections), or
+  # from the start of its line where that token ends the line before
   attribute-instance:
     name: meta.attribute-instance.sv
-    begin: \(\*
+    begin: (?=\(\*)
     end: \*\)|${closersFailSafe}
-    beginCaptures:
-      "0": { name: punctuation.definition.attribute.begin.sv }
     endCaptures:
       "0": { name: punctuation.definition.attribute.end.sv }
     patterns:
       - include: "#attr-spec"
+      - match: \(\*
+        name: punctuation.definition.attribute.begin.sv
       - include: "#comma"
   attr-spec:
     name: meta.att-spec.sv
-    begin: ${startOfIdentifier}(${identifier})\s*(\=)?
+    contentName: meta.constant-expression.sv
+    begin: (?:(\(\*)|(\,)|^)\s*(${identifier})\s*(\=)?
     end: (?=\*\)|\,)|${closersFailSafe}
     beginCaptures:
-      "1": { name: entity.other.attribute-name.sv }
-      "2": { name: keyword.operator.assignment.sv }
+      "1": { name: punctuation.definition.attribute.begin.sv }
+      "2": { name: punctuation.separator.comma.sv }
+      "3": { name: entity.other.attribute-name.sv }
+      "4": { name: keyword.operator.assignment.sv }
     patterns:
       - include: "#constant-expression"
   attr-name:
@@ -6785,7 +6739,7 @@ repository:
       - match: ${startOfIdentifier}([A-Z]${identifierCharacter}*)${endOfIdentifier}\s*${variableIdentifierEnd}
         captures:
           "1": { name: variable.other.constant.sv }
-      - match: ${startOfIdentifier}(t_${identifierCharacter}*|${identifierCharacter}*_t)${endOfIdentifier}\s*(?!\s*\()
+      - match: ${startOfIdentifier}(${typeNameBySpelling})${endOfIdentifier}\s*(?!\s*\()
         captures:
           "1": { name: entity.name.type.sv }
       - match: (${identifierNotKeyword})\s*${variableIdentifierEnd}

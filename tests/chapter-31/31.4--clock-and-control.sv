@@ -10,9 +10,9 @@ specify
 //                                ^^^^^^^ keyword.other.negedge.sv
 //                                        ^^^ variable.other.sv
 //                                             ^^ constant.numeric.integer.sv
-//                                                   ^^^^^^^^^^^^^^^^ variable.other.sv
+//                                                   ^^^^^^^^^^^^^^^^ variable.other.constant.sv
     remain_active_flag);
-//  ^^^^^^^^^^^^^^^^^^ variable.other.sv
+//  ^^^^^^^^^^^^^^^^^^ variable.other.constant.sv
   $fullskew (posedge CP &&& MODE, negedge CPN, 50, 70,, event_based_flag,
 //^^^^^^^^^ keyword.other.fullskew.sv
 //           ^^^^^^^ keyword.other.posedge.sv
@@ -23,9 +23,9 @@ specify
 //                                        ^^^ variable.other.sv
 //                                             ^^ constant.numeric.integer.sv
 //                                                 ^^ constant.numeric.integer.sv
-//                                                      ^^^^^^^^^^^^^^^^ variable.other.sv
+//                                                      ^^^^^^^^^^^^^^^^ variable.other.constant.sv
     remain_active_flag);
-//  ^^^^^^^^^^^^^^^^^^ variable.other.sv
+//  ^^^^^^^^^^^^^^^^^^ variable.other.constant.sv
   $width (posedge clk, 6, 0, ntfr_reg);
 //^^^^^^ keyword.other.width.sv
 //        ^^^^^^^ keyword.other.posedge.sv
@@ -43,7 +43,7 @@ specify
 //         ^^^^^^^ keyword.other.negedge.sv
 //                 ^^^ variable.other.sv
 //                      ^^^ variable.other.sv
-//                           ^^^^^^ variable.other.sv
+//                           ^^^^^^ variable.other.constant.sv
 //                                   ^^^^^ variable.other.sv
   $width ( negedge clr, lim, 0, notif );
 //^^^^^^ keyword.other.width.sv
