@@ -64,7 +64,7 @@ class test_constraint_braces;
             }
         }
     }
-//  ^ meta.constraint-declaration.sv punctuation.section.braces.end.sv
+//  ^ meta.class-constraint.sv punctuation.section.braces.end.sv
 
     // soft constraint with if-else and braces
     constraint c5 {
@@ -216,6 +216,122 @@ class header_paren_on_next_line;
 //                   ^ punctuation.section.braces.end.sv
   }
 //^ punctuation.section.braces.end.sv
+endclass
+
+// A prototype whose qualifiers lead to "constraint" is a constraint prototype,
+// also with "static" after "extern" (A.1.10); one whose qualifiers lead to
+// "function" or "task", "pure virtual" included, is a method prototype (A.1.9).
+// A qualifier after "virtual" is a qualifier, never the name of an interface.
+class extern_static_constraints;
+  extern static constraint c1;
+//^^^^^^ meta.class-constraint.sv storage.modifier.extern.sv
+//              ^^^^^^^^^^ storage.type.constraint.sv
+//                         ^^ variable.other.sv
+  extern pure virtual function void p();
+//       ^^^^ storage.modifier.pure.sv
+  extern static function void f();
+//^^^^^^ storage.modifier.extern.sv - meta.class-constraint.sv
+//                            ^ entity.name.function.sv
+  extern static task t();
+//                   ^ entity.name.function.sv
+  virtual protected function void d(); endfunction
+//        ^^^^^^^^^ storage.modifier.protected.sv
+  int x;
+//    ^ variable.other.sv
+endclass
+
+// A constraint item ends at its ";" or at the "}" of its block, also where its
+// name or its end is on a later line or after a comment
+class constraint_items_across_lines;
+  extern static constraint
+    c1;
+//  ^^ variable.other.sv
+  int a1;
+//^^^ entity.name.type.sv
+  constraint c2 /* later */;
+//                         ^ punctuation.terminator.semicolon.sv
+  int a2;
+//^^^ entity.name.type.sv
+  pure constraint
+    c3;
+//  ^^ variable.other.sv
+  static constraint c4
+  {
+    x > 0;
+  }
+//^ punctuation.section.braces.end.sv
+  int a3;
+//^^^ entity.name.type.sv
+  constraint c5 // a comment that ends in }
+  {
+    x dist // weights {}
+      {1 := 2};
+//       ^^ keyword.operator.dist.sv
+  }
+  constraint c6 { x dist /* weights */ {1 := 2}; }
+//                                        ^^ keyword.operator.dist.sv
+  int a4;
+//^^^ meta.class-body.sv entity.name.type.sv
+endclass
+
+// In a file that holds only class items and in a macro, a constraint is still
+// a constraint, also after "extern" or "static", and an extern method keeps its
+// qualifiers. So does a constraint in a package and an extern method in an
+// interface
+extern static constraint c5;
+//            ^^^^^^^^^^ storage.type.constraint.sv
+//                       ^^ variable.other.sv
+`define DECLARE_C6 extern constraint c6;
+//                        ^^^^^^^^^^ storage.type.constraint.sv
+static constraint k::c7 { x > 0; }
+//<------ meta.class-constraint.sv storage.modifier.static.sv
+extern static function void f2();
+//     ^^^^^^ storage.modifier.static.sv
+extern function new(int a);
+//              ^^^ entity.name.function.sv
+`define DECLARE_T2 extern protected task t2();
+//                        ^^^^^^^^^ storage.modifier.protected.sv
+package constraint_in_package;
+  static constraint k::c8 { x > 0; }
+//^^^^^^ meta.class-constraint.sv storage.modifier.static.sv
+endpackage
+interface extern_methods_in_interface;
+  extern static function void f3();
+//       ^^^^^^ storage.modifier.static.sv
+  extern forkjoin task t3();
+//       ^^^^^^^^ storage.modifier.forkjoin.sv
+  int x3;
+//    ^^ variable.other.sv
+endinterface
+
+// After "with", the names a constraint block may refer to are in parentheses,
+// and an array method's "with" takes the parenthesis alone (A.8.2)
+module inline_constraint_with_names;
+  initial begin
+    ok = c.randomize() with (x) { x > 0; };
+//                              ^ meta.constraint-block.sv punctuation.section.braces.begin.sv
+//                                       ^ punctuation.section.braces.end.sv
+//                                        ^ punctuation.terminator.semicolon.sv
+    n = q.find with (item > 3);
+//                            ^ punctuation.terminator.semicolon.sv
+    m = q.sum with (item) / 2;
+//                        ^ keyword.operator.binary.sv
+    ok = c.randomize() with (x) /* names */ { x > 0; };
+//                                          ^ meta.constraint-block.sv punctuation.section.braces.begin.sv
+    y = {q.sum with (item)}; z = 1;
+//                         ^ - meta.concatenation.sv
+//                           ^ variable.other.sv - meta.concatenation.sv
+    ok = c.randomize() with (x)
+      { x > 0; };
+//    ^ meta.constraint-block.sv punctuation.section.braces.begin.sv
+  end
+//^^^ keyword.control.end.sv
+endmodule
+
+class array_method_in_constraint;
+  constraint k { s inside {a.find with (item > 1)}; }
+  int after;
+//    ^^^^^ variable.other.sv - meta.constraint-block.sv
 endclass
 
 // A randsequence header whose parenthesis starts on a later line

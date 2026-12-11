@@ -60,16 +60,21 @@ variables:
   # The fail-safe of a parenthesis that holds a property
   propertyFailSafe: ${closersFailSafe}|(?=${statementStartOutsideProperty})
   assignmentEnd: (?=\,|\)|\;)|${statementsFailSafe}
+  # Where a comment starts (5.4)
+  commentStart: /[/*]
   # A keyword the standard always follows with a parenthesized group, such as
   # `if (`, is a region from the keyword holding that group as a child region.
   # The region ends as the group closes, or at anything that can start neither
   # the group nor a comment, so the group may begin on a later line. The
   # child's end takes no space after the `)`, or the lookbehind would miss it.
-  keywordGroupEnd: (?<=\))|(?=[^\s(/])
+  keywordGroupEnd: (?<=\))|(?=(?!${commentStart})[^\s(])
   # The same for a group in braces, such as `dist {`
-  keywordBracesEnd: (?<=\})|(?=[^\s{/])
+  keywordBracesEnd: (?<=\})|(?=(?!${commentStart})[^\s{])
+  # The same for `with`, which takes a group, a group in braces, or the first
+  # and then the second
+  keywordGroupThenBracesEnd: (?<=\})|(?=(?!${commentStart})[^\s({])
   # The same for a system timing check, which ends at its semicolon
-  timingCheckEnd: (\;)\s*|(?=[^\s(/;])
+  timingCheckEnd: (\;)\s*|(?=(?!${commentStart})[^\s(;])
   # The body after a keyword's group, such as the items of a case, begins as
   # the group closes, or where the group is missing at the next thing
   keywordGroupBodyStart: (?<=\))|(?=\S)
@@ -796,6 +801,9 @@ repository:
       - include: "#attribute-instance"
       - include: "#module-common-item"
       - include: "#extern-tf-declaration"
+  # An extern method prototype of a class (A.1.9) also starts with "extern", so
+  # one rule reads both, with the qualifiers and the constructor only a class
+  # allows
   extern-tf-declaration:
     name: meta.extern-tf-declaration.sv
     # `extern module ...;` and the like are extern-header-declaration
@@ -807,8 +815,9 @@ repository:
     endCaptures:
       "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
+      - include: "#method-qualifier"
       - include: "#method-prototype"
-      - include: "#task-prototype"
+      - include: "#class-constructor-prototype"
   interface-item:
     patterns:
       - include: "#port-declaration"
@@ -895,12 +904,14 @@ repository:
   checker-generate-item:
     readBy: program-generate-item
   # A.1.9 Class items
+  # A constraint item may start with a qualifier of a property or a method, and
+  # its begin names "constraint", so it is tried first
   class-item:
     patterns:
       - include: "#attribute-instance"
+      - include: "#class-constraint"
       - include: "#class-property"
       - include: "#class-method"
-      - include: "#class-constraint"
       - include: "#interface-class-declaration"
       - include: "#class-declaration"
       - include: "#covergroup-declaration"
@@ -938,12 +949,10 @@ repository:
           - include: "#dynamic-array-new"
           - include: "#class-new"
           - include: "#delay-or-event-control"
+  # A method qualifier may be "pure virtual", which also starts a prototype
+  # without a body, so that prototype is tried first
   class-method:
     patterns:
-      - include: "#method-qualifier"
-      - include: "#task-declaration"
-      - include: "#function-declaration"
-      - include: "#class-constructor-declaration"
       - name: meta.abstract-class-function-prototype.sv
         begin: ${keywordStart}${startOfIdentifier}(pure)${endOfIdentifier}\s+${startOfIdentifier}(virtual)${endOfIdentifier}\s*
         end: (\;)\s*|${closersFailSafe}
@@ -955,16 +964,11 @@ repository:
         patterns:
           - include: "#class-item-qualifier"
           - include: "#method-prototype"
-      - begin: ${keywordStart}${startOfIdentifier}(extern)${endOfIdentifier}\s*(?!\s*${startOfIdentifier}(constraint)${endOfIdentifier})
-        end: (\;)\s*|${closersFailSafe}
-        beginCaptures:
-          "1": { name: storage.modifier.extern.sv }
-        endCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
-        patterns:
-          - include: "#method-qualifier"
-          - include: "#method-prototype"
-          - include: "#class-constructor-prototype"
+      - include: "#method-qualifier"
+      - include: "#task-declaration"
+      - include: "#function-declaration"
+      - include: "#class-constructor-declaration"
+      - include: "#extern-tf-declaration"
   class-constructor-declaration:
     readBy: function-declaration
   class-constructor-prototype:
@@ -1013,10 +1017,24 @@ repository:
       "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
       - include: "#method-prototype"
+  # A prototype and a declaration start alike, and only the ";" or the "{" after
+  # the name, which may come lines later, tells them apart. One region reads
+  # both and ends at the ";" or at the "}" of its block.
   class-constraint:
+    name: meta.class-constraint.sv
+    begin: ${keywordStart}(?:${startOfIdentifier}(${constraint-prototype-qualifier})${endOfIdentifier}\s+)?(?:${startOfIdentifier}(static)${endOfIdentifier}\s+)?${startOfIdentifier}(constraint)${endOfIdentifier}\s*
+    end: (?<=\})|(\;)\s*|${closersFailSafe}
+    beginCaptures:
+      "1": { name: storage.modifier.$1.sv }
+      "2": { name: storage.modifier.static.sv }
+      "3": { name: storage.type.constraint.sv }
+    endCaptures:
+      "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
-      - include: "#constraint-prototype"
-      - include: "#constraint-declaration"
+      - include: "#dynamic-override-specifiers"
+      - include: "#constraint-identifier"
+      - include: "#class-scope"
+      - include: "#constraint-block"
   class-item-qualifier:
     patterns:
       - match: ${startOfIdentifier}(static|protected|local)${endOfIdentifier}
@@ -1033,9 +1051,10 @@ repository:
           "1": { name: storage.modifier.$1.sv }
   method-qualifier:
     patterns:
-      - match: ${startOfIdentifier}(virtual)${endOfIdentifier}\s*
+      - match: (?:${startOfIdentifier}(pure)${endOfIdentifier}\s+)?${startOfIdentifier}(virtual)${endOfIdentifier}\s*
         captures:
           "1": { name: storage.modifier.$1.sv }
+          "2": { name: storage.modifier.$2.sv }
       - include: "#class-item-qualifier"
   method-prototype:
     patterns:
@@ -1043,36 +1062,13 @@ repository:
       - include: "#function-prototype"
   # A.1.10 Constraints
   constraint-declaration:
-    name: meta.constraint-declaration.sv
-    begin: (?=(?:${startOfIdentifier}(static)${endOfIdentifier}\s+)?${startOfIdentifier}(constraint)${endOfIdentifier})
-    end: (\})\s*|${closersFailSafe}
-    beginCaptures:
-      "1": { name: storage.modifier.static.sv }
-      "2": { name: storage.type.constraint.sv }
-    endCaptures:
-      "1": { name: punctuation.section.braces.end.sv }
-    patterns:
-      - name: meta.constraint-declaration-header.sv
-        begin: (?:${startOfIdentifier}(static)${endOfIdentifier}\s+)?${startOfIdentifier}(constraint)${endOfIdentifier}\s*
-        end: (?=\{)|${closersFailSafe}
-        beginCaptures:
-          "1": { name: storage.modifier.static.sv }
-          "2": { name: storage.type.constraint.sv }
-        patterns:
-          - include: "#dynamic-override-specifiers"
-          - include: "#constraint-identifier"
-          - include: "#class-scope"
-      - name: meta.constraint-declaration-body.sv
-        begin: (\{)\s*
-        end: ${closersFailSafe}
-        beginCaptures:
-          "1": { name: punctuation.section.braces.begin.sv }
-        patterns:
-          - include: "#constraint-block-item"
+    readBy: class-constraint
+  # The end takes no space after the "}", so that the region holding the block
+  # can end right after it, as ${keywordBracesEnd} does
   constraint-block:
     name: meta.constraint-block.sv
     begin: (\{)\s*
-    end: (\})\s*|${closersFailSafe}
+    end: (\})|${closersFailSafe}
     beginCaptures:
       "1": { name: punctuation.section.braces.begin.sv }
     endCaptures:
@@ -1217,21 +1213,11 @@ repository:
     patterns:
       - include: "#expression"
   constraint-prototype:
-    name: meta.constraint-prototype.sv
-    match: (?:${startOfIdentifier}(${constraint-prototype-qualifier})${endOfIdentifier}\s+)?(?:${startOfIdentifier}(static)${endOfIdentifier}\s+)?${startOfIdentifier}(constraint)${endOfIdentifier}\s*(${dynamic-override-specifiers})(${identifier})\s*(\;)\s*
-    captures:
-      "1": { name: storage.modifier.$1.sv }
-      "2": { name: storage.modifier.$2.sv }
-      "3": { name: storage.type.$3.sv }
-      "4":
-        patterns:
-          - include: "#dynamic-override-specifiers"
-      "5": { name: variable.other.sv }
-      "6": { name: punctuation.terminator.semicolon.sv }
+    readBy: class-constraint
   constraint-prototype-qualifier:
     regex: (?:extern|pure)
   extern-constraint-declaration:
-    readBy: constraint-declaration
+    readBy: class-constraint
   # A.1.11 Package items
   package-item:
     patterns:
@@ -1254,13 +1240,15 @@ repository:
           - include: "#dynamic-array-new"
           - include: "#class-new"
           - include: "#delay-or-event-control"
+      # A constraint may start with "static", which a declaration would take
+      # alone, and its begin names "constraint", so it is tried first
+      - include: "#extern-constraint-declaration"
       - include: "#net-declaration"
       - include: "#data-declaration"
       - include: "#task-declaration"
       - include: "#function-declaration"
       - include: "#checker-declaration"
       - include: "#dpi-import-export"
-      - include: "#extern-constraint-declaration"
       - include: "#interface-class-declaration"
       - include: "#class-declaration"
       - include: "#class-constructor-declaration"
@@ -1634,11 +1622,17 @@ repository:
       - match: ${startOfIdentifier}(chandle)${endOfIdentifier}\s*
         captures:
           "1": { name: entity.name.type.sv }
-      - match: ${startOfIdentifier}(virtual)${endOfIdentifier}\s*(?!${startOfIdentifier}(?:class|function|task)${endOfIdentifier})(?:${startOfIdentifier}(interface)${endOfIdentifier}\s*)?(${identifier})\s*
-        captures:
+      # The region holds the parameter values, which would otherwise read as a
+      # delay where a net declaration is tried first, and ends at anything that
+      # can start neither them nor a comment
+      - begin: ${startOfIdentifier}(virtual)${endOfIdentifier}\s*(?:${startOfIdentifier}(interface)${endOfIdentifier}\s*)?(${identifierNotKeyword})\s*
+        end: (?=(?!${commentStart})[^\s#])
+        beginCaptures:
           "1": { name: storage.modifier.virtual.sv }
           "2": { name: storage.type.interface.sv }
           "3": { name: entity.name.type.sv }
+        patterns:
+          - include: "#parameter-value-assignment"
       - include: "#parameter-value-assignment"
       - include: "#dot"
       - include: "#type-identifier"
@@ -2351,18 +2345,15 @@ repository:
         patterns:
           - include: "#tf-port-list"
   dynamic-override-specifiers:
-    regex: (?:${initial-or-extends-specifier}\s*)?(?:${final-specifier}\s*)?
     patterns:
       - include: "#initial-or-extends-specifier"
       - include: "#final-specifier"
   initial-or-extends-specifier:
-    regex: (?:\:\s*${startOfIdentifier}(?:initial|extends)${endOfIdentifier})
     match: (\:)\s*${startOfIdentifier}(initial|extends)${endOfIdentifier}\s*
     captures:
       "1": { name: punctuation.separator.colon.sv }
       "2": { name: storage.modifier.$2.sv }
   final-specifier:
-    regex: (?:\:\s*${startOfIdentifier}final${endOfIdentifier})
     match: (\:)\s*${startOfIdentifier}(final)${endOfIdentifier}\s*
     captures:
       "1": { name: punctuation.separator.colon.sv }
@@ -6092,17 +6083,21 @@ repository:
     patterns:
       - include: "#array-manipulation-call"
       - include: "#randomize-call"
+  # After "with", an array method call and a randomize call both take a
+  # parenthesis, and only a randomize call has a constraint block after it
+  # (A.8.2), so one rule reads both
   array-manipulation-call:
     patterns:
-      - begin: ${startOfIdentifier}(with)${endOfIdentifier}\s*(\()\s*
-        end: (\))\s*|${statementsFailSafe}
+      # The constraint block is reached only through "with", never as a bare
+      # "{". A plain brace here would outrank #concatenation wherever a
+      # subroutine call can appear, and take streaming concatenations from it.
+      - begin: ${startOfIdentifier}(with)${endOfIdentifier}\s*
+        end: ${keywordGroupThenBracesEnd}
         beginCaptures:
           "1": { name: keyword.other.with.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
         patterns:
-          - include: "#expression"
+          - include: "#keyword-expression-group"
+          - include: "#constraint-block"
       - begin: ${functionIdentifierStart}${startOfIdentifier}(${array-method-name})${endOfIdentifier}\s*(\()\s*
         end: (\))\s*|${statementsFailSafe}
         beginCaptures:
@@ -6113,39 +6108,7 @@ repository:
         patterns:
           - include: "#list-of-arguments"
   randomize-call:
-    patterns:
-      - begin: ${startOfIdentifier}(randomize)${endOfIdentifier}\s*(\()\s*
-        end: (\))\s*|${statementsFailSafe}
-        beginCaptures:
-          "1": { name: entity.name.function.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
-        patterns:
-          - include: "#variable-identifier-list"
-          - match: ${startOfIdentifier}(null)${endOfIdentifier}\s*
-            captures:
-              "1": { name: constant.language.null.sv }
-      - begin: ${startOfIdentifier}(with)${endOfIdentifier}\s*(\()\s*
-        end: (\))\s*|${statementsFailSafe}
-        beginCaptures:
-          "1": { name: keyword.other.with.sv }
-          "2": { name: punctuation.section.group.begin.sv }
-        endCaptures:
-          "1": { name: punctuation.section.group.end.sv }
-        patterns:
-          - include: "#identifier-list"
-      # The constraint block is reached only through 'with', never as a bare
-      # '{'. A plain brace here would outrank #concatenation wherever a
-      # subroutine call can appear, and take streaming concatenations from it. The
-      # region holds only that block, so it ends as soon as the block does,
-      # whatever whitespace the block's own end took with it.
-      - begin: ${startOfIdentifier}(with)${endOfIdentifier}\s*(?=\{)
-        end: (?!\G)|${statementsFailSafe}
-        beginCaptures:
-          "1": { name: keyword.other.with.sv }
-        patterns:
-          - include: "#constraint-block"
+    readBy: array-manipulation-call
   variable-identifier-list:
     patterns:
       - include: "#variable-identifier"
@@ -6197,7 +6160,7 @@ repository:
   constant-indexed-range:
     readBy: indexed-range
   # The parenthesized expression after a keyword such as `wait` or `iff`, as
-  # the group of a region from the keyword that ends at keywordGroupEnd
+  # the group of a region from the keyword
   keyword-expression-group:
     patterns:
       - begin: (\()\s*
@@ -6586,8 +6549,11 @@ repository:
       - include: "#one-line-comment"
       - include: "#block-comment"
   one-line-comment:
-    # If line comment is in macro definition, the ending '\' is not part of the comment
-    match: ((\/\/)(?:.*?))(\\)?$
+    # A "\" that ends the line in a macro definition continues the macro and is
+    # not part of the comment. The match takes the newline too, or a region
+    # whose end looks behind for its closer would find the comment's last
+    # character at the end of the line.
+    match: ((\/\/)(?:.*?))(\\)?$\n?
     captures:
       "1": { name: comment.line.sv }
       "2": { name: punctuation.definition.comment.sv }

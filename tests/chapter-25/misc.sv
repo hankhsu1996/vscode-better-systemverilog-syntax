@@ -26,3 +26,15 @@ endmodule
 //^^^^^ entity.name.type.sv
 //      ^^^^^ variable.other.sv
 //             ^^^ variable.other.sv
+
+// A virtual interface type takes parameter values (A.2.2.1), which are not a
+// delay
+module virtual_interface_with_parameters;
+  virtual bus_if #(8) v;
+//               ^ - meta.delay3.sv
+//                    ^ variable.other.sv
+  virtual bus_if #(
+    8) w;
+//  ^ - meta.delay3.sv
+//     ^ variable.other.sv
+endmodule
