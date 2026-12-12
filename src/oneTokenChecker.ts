@@ -1,4 +1,4 @@
-import { RegexNode, isLookahead, isLookbehind, parseRegex } from "./regexTree";
+import { RegexNode, isLookahead, isLookbehind, parseRegex, spelledOutWords } from "./regexTree";
 import { TmLanguage } from "./types";
 import { PatternPaths, forEachPattern, placed, regexesOf } from "./walk";
 
@@ -55,18 +55,6 @@ function readsPastItsFirstToken(alternative: RegexNode[], isKeyword: (word: stri
   if (first.some((character) => startsAName(character) || character.source === "`")) return false;
   if (spelledOutWords(fromToken[0]).some((word) => !isKeyword(word))) return false;
   return readsPast(fromToken, true);
-}
-
-// The words a group spells out letter by letter, one for each alternative, or
-// none where an alternative is anything else
-function spelledOutWords(node: RegexNode | undefined): string[] {
-  if (node?.kind !== "group" || (node.group !== "capturing" && node.group !== "nonCapturing")) return [];
-  const words = node.alternatives.map((alternative) => {
-    if (alternative.length === 1 && alternative[0].kind === "group") return spelledOutWords(alternative[0]);
-    const letters = alternative.map((part) => (part.kind === "character" && /^\w$/.test(part.source) ? part.source : ""));
-    return alternative.length > 0 && letters.every(Boolean) ? [letters.join("")] : [];
-  });
-  return words.every((spelled) => spelled.length > 0) ? words.flat() : [];
 }
 
 // The nodes from the first token on. What stands before it, white space and

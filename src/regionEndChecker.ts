@@ -1,5 +1,5 @@
 import { withBackReferencesFilled } from "./checker";
-import { firstMatchStart } from "./oniguruma";
+import { firstMatch } from "./oniguruma";
 import { TmLanguage, isPatternBeginEnd } from "./types";
 import { PatternPaths, forEachPattern } from "./walk";
 
@@ -92,7 +92,7 @@ export function checkRegionEnds(tmLanguage: TmLanguage, paths: PatternPaths): vo
     const at = paths.get(pattern) ?? path;
     if (endedOnlyByTheirCloser.includes(at)) return;
     const end = asTriedOnALaterLine(pattern.end);
-    const endsAtStartOf = (line: string): boolean => firstMatchStart(end, line) === 0;
+    const endsAtStartOf = (line: string): boolean => firstMatch(end, line)?.start === 0;
     const description = Object.keys(language.descriptions).find(
       (key) => at === `repository.${key}` || at.startsWith(`repository.${key}.`)
     );
@@ -119,7 +119,7 @@ export function checkRegionEnds(tmLanguage: TmLanguage, paths: PatternPaths): vo
 const gOnALaterLine = String.fromCodePoint(0xffff);
 
 // An end as TextMate tries it on a line after the one its begin matched on
-function asTriedOnALaterLine(end: string): string {
+export function asTriedOnALaterLine(end: string): string {
   return withBackReferencesFilled(end).replace(/\\(.)/gs, (escape, character) =>
     character === "G" ? `\\${gOnALaterLine}` : escape
   );

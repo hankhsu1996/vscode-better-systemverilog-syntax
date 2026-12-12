@@ -55,7 +55,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Fix a name in the value of a constant class property, as in `const int b = k + 1;`, or in the default value of a structure member, as in `int addr = w + 1;`, not being highlighted as a constant
 - Fix a string in a macro, `` `"...`" ``, that a backslash continues on the next line ending at the line break
 - Fix `repeat` in an assignment that waits for repeated events, as in `a = repeat (3) @(clk) b;` or `a <= repeat (2) @(posedge clk) b;`, being highlighted as a loop, which left the rest of the assignment outside it (#116)
-- Fix the keyword after an assignment or a variable's initializer left without its `;`, such as `always_comb` after `int g = 1`, not being highlighted
+- Fix an item left without its `;`, such as `int g = 1`, `parameter int P = 1`, `typedef int t`, an instance or an `import`, taking in the item after it, so that its keyword, such as `always_comb`, was not highlighted (#120)
 - Fix the pattern of a `case ... matches` item, such as `.n` in `tagged Valid .n :` or `.*`, being highlighted as a member access and a multiplication, and a `<=` in a case item, such as `a <= b: ...`, being highlighted as an assignment (#117)
 - Fix a value range in a `case ... inside` item, such as `[5:6]`, being highlighted as a dimension
 - Fix the `;` that ends the header of a function, as in `function int f;`, not being highlighted
