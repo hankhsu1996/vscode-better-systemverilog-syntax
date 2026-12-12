@@ -59,6 +59,8 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Fix the pattern of a `case ... matches` item, such as `.n` in `tagged Valid .n :` or `.*`, being highlighted as a member access and a multiplication, and a `<=` in a case item, such as `a <= b: ...`, being highlighted as an assignment (#117)
 - Fix a value range in a `case ... inside` item, such as `[5:6]`, being highlighted as a dimension
 - Fix the `;` that ends the header of a function, as in `function int f;`, not being highlighted
+- Fix a parenthesis, a brace or a bracket left open, as in `x = (a +`, `f(a,`, `{a,`, `a[1 +`, `if (a &&` or `@(posedge clk`, taking in the item after it. The same holds for the names of an enum, an attribute and the ports of an instance (#118)
+- Fix a parenthesis in an expression reading module items, such as `always`, `function` or `class`, as if it were macro text (#118)
 
 ## [1.4.0] - 2026-10-17
 

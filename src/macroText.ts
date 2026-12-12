@@ -1,3 +1,4 @@
+import { unreachedEntries } from "./structureChecker";
 import {
   TmLanguage,
   TmLanguagePattern,
@@ -24,7 +25,8 @@ const heldAcrossMacroTextNewlines = ["repository.block-comment", "repository.tri
 // ends. A block comment and a triple-quoted string keep their end, since the
 // macro text goes on past a newline inside them. A copy is written to the
 // repository under the entry's name and a suffix no production has, since none
-// holds a dot, and reaches only copies.
+// holds a dot, and reaches only copies. An entry that only macro text reaches,
+// such as macro-text itself, is then left out, since only its copy is read.
 //
 // Each copy is added to paths where the rule it copies is written, so that
 // what reports on the rules as written reads a copy as the rule it copies.
@@ -110,8 +112,13 @@ export function endRegionsWithTheirMacroText(tmLanguage: TmLanguage, paths: Map<
     return copy;
   };
 
+  // An entry the author left unreached is still reported as written
+  const unreachedAsWritten = new Set(unreachedEntries(tmLanguage));
   for (const region of macroTextRegions) {
     region.patterns = (region.patterns ?? []).map(copied);
   }
   Object.assign(repository, copies);
+  for (const key of unreachedEntries(tmLanguage)) {
+    if (!unreachedAsWritten.has(key)) delete repository[key];
+  }
 }

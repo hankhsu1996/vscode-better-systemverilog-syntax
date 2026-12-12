@@ -153,6 +153,7 @@ export class TmLanguageProcessor {
       if (symbolTable.keywords !== undefined) {
         endRegionsAtUnreadKeywords(
           this.tmLanguage,
+          this.paths,
           symbolTable.keywords,
           symbolTable.startOfIdentifier,
           symbolTable.endOfIdentifier

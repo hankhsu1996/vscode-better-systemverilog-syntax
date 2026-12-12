@@ -1658,7 +1658,7 @@ repository:
       - include: "#dimension"
       - include: "#type-identifier"
   enum-name-declaration:
-    begin: (${identifier})
+    begin: (${identifierNotKeyword})
     end: (?=\,)|${closersFailSafe}
     beginCaptures:
       "1": { name: variable.other.enummember.sv }
@@ -2015,11 +2015,10 @@ repository:
     readBy: limit-value
   # A constant expression that is one argument among others ends before the
   # comma or the parenthesis after it, so the argument after it is not marked
-  # constant with it. No keyword starts one, so a keyword after a value left
-  # without its ";" starts the next item.
+  # constant with it
   limit-value:
     contentName: meta.constant-expression.sv
-    begin: (?=(?!(?:${keywords})${endOfIdentifier})[^\s,;)])
+    begin: (?=[^\s,;)])
     end: (?=[,;)])|${statementsFailSafe}
     patterns:
       - include: "#constant-mintypmax-expression"
@@ -2366,7 +2365,7 @@ repository:
       - include: "#modport-item"
   modport-item:
     name: meta.modport-item.sv
-    begin: (${identifier})\s*(\()\s*
+    begin: (${identifierNotKeyword})\s*(\()\s*
     end: (\))\s*|${statementsFailSafe}
     beginCaptures:
       "1": { name: entity.name.type.sv }
@@ -5844,8 +5843,6 @@ repository:
       - include: "#expression"
       - include: "#stream-concatenation"
       - include: "#comma"
-      - include: "#semicolon"
-      - include: "#expression-or-dist"
       - include: "#covergroup-range-list"
   constant-concatenation:
     readBy: concatenation
@@ -6076,7 +6073,6 @@ repository:
           - include: "#list-of-arguments"
           - include: "#operator-assignment"
           - include: "#expression"
-          - include: "#macro-text"
       - include: "#inc-or-dec-expression"
       - include: "#unary-operator"
       - include: "#binary-operator"
@@ -6451,7 +6447,7 @@ repository:
           "1": { name: punctuation.definition.attribute.begin.sv }
           "2": { name: punctuation.separator.comma.sv }
         patterns:
-          - match: (${identifier})\s*
+          - match: (${identifierNotKeyword})\s*
             captures:
               "1": { name: entity.other.attribute-name.sv }
       - name: meta.att-spec.sv
@@ -6857,6 +6853,7 @@ repository:
               - match: \`\`
                 name: keyword.operator.macro-concatenation.sv
       - include: "#attribute-instance"
+      - include: "#macro-text-parenthesis"
       - include: "#module-item"
       - include: "#interface-item"
       - include: "#program-item"
@@ -6868,6 +6865,23 @@ repository:
       - include: "#description"
       - match: (${keywords})${endOfIdentifier}
         name: keyword.other.$1.sv
+  # A parenthesis in macro text may hold any fragment of source, as the macro
+  # text around it may. It is tried before the items, which reach the
+  # parenthesis of an expression.
+  macro-text-parenthesis:
+    name: meta.parenthesis.sv
+    begin: (\()(?!\*)\s*
+    end: (\))\s*|${statementsFailSafe}
+    beginCaptures:
+      "1": { name: punctuation.section.group.begin.sv }
+    endCaptures:
+      "1": { name: punctuation.section.group.end.sv }
+    patterns:
+      - include: "#list-of-arguments"
+      - include: "#operator-assignment"
+      - include: "#macro-text-parenthesis"
+      - include: "#expression"
+      - include: "#macro-text"
   formal-argument:
     patterns:
       - match: ${startOfIdentifier}([a-zA-Z_]${identifierCharacter}*)${endOfIdentifier}
@@ -6996,10 +7010,11 @@ repository:
         patterns:
           - include: "#pragma-value"
       - include: "#pragma-value"
+  # A directive is all on one line, so a group left open ends with it
   pragma-value:
     patterns:
       - begin: (\()\s*
-        end: (\))\s*|${statementsFailSafe}
+        end: (\))\s*|$|${statementsFailSafe}
         beginCaptures:
           "1": { name: punctuation.section.group.begin.sv }
         endCaptures:
