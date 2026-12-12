@@ -12,16 +12,32 @@ export async function loadOniguruma(): Promise<textmate.IOnigLib> {
   };
 }
 
-// Where a regex first matches in a line as TextMate gives it, which ends in a
-// newline, or undefined where it does not match. Call it only after
-// loadOniguruma has run.
-export function firstMatchStart(regex: string, line: string): number | undefined {
-  const scanner = new oniguruma.OnigScanner([regex]);
-  const text = new oniguruma.OnigString(`${line}\n`);
-  const match = scanner.findNextMatchSync(text, 0);
-  text.dispose();
-  scanner.dispose();
-  return match?.captureIndices[0].start;
+export interface Match {
+  start: number;
+  end: number;
+}
+
+// Compiles regexes into one scanner, as TextMate does with a list of rules, and
+// hands `use` a function that gives where the first of them to match in a line
+// as TextMate gives it matches, which ends in a newline, or undefined where
+// none matches. Call it only after loadOniguruma has run.
+export function withScanner<T>(regexes: string[], use: (firstMatch: (line: string) => Match | undefined) => T): T {
+  const scanner = new oniguruma.OnigScanner(regexes);
+  try {
+    return use((line) => {
+      const text = new oniguruma.OnigString(`${line}\n`);
+      const match = scanner.findNextMatchSync(text, 0);
+      text.dispose();
+      return match === null ? undefined : { start: match.captureIndices[0].start, end: match.captureIndices[0].end };
+    });
+  } finally {
+    scanner.dispose();
+  }
+}
+
+// Where a regex first matches in a line, as withScanner says
+export function firstMatch(regex: string, line: string): Match | undefined {
+  return withScanner([regex], (firstMatchOf) => firstMatchOf(line));
 }
 
 // The part of vscode-oniguruma's private binding that gives the error of the

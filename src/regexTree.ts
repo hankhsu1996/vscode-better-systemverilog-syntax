@@ -51,6 +51,18 @@ export function isLookahead(node: RegexNode): boolean {
   return node.kind === "group" && (node.group === "lookahead" || node.group === "negativeLookahead");
 }
 
+// The words a group spells out letter by letter, one for each alternative, or
+// none where an alternative is anything else
+export function spelledOutWords(node: RegexNode | undefined): string[] {
+  if (node?.kind !== "group" || (node.group !== "capturing" && node.group !== "nonCapturing")) return [];
+  const words = node.alternatives.map((alternative) => {
+    if (alternative.length === 1 && alternative[0].kind === "group") return spelledOutWords(alternative[0]);
+    const letters = alternative.map((part) => (part.kind === "character" && /^\w$/.test(part.source) ? part.source : ""));
+    return alternative.length > 0 && letters.every(Boolean) ? [letters.join("")] : [];
+  });
+  return words.every((spelled) => spelled.length > 0) ? words.flat() : [];
+}
+
 // The index of the "]" that closes the class opened at `open`. A class may
 // hold escapes and classes of its own, and a "]" first in a class, after any
 // "^", is a literal.

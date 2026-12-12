@@ -74,11 +74,6 @@ variables:
   # The fail-safe of a parenthesis that holds a property
   propertyFailSafe: ${closersFailSafe}|(?=${statementStartOutsideProperty})
   assignmentEnd: (?=\,|\)|\;)|${statementsFailSafe}
-  # The right side of "=" or "<=" tries its children before its end, so it also
-  # ends at any keyword that none of them reads, such as the one that starts the
-  # next item after an assignment left without its semicolon. A directive may
-  # stand inside the expression, so it does not end the region.
-  rightSideEnd: ${assignmentEnd}|(?=(?!`)(?:${keywords})${endOfIdentifier})
   # A rule reads one token, since white space, a comment or a line break may
   # stand between any two (5.3, 5.4) and TextMate tries a rule against one line.
   # A construct whose kind takes more tokens to tell is a region opened at its
@@ -684,7 +679,7 @@ repository:
           "1": { name: entity.name.type.sv }
         patterns:
           - include: "#parameter-value-assignment"
-          - begin: (${identifier})\s*
+          - begin: (${identifierNotKeyword})\s*
             end: (?=\,|\;)|${statementsFailSafe}
             beginCaptures:
               "1": { name: variable.other.sv }
@@ -793,7 +788,7 @@ repository:
         captures:
           "1": { name: variable.language.root.sv }
       - include: "#dot"
-      - match: (${identifier})\s*
+      - match: (${identifierNotKeyword})\s*
         captures:
           "1": { name: variable.other.sv }
       - include: "#constant-bit-select"
@@ -1432,7 +1427,7 @@ repository:
   package-import-item:
     patterns:
       # Leaves `pkg::*` to the wildcard rule below
-      - match: (${identifier})(?!\s*::\s*\*)\s*(?:(\:\:)\s*)?(?:(${identifier})\s*)?
+      - match: (${identifierNotKeyword})(?!\s*::\s*\*)\s*(?:(\:\:)\s*)?(?:(${identifier})\s*)?
         captures:
           "1": { name: entity.name.namespace.sv }
           "2": { name: punctuation.separator.scope-resolution.sv }
@@ -2020,10 +2015,11 @@ repository:
     readBy: limit-value
   # A constant expression that is one argument among others ends before the
   # comma or the parenthesis after it, so the argument after it is not marked
-  # constant with it
+  # constant with it. No keyword starts one, so a keyword after a value left
+  # without its ";" starts the next item.
   limit-value:
     contentName: meta.constant-expression.sv
-    begin: (?=[^\s,;)])
+    begin: (?=(?!(?:${keywords})${endOfIdentifier})[^\s,;)])
     end: (?=[,;)])|${statementsFailSafe}
     patterns:
       - include: "#constant-mintypmax-expression"
@@ -2036,7 +2032,7 @@ repository:
           "1": { name: keyword.operator.assignment.sv }
         patterns:
           - include: "#data-type-or-incomplete-class-scoped-type"
-      - match: (${identifier})\s*
+      - match: (${identifierNotKeyword})\s*
         captures:
           "1": { name: entity.name.type.sv }
   variable-decl-assignment:
@@ -2420,7 +2416,7 @@ repository:
               "1": { name: punctuation.section.group.end.sv }
             patterns:
               - include: "#expression"
-      - match: (${identifier})\s*
+      - match: (${identifierNotKeyword})\s*
         captures:
           "1": { name: variable.other.sv }
   modport-tf-ports-declaration:
@@ -4149,12 +4145,12 @@ repository:
   # blocking assignment may hold there (A.2.4, A.6.1), so this rule reads them
   # too. The region tries its children first, since its end counts repeat as the
   # start of the next statement and repeat also starts the third form of the
-  # control after "=" (A.6.5), and it ends at any keyword, as rightSideEnd says.
+  # control after "=" (A.6.5).
   blocking-assignment:
     patterns:
       - name: meta.assignments.sv
         begin: (\=)(?!\=)\s*
-        end: ${rightSideEnd}
+        end: ${assignmentEnd}
         applyEndPatternLast: 1
         beginCaptures:
           "1": { name: keyword.operator.assignment.sv }
@@ -4178,7 +4174,7 @@ repository:
   nonblocking-assignment:
     name: meta.assignments.sv
     begin: (\<=)\s*
-    end: ${rightSideEnd}
+    end: ${assignmentEnd}
     applyEndPatternLast: 1
     beginCaptures:
       "1": { name: keyword.operator.assignment.sv }
@@ -6508,7 +6504,7 @@ repository:
   bin-identifier:
     readBy: identifier
   c-identifier:
-    match: ${startOfIdentifier}([a-zA-Z_][a-zA-Z0-9_]*)${endOfIdentifier}\s*
+    match: ${startOfIdentifier}([a-zA-Z_][a-zA-Z0-9_]*(?<!${keywords}))${endOfIdentifier}\s*
     captures:
       "1": { name: variable.other.sv }
   cell-identifier:
