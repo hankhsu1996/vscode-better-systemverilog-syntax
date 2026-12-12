@@ -13,13 +13,15 @@ export async function loadOniguruma(): Promise<textmate.IOnigLib> {
 }
 
 export interface Match {
+  // The place of the regex that matched in the list given to withScanner
+  index: number;
   start: number;
   end: number;
 }
 
 // Compiles regexes into one scanner, as TextMate does with a list of rules, and
-// hands `use` a function that gives where the first of them to match in a line
-// as TextMate gives it matches, which ends in a newline, or undefined where
+// hands `use` a function that gives which of them matches first in a line as
+// TextMate gives it, which ends in a newline, and where, or undefined where
 // none matches. Call it only after loadOniguruma has run.
 export function withScanner<T>(regexes: string[], use: (firstMatch: (line: string) => Match | undefined) => T): T {
   const scanner = new oniguruma.OnigScanner(regexes);
@@ -28,7 +30,9 @@ export function withScanner<T>(regexes: string[], use: (firstMatch: (line: strin
       const text = new oniguruma.OnigString(`${line}\n`);
       const match = scanner.findNextMatchSync(text, 0);
       text.dispose();
-      return match === null ? undefined : { start: match.captureIndices[0].start, end: match.captureIndices[0].end };
+      return match === null
+        ? undefined
+        : { index: match.index, start: match.captureIndices[0].start, end: match.captureIndices[0].end };
     });
   } finally {
     scanner.dispose();
