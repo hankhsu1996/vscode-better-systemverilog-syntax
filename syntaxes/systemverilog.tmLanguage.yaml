@@ -69,11 +69,27 @@ variables:
   # outside one
   statementStartOutsideProperty: ${startOfIdentifier}(?:assign|deassign|force|release|forever|repeat|while|for|do|foreach|return|break|continue|fork|begin|wait|wait_order|assert|assume|cover|randsequence|randcase|expect)${endOfIdentifier}
   statementStart: ${startOfIdentifier}(?:case|casez|casex|if|else|disable)${endOfIdentifier}|${statementStartOutsideProperty}
-  # A statement left unfinished also ends where the next statement starts
-  statementsFailSafe: ${closersFailSafe}|(?=${statementStart})
+  # A keyword that starts an item and that nothing stands before, so an item
+  # left without its ";" while the code is typed ends there. A keyword that may
+  # follow another token, such as function after virtual or genvar after
+  # "for (", is left out, since a line break may stand between the two. So is
+  # bind, whose region opens before its keyword and would end where it opens.
+  itemsFailSafe: (?=${startOfIdentifier}(?:always|always_comb|always_ff|always_latch|initial|generate|modport|alias|nettype|specparam|defparam|typedef|covergroup)${endOfIdentifier})
+  # A statement left unfinished also ends at a keyword that starts the next
+  # statement or item
+  statementsFailSafe: ${closersFailSafe}|(?=${statementStart})|${itemsFailSafe}
+  # A declaration or a directive ends before its ";", and the region around it
+  # reads the ";". Left without one, it ends at a keyword that starts the next
+  # item.
+  itemEnd: (?=\;)|${closersFailSafe}|${itemsFailSafe}
   # The fail-safe of a parenthesis that holds a property
   propertyFailSafe: ${closersFailSafe}|(?=${statementStartOutsideProperty})
   assignmentEnd: (?=\,|\)|\;)|${statementsFailSafe}
+  # The right side of "=" or "<=" tries its children before its end, so it also
+  # ends at any keyword that none of them reads, such as the one that starts the
+  # next item after an assignment left without its semicolon. A directive may
+  # stand inside the expression, so it does not end the region.
+  rightSideEnd: ${assignmentEnd}|(?=(?!`)(?:${keywords})${endOfIdentifier})
   # A rule reads one token, since white space, a comment or a line break may
   # stand between any two (5.3, 5.4) and TextMate tries a rule against one line.
   # A construct whose kind takes more tokens to tell is a region opened at its
@@ -200,7 +216,7 @@ repository:
     patterns:
       - name: meta.extern-declaration.sv
         begin: ${keywordStart}${startOfIdentifier}(extern)${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}|^(?!\G)(?=\s*${designElementsFailSafe})
+        end: ${itemEnd}|^(?!\G)(?=\s*${designElementsFailSafe})
         beginCaptures:
           "1": { name: storage.modifier.extern.sv }
         patterns:
@@ -216,7 +232,7 @@ repository:
           - include: "#method-prototype"
       - name: meta.pure-declaration.sv
         begin: ${keywordStart}${startOfIdentifier}(pure)${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: storage.modifier.pure.sv }
         patterns:
@@ -231,7 +247,7 @@ repository:
   module-ansi-header:
     name: meta.module-header.sv
     begin: ${startOfIdentifier}(${module-keyword})${endOfIdentifier}\s*
-    end: (?=\;)|${closersFailSafe}|${designElementsFailSafe}
+    end: ${itemEnd}|${designElementsFailSafe}
     beginCaptures:
       "1": { name: storage.type.$1.sv }
     patterns:
@@ -294,7 +310,7 @@ repository:
   # rest of an interface class, its body included.
   interface-ansi-header:
     begin: ${startOfIdentifier}(interface)${endOfIdentifier}\s*
-    end: (?=\;)|${closersFailSafe}|${designElementsFailSafe}
+    end: ${itemEnd}|${designElementsFailSafe}
     beginCaptures:
       "1": { name: storage.type.interface.sv }
     patterns:
@@ -305,7 +321,7 @@ repository:
         patterns:
           - include: "#parameter-port-list"
           - begin: ${startOfIdentifier}(extends)${endOfIdentifier}\s*
-            end: (?=\;)|${closersFailSafe}
+            end: ${itemEnd}
             beginCaptures:
               "1": { name: storage.modifier.$1.sv }
             patterns:
@@ -357,7 +373,7 @@ repository:
   program-ansi-header:
     name: meta.program-header.sv
     begin: ${startOfIdentifier}(program)${endOfIdentifier}\s*
-    end: (?=\;)|${closersFailSafe}|${designElementsFailSafe}
+    end: ${itemEnd}|${designElementsFailSafe}
     beginCaptures:
       "1": { name: storage.type.program.sv }
     patterns:
@@ -380,7 +396,7 @@ repository:
     patterns:
       - name: meta.checker-header.sv
         begin: ${startOfIdentifier}(checker)${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: storage.type.checker.sv }
         patterns:
@@ -416,7 +432,7 @@ repository:
     patterns:
       - name: meta.class-header.sv
         begin: ${startOfIdentifier}(class)${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: storage.type.class.sv }
         patterns:
@@ -425,7 +441,7 @@ repository:
           - include: "#class-identifier"
           - include: "#parameter-port-list"
           - begin: ${startOfIdentifier}(extends)${endOfIdentifier}\s*
-            end: (?=\;|${startOfIdentifier}(implements)${endOfIdentifier})|${closersFailSafe}
+            end: (?=\;|${startOfIdentifier}(implements)${endOfIdentifier})|${closersFailSafe}|${itemsFailSafe}
             beginCaptures:
               "1": { name: storage.modifier.$1.sv }
             patterns:
@@ -448,7 +464,7 @@ repository:
                       "1": { name: keyword.other.default.sv }
                   - include: "#list-of-arguments"
           - begin: ${startOfIdentifier}(implements)${endOfIdentifier}\s*
-            end: (?=\;)|${closersFailSafe}
+            end: ${itemEnd}
             beginCaptures:
               "1": { name: storage.modifier.$1.sv }
             patterns:
@@ -473,7 +489,7 @@ repository:
     patterns:
       - name: meta.package-header.sv
         begin: ${startOfIdentifier}(package)${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: storage.type.package.sv }
         patterns:
@@ -734,7 +750,7 @@ repository:
     patterns:
       - name: meta.default-disable.sv
         begin: ${startOfIdentifier}(disable)${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: keyword.control.disable.sv }
         patterns:
@@ -755,7 +771,7 @@ repository:
       - include: "#timeunits-declaration"
   parameter-override:
     begin: ${keywordStart}${startOfIdentifier}(defparam)${endOfIdentifier}\s*
-    end: (?=\;)|${closersFailSafe}
+    end: ${itemEnd}
     beginCaptures:
       "1": { name: keyword.control.defparam.sv }
     patterns:
@@ -768,7 +784,7 @@ repository:
   bind-directive:
     name: meta.bind-directive.sv
     begin: (?=${keywordStart}${startOfIdentifier}bind${endOfIdentifier})
-    end: (?=\;)|${closersFailSafe}
+    end: ${itemEnd}
     patterns:
       - begin: ${keywordStart}${startOfIdentifier}(bind)${endOfIdentifier}\s*
         end: (${identifierNotKeyword})(?![.\[])\s*|${anyTokenEnd}
@@ -1001,7 +1017,7 @@ repository:
     patterns:
       - include: "#property-qualifier"
       - begin: ${keywordStart}${startOfIdentifier}(const)${endOfIdentifier}\s*
-        end: (?=\;|\,)|${closersFailSafe}
+        end: (?=\;|\,)|${closersFailSafe}|${itemsFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.const.sv }
         patterns:
@@ -1055,7 +1071,7 @@ repository:
   class-constraint:
     name: meta.class-constraint.sv
     begin: ${keywordStart}${startOfIdentifier}(constraint)${endOfIdentifier}\s*
-    end: (?<=\})|(?=\;)|${closersFailSafe}
+    end: (?<=\})|${itemEnd}
     beginCaptures:
       "1": { name: storage.type.constraint.sv }
     patterns:
@@ -1113,7 +1129,7 @@ repository:
         patterns:
           - include: "#solve-before-list"
       - begin: ${keywordStart}${startOfIdentifier}(before)${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: keyword.control.before.sv }
         patterns:
@@ -1170,7 +1186,7 @@ repository:
                   - include: "#loop-variables"
       # disable soft
       - begin: ${keywordStart}${startOfIdentifier}(disable)${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: keyword.control.disable.sv }
         patterns:
@@ -1286,12 +1302,12 @@ repository:
   local-parameter-declaration:
     name: meta.local-parameter-declaration.sv
     begin: ${keywordStart}${startOfIdentifier}(localparam)${endOfIdentifier}\s*
-    end: (?=[,);])|${closersFailSafe}
+    end: (?=[,);])|${closersFailSafe}|${itemsFailSafe}
     beginCaptures:
       "1": { name: storage.modifier.localparam.sv }
     patterns:
       - begin: ${startOfIdentifier}(type)${endOfIdentifier}\s*
-        end: (?=[,);])|${closersFailSafe}
+        end: (?=[,);])|${closersFailSafe}|${itemsFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.type.sv }
         patterns:
@@ -1301,12 +1317,12 @@ repository:
   parameter-declaration:
     name: meta.parameter-declaration.sv
     begin: ${keywordStart}${startOfIdentifier}(parameter)${endOfIdentifier}\s*
-    end: (?=[,);])|${closersFailSafe}
+    end: (?=[,);])|${closersFailSafe}|${itemsFailSafe}
     beginCaptures:
       "1": { name: storage.modifier.parameter.sv }
     patterns:
       - begin: ${startOfIdentifier}(type)${endOfIdentifier}\s*
-        end: (?=[,);])|${closersFailSafe}
+        end: (?=[,);])|${closersFailSafe}|${itemsFailSafe}
         beginCaptures:
           "1": { name: storage.modifier.type.sv }
         patterns:
@@ -1315,7 +1331,7 @@ repository:
       - include: "#data-type-or-implicit"
   type-parameter-declaration:
     begin: ${keywordStart}${startOfIdentifier}(type)${endOfIdentifier}\s*
-    end: (?=\;|\,)|${closersFailSafe}
+    end: (?=\;|\,)|${closersFailSafe}|${itemsFailSafe}
     name: meta.parameter-port-declaration.sv
     beginCaptures:
       "1": { name: storage.type.type.sv }
@@ -1324,7 +1340,7 @@ repository:
   specparam-declaration:
     name: meta.specparam-declaration.sv
     begin: ${keywordStart}${startOfIdentifier}(specparam)${endOfIdentifier}\s*
-    end: (?=\;)|${closersFailSafe}
+    end: ${itemEnd}
     beginCaptures:
       "1": { name: storage.modifier.specparam.sv }
     patterns:
@@ -1389,7 +1405,7 @@ repository:
   # before the ";" that ends the header (A.1.2), so its own ";" is read here.
   package-import-in-header:
     begin: (?=${keywordStart}${startOfIdentifier}import${endOfIdentifier})
-    end: (\;)\s*|${designElementsFailSafe}|${closersFailSafe}
+    end: (\;)\s*|${designElementsFailSafe}|${closersFailSafe}|${itemsFailSafe}
     endCaptures:
       "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
@@ -1399,7 +1415,7 @@ repository:
   package-import-declaration:
     name: meta.package-import-declaration.sv
     begin: ${keywordStart}${startOfIdentifier}(import)${endOfIdentifier}\s*
-    end: (?=\;)|${designElementsFailSafe}|(?=${startOfIdentifier}(import)${endOfIdentifier})|${closersFailSafe}
+    end: ${itemEnd}|${designElementsFailSafe}|(?=${startOfIdentifier}(import)${endOfIdentifier})
     beginCaptures:
       "1": { name: keyword.control.import.sv }
     patterns:
@@ -1410,7 +1426,7 @@ repository:
   package-export-declaration:
     name: meta.package-export-declaration.sv
     begin: ${keywordStart}${startOfIdentifier}(export)${endOfIdentifier}\s*
-    end: (?=\;)|${closersFailSafe}
+    end: ${itemEnd}
     beginCaptures:
       "1": { name: keyword.control.export.sv }
     patterns:
@@ -1456,7 +1472,7 @@ repository:
   genvar-declaration:
     name: meta.genvar-declaration.sv
     begin: ${keywordStart}${startOfIdentifier}(genvar)${endOfIdentifier}\s*
-    end: (?=\;)|${closersFailSafe}
+    end: ${itemEnd}
     beginCaptures:
       "1": { name: storage.modifier.genvar.sv }
     patterns:
@@ -1485,7 +1501,7 @@ repository:
   type-declaration:
     name: meta.type-declaration.sv
     begin: ${keywordStart}${startOfIdentifier}(typedef)${endOfIdentifier}\s*
-    end: (?=\;)|${closersFailSafe}
+    end: ${itemEnd}
     beginCaptures:
       "1": { name: keyword.control.typedef.sv }
     patterns:
@@ -1507,13 +1523,13 @@ repository:
     begin: ${keywordStart}${startOfIdentifier}(nettype)${endOfIdentifier}\s*
     beginCaptures:
       "1": { name: keyword.control.nettype.sv }
-    end: (?=\;)|${closersFailSafe}
+    end: ${itemEnd}
     patterns:
       - name: meta.net-type-declaration-with.sv
         begin: ${keywordStart}${startOfIdentifier}(with)${endOfIdentifier}\s*
         beginCaptures:
           "1": { name: keyword.other.with.sv }
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         patterns:
           - include: "#tf-identifier"
           - include: "#package-scope"
@@ -2122,7 +2138,7 @@ repository:
     patterns:
       - name: meta.function-declaration-header.sv
         begin: ${startOfIdentifier}(function)${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: storage.type.$1.sv }
         patterns:
@@ -2178,7 +2194,7 @@ repository:
   function-prototype:
     name: meta.function-prototype.sv
     begin: ${startOfIdentifier}(function)${endOfIdentifier}\s*
-    end: (?=\;|\)|\{)|${closersFailSafe}
+    end: (?=\;|\)|\{)|${closersFailSafe}|${itemsFailSafe}
     beginCaptures:
       "1": { name: storage.type.function.sv }
     patterns:
@@ -2201,7 +2217,7 @@ repository:
   dpi-import-export:
     name: meta.dpi-import-export.sv
     begin: (?=\"(?:DPI\-C|DPI)\")
-    end: (?=\;)|${closersFailSafe}
+    end: ${itemEnd}
     patterns:
       - include: "#dpi-spec-string"
       - include: "#dpi-function-proto"
@@ -2239,7 +2255,7 @@ repository:
     patterns:
       - name: meta.task-declaration-header.sv
         begin: ${startOfIdentifier}(task)${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: storage.type.$1.sv }
         patterns:
@@ -2317,7 +2333,7 @@ repository:
   task-prototype:
     name: meta.task-prototype.sv
     begin: ${startOfIdentifier}(task)${endOfIdentifier}\s*
-    end: (?=\;|\)|\{|\,)|${closersFailSafe}
+    end: (?=\;|\)|\{|\,)|${closersFailSafe}|${itemsFailSafe}
     beginCaptures:
       "1": { name: storage.type.$1.sv }
     patterns:
@@ -2358,7 +2374,7 @@ repository:
   modport-declaration:
     name: meta.modport-declaration.sv
     begin: ${startOfIdentifier}(modport)${endOfIdentifier}\s*
-    end: (?=\;)|${closersFailSafe}
+    end: ${itemEnd}
     beginCaptures:
       "1": { name: storage.type.modport.sv }
     patterns:
@@ -2551,7 +2567,7 @@ repository:
     patterns:
       - name: meta.property-declaration-header.sv
         begin: ${startOfIdentifier}(property)${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: storage.type.property.sv }
         patterns:
@@ -2818,7 +2834,7 @@ repository:
     patterns:
       - name: meta.sequence-declaration-header.sv
         begin: ${startOfIdentifier}(sequence)${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: storage.type.$1.sv }
         patterns:
@@ -3104,7 +3120,7 @@ repository:
     patterns:
       - name: meta.covergroup-declaration-header.sv
         begin: ${startOfIdentifier}(covergroup)${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: storage.type.$1.sv }
         patterns:
@@ -3141,12 +3157,12 @@ repository:
     patterns:
       - name: meta.coverage-option.sv
         begin: ${startOfIdentifier}(option)${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: variable.language.option.sv }
         patterns:
           - begin: (\=)\s*
-            end: (?=\;)|${closersFailSafe}
+            end: ${itemEnd}
             beginCaptures:
               "1": { name: keyword.operator.assignment.sv }
             patterns:
@@ -3157,13 +3173,13 @@ repository:
               "1": { name: variable.other.sv }
       - name: meta.coverage-option.sv
         begin: ${startOfIdentifier}(type_option)${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: variable.language.option.sv }
         patterns:
           - contentName: meta.constant-expression.sv
             begin: (\=)\s*
-            end: (?=\;)|${closersFailSafe}
+            end: ${itemEnd}
             beginCaptures:
               "1": { name: keyword.operator.assignment.sv }
             patterns:
@@ -3209,7 +3225,7 @@ repository:
           # An operand of a block event is `begin` or `end` before a name
           # (19.3), so a child reads `end` before the fail-safe is tried
           - begin: (\()\s*
-            end: (\))|(?=\;)|${closersFailSafe}
+            end: (\))|${itemEnd}
             applyEndPatternLast: 1
             beginCaptures:
               "1": { name: punctuation.section.group.begin.sv }
@@ -3287,7 +3303,7 @@ repository:
       # may stand on a later line
       - name: meta.bins.sv
         begin: (?=${startOfIdentifier}(?:wildcard|${bins-keyword})${endOfIdentifier})
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         patterns:
           - name: meta.bins-header.sv
             begin: ${startOfIdentifier}(wildcard)${endOfIdentifier}\s*|${startOfIdentifier}(${bins-keyword})${endOfIdentifier}\s*
@@ -3310,7 +3326,7 @@ repository:
                   - include: "#covergroup-expression"
           - name: meta.bins-body.sv
             begin: (\=)\s*
-            end: (?=\;)|${closersFailSafe}
+            end: ${itemEnd}
             beginCaptures:
               "1": { name: keyword.operator.assignment.sv }
             patterns:
@@ -3466,7 +3482,7 @@ repository:
           - include: "#select-expression"
       - include: "#covergroup-with"
       - begin: ${startOfIdentifier}(matches)${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: keyword.other.matches.sv }
         patterns:
@@ -3527,7 +3543,7 @@ repository:
   let-declaration:
     name: meta.let-declaration.sv
     begin: ${startOfIdentifier}(let)${endOfIdentifier}\s*
-    end: (?=\;)|${closersFailSafe}
+    end: ${itemEnd}
     beginCaptures:
       "1": { name: storage.type.$1.sv }
     patterns:
@@ -3542,7 +3558,7 @@ repository:
         patterns:
           - include: "#let-port-list"
       - begin: (\=)(?!\=)\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: keyword.operator.assignment.sv }
         patterns:
@@ -3587,7 +3603,7 @@ repository:
   gate-instantiation:
     patterns:
       - begin: ${startOfIdentifier}(${cmos-switchtype})${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         patterns:
@@ -3595,7 +3611,7 @@ repository:
           - include: "#cmos-switch-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(${enable-gatetype})${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         patterns:
@@ -3603,7 +3619,7 @@ repository:
           - include: "#enable-gate-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(${mos-switchtype})${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         patterns:
@@ -3611,7 +3627,7 @@ repository:
           - include: "#mos-switch-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(${n-input-gatetype})${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         patterns:
@@ -3619,7 +3635,7 @@ repository:
           - include: "#n-input-gate-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(${n-output-gatetype})${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         patterns:
@@ -3627,7 +3643,7 @@ repository:
           - include: "#n-output-gate-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(${pass-en-switchtype})${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         patterns:
@@ -3635,21 +3651,21 @@ repository:
           - include: "#pass-enable-switch-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(${pass-switchtype})${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         patterns:
           - include: "#pass-switch-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(pulldown)${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         patterns:
           - include: "#pull-gate-instance"
           - include: "#comma"
       - begin: ${startOfIdentifier}(pullup)${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         patterns:
@@ -3762,7 +3778,7 @@ repository:
       # A name whose parameter values are followed by "::" is a class scope
       - name: meta.module-instantiation.sv
         begin: (${identifierNotKeyword})\s*(?=\#)(?!${parameter-value-assignment}\s*::)
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         patterns:
@@ -4110,7 +4126,7 @@ repository:
   net-alias:
     name: meta.net-alias.sv
     begin: ${keywordStart}${startOfIdentifier}(alias)${endOfIdentifier}\s*
-    end: (?=\;)|${closersFailSafe}
+    end: ${itemEnd}
     beginCaptures:
       "1": { name: keyword.control.alias.sv }
     patterns:
@@ -4144,12 +4160,12 @@ repository:
   # blocking assignment may hold there (A.2.4, A.6.1), so this rule reads them
   # too. The region tries its children first, since its end counts repeat as the
   # start of the next statement and repeat also starts the third form of the
-  # control after "=" (A.6.5).
+  # control after "=" (A.6.5), and it ends at any keyword, as rightSideEnd says.
   blocking-assignment:
     patterns:
       - name: meta.assignments.sv
         begin: (\=)(?!\=)\s*
-        end: ${assignmentEnd}
+        end: ${rightSideEnd}
         applyEndPatternLast: 1
         beginCaptures:
           "1": { name: keyword.operator.assignment.sv }
@@ -4173,7 +4189,7 @@ repository:
   nonblocking-assignment:
     name: meta.assignments.sv
     begin: (\<=)\s*
-    end: ${assignmentEnd}
+    end: ${rightSideEnd}
     applyEndPatternLast: 1
     beginCaptures:
       "1": { name: keyword.operator.assignment.sv }
@@ -4441,7 +4457,7 @@ repository:
   event-trigger:
     patterns:
       - begin: (\-\>\>)\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: punctuation.definition.event-trigger.sv }
         patterns:
@@ -4449,7 +4465,7 @@ repository:
           - include: "#hierarchical-event-identifier"
           - include: "#nonrange-select"
       - begin: (\-\>)\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: punctuation.definition.event-trigger.sv }
         patterns:
@@ -4844,7 +4860,7 @@ repository:
   clocking-item:
     patterns:
       - begin: ${startOfIdentifier}(default)${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: keyword.other.default.sv }
         patterns:
@@ -4877,7 +4893,7 @@ repository:
     patterns:
       - include: "#signal-identifier"
       - begin: (\=)\s*
-        end: (?=\,|\;)|${closersFailSafe}
+        end: (?=\,|\;)|${closersFailSafe}|${itemsFailSafe}
         beginCaptures:
           "1": { name: keyword.operator.assignment.sv }
         patterns:
@@ -4941,7 +4957,7 @@ repository:
   rs-production:
     patterns:
       - begin: (\:)\s*
-        end: (\;)\s*|${closersFailSafe}
+        end: (\;)\s*|${closersFailSafe}|${itemsFailSafe}
         beginCaptures:
           "1": { name: punctuation.separator.colon.sv }
         endCaptures:
@@ -4964,7 +4980,7 @@ repository:
   rs-rule:
     patterns:
       - begin: (\:=)\s*
-        end: (?=\;|\|)|${closersFailSafe}
+        end: (?=\;|\|)|${closersFailSafe}|${itemsFailSafe}
         beginCaptures:
           "1": { name: keyword.operator.assignment.sv }
         patterns:
@@ -5084,7 +5100,7 @@ repository:
   rs-case-item:
     patterns:
       - begin: (\:)\s*
-        end: (\;)\s*|${closersFailSafe}
+        end: (\;)\s*|${closersFailSafe}|${itemsFailSafe}
         beginCaptures:
           "1": { name: punctuation.separator.colon.sv }
         endCaptures:
@@ -5117,13 +5133,13 @@ repository:
   pulsestyle-declaration:
     patterns:
       - begin: ${startOfIdentifier}(pulsestyle_onevent)${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: keyword.other.$1.sv }
         patterns:
           - include: "#list-of-path-outputs"
       - begin: ${startOfIdentifier}(pulsestyle_ondetect)${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: keyword.other.$1.sv }
         patterns:
@@ -5131,13 +5147,13 @@ repository:
   showcancelled-declaration:
     patterns:
       - begin: ${startOfIdentifier}(showcancelled)${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: keyword.other.$1.sv }
         patterns:
           - include: "#list-of-path-outputs"
       - begin: ${startOfIdentifier}(noshowcancelled)${endOfIdentifier}\s*
-        end: (?=\;)|${closersFailSafe}
+        end: ${itemEnd}
         beginCaptures:
           "1": { name: keyword.other.$1.sv }
         patterns:
