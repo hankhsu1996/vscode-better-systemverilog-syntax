@@ -1,73 +1,73 @@
 // SYNTAX TEST "source-text.sv"
 
-// 23.11 Binding auxiliary code to scopes or instances
+// Bind statements, with a target scope, instance lists and parameters (23.11)
 
-module Test;
-  bind cpu fpu_props fpu_rules_1(a,b,c);
-//^^^^ 	keyword.control.bind.sv
-//     ^^^ entity.name.type.sv
-//         ^^^^^^^^^ entity.name.type.sv
-//                   ^^^^^^^^^^^ variable.other.sv
-//                               ^ variable.other.sv
-//                                 ^ variable.other.sv
-//                                   ^ variable.other.sv
-
-  bind cpu: cpu1 fpu_props fpu_rules_1(a, b, c);
-//^^^^ 	keyword.control.bind.sv
-//     ^^^ entity.name.type.sv
-//          ^^^^ variable.other.sv
-//               ^^^^^^^^^ entity.name.type.sv
-//                         ^^^^^^^^^^^ variable.other.sv
-//                                     ^ variable.other.sv
-//                                        ^ variable.other.sv
-//                                           ^ variable.other.sv
-
-  bind cpu: cpu1, cpu2, cpu3 fpu_props fpu_rules_1(a, b, c);
-//^^^^ 	keyword.control.bind.sv
-//     ^^^ entity.name.type.sv
-//          ^^^^ variable.other.sv
-//                ^^^^ variable.other.sv
-//                      ^^^^ variable.other.sv
-//                           ^^^^^^^^^ entity.name.type.sv
-//                                     ^^^^^^^^^^^ variable.other.sv
-//                                                 ^ variable.other.sv
-//                                                    ^ variable.other.sv
-//                                                       ^ variable.other.sv
-
-  bind cr_unit range r1(c_clk,c_en,v_low,(in1&&in2));
-//^^^^ 	keyword.control.bind.sv
+module bind_host;
+  bind uart_rx
+//^^^^ keyword.control.bind.sv
 //     ^^^^^^^ entity.name.type.sv
-//             ^^^^^ entity.name.type.sv
-//                   ^^ variable.other.sv
-//                      ^^^^^ variable.other.sv
-//                            ^^^^ variable.other.sv
-//                                 ^^^^ variable.other.sv
-//                                        ^^^ variable.other.sv
-//                                             ^^^ variable.other.sv
-
-  bind targetmod
-//^^^^ 	keyword.control.bind.sv
-//     ^^^^^^^^^ entity.name.type.sv
-  mycheck #(.param1(const4), .param2(8'h44))
-//^^^^^^^ entity.name.type.sv
-//           ^^^^^^ variable.parameter.sv
-//                  ^^^^^^ variable.other.sv
-//                            ^^^^^^ variable.parameter.sv
+    rx_props #(.depth(fifo_n), .idle(8'ha5))
+//  ^^^^^^^^ entity.name.type.sv
+//              ^^^^^ variable.parameter.sv
+//                    ^^^^^^ variable.other.sv
+//                              ^^^^ variable.parameter.sv
 //                                   ^^^^^ constant.numeric.hex.sv
-  i_mycheck(.*, .p1(f1({v1, 1'b0, b1.c}, v2 & v3)), .p2(top.v4));
-//^^^^^^^^^ variable.other.sv
-//          ^^ 	punctuation.definition.wildcard.sv
-//               ^^ variable.parameter.sv
-//                  ^^ entity.name.function.sv
-//                      ^^ variable.other.sv
-//                          ^^^^ constant.numeric.binary.sv
-//                                ^^ variable.other.sv
-//                                   ^ variable.other.sv
-//                                       ^^ variable.other.sv
-//                                            ^^ variable.other.sv
-//                                                   ^^ variable.parameter.sv
-//                                                      ^^^ variable.other.sv
-//                                                          ^^ variable.other.sv
+    u_rx_props(.frame_ok(check_frame(rx.shift, {stop_q, 2'b11})), .*, .baud(clk_div.tick & en));
+//  ^^^^^^^^^^ variable.other.sv
+//              ^^^^^^^^ variable.parameter.sv
+//                       ^^^^^^^^^^^ entity.name.function.sv
+//                                   ^^ variable.other.sv
+//                                      ^^^^^ variable.other.sv
+//                                              ^^^^^^ variable.other.sv
+//                                                      ^^^^^ constant.numeric.binary.sv
+//                                                                ^^ punctuation.definition.wildcard.sv
+//                                                                     ^^^^ variable.parameter.sv
+//                                                                          ^^^^^^^ variable.other.sv
+//                                                                                  ^^^^ variable.other.sv
+//                                                                                       ^ keyword.operator.bitwise.sv
+//                                                                                         ^^ variable.other.sv
+
+  bind uart_tx: tx0, tx1 tx_props p_pair(txd, busy, load);
+//^^^^ keyword.control.bind.sv
+//     ^^^^^^^ entity.name.type.sv
+//              ^^^ variable.other.sv
+//                   ^^^ variable.other.sv
+//                       ^^^^^^^^ entity.name.type.sv
+//                                ^^^^^^ variable.other.sv
+//                                       ^^^ variable.other.sv
+//                                            ^^^^ variable.other.sv
+//                                                  ^^^^ variable.other.sv
+
+  bind fifo_ctl level_mon lm((wr_en ^ rd_en), wclk, rclk, count);
+//^^^^ keyword.control.bind.sv
+//     ^^^^^^^^ entity.name.type.sv
+//              ^^^^^^^^^ entity.name.type.sv
+//                        ^^ variable.other.sv
+//                            ^^^^^ variable.other.sv
+//                                  ^ keyword.operator.bitwise.sv
+//                                    ^^^^^ variable.other.sv
+//                                            ^^^^ variable.other.sv
+//                                                  ^^^^ variable.other.sv
+//                                                        ^^^^^ variable.other.sv
+
+  bind uart_tx tx_props p_any(txd,busy,load);
+//^^^^ keyword.control.bind.sv
+//     ^^^^^^^ entity.name.type.sv
+//             ^^^^^^^^ entity.name.type.sv
+//                      ^^^^^ variable.other.sv
+//                            ^^^ variable.other.sv
+//                                ^^^^ variable.other.sv
+//                                     ^^^^ variable.other.sv
+
+  bind uart_rx: rx1 rx_props #(.depth(4)) p_rx1(.*);
+//^^^^ keyword.control.bind.sv
+//     ^^^^^^^ entity.name.type.sv
+//              ^^^ variable.other.sv
+//                  ^^^^^^^^ entity.name.type.sv
+//                              ^^^^^ variable.parameter.sv
+//                                    ^ constant.numeric.integer.sv
+//                                        ^^^^^ variable.other.sv
+//                                              ^^ punctuation.definition.wildcard.sv
 endmodule
 
 // An extern declaration of a module, interface or program is a header with no

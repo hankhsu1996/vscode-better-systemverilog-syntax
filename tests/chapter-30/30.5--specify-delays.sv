@@ -1,102 +1,82 @@
 // SYNTAX TEST "source-text.sv"
 
+// A path delay is one value or a list of two, three, six or twelve values.
+// Each value is a number, a specparam or a min:typ:max triple (30.5, 30.5.1).
 
-// 30.5 Assigning delays to module paths
-specify
-  // Specify Parameters
-  specparam tRise_clk_q = 45:150:270, tFall_clk_q=60:200:350;
-//^^^^^^^^^ storage.modifier.specparam.sv
-//          ^^^^^^^^^^^ variable.other.constant.sv
-//                      ^ keyword.operator.assignment.sv
+module pad_cell (input oe, a, sel, output pad, mon);
+  specify
+    // All twelve transitions, x included, written inline
+    (a => pad) = (21, 19, 26, 23, 30, 28,
+//  ^ punctuation.section.group.begin.sv
+//     ^^ keyword.operator.parallel-path.sv
+//           ^ punctuation.section.group.end.sv
+//             ^ keyword.operator.assignment.sv
+//               ^ punctuation.section.group.begin.sv
+//                ^^ constant.numeric.integer.sv
+//                  ^ punctuation.separator.comma.sv
+                  22, 24, 20, 18, 27, 25);
+//                ^^ constant.numeric.integer.sv
+//                                    ^^ constant.numeric.integer.sv
+//                                      ^ punctuation.section.group.end.sv
+//                                       ^ punctuation.terminator.semicolon.sv
+
+    // One triple for every transition
+    (oe => pad) = 8:12:19;
+//                ^ constant.numeric.integer.sv
+//                 ^ punctuation.separator.colon.sv
+//                  ^^ constant.numeric.integer.sv
+//                    ^ punctuation.separator.colon.sv
+//                     ^^ constant.numeric.integer.sv
+    (sel => mon) = 4;
+//                 ^ constant.numeric.integer.sv
+
+    specparam slow = 9:11:16, fast=3:5:8;
+//  ^^^^^^^^^ storage.modifier.specparam.sv
+//            ^^^^ variable.other.constant.sv
+//                 ^ keyword.operator.assignment.sv
+//                   ^ constant.numeric.integer.sv
+//                    ^ punctuation.separator.colon.sv
+//                     ^^ constant.numeric.integer.sv
+//                       ^ punctuation.separator.colon.sv
 //                        ^^ constant.numeric.integer.sv
-//                          ^ punctuation.separator.colon.sv
-//                           ^^^ constant.numeric.integer.sv
-//                              ^ punctuation.separator.colon.sv
-//                               ^^^ constant.numeric.integer.sv
-//                                  ^ punctuation.separator.comma.sv
-//                                    ^^^^^^^^^^^ variable.other.constant.sv
-//                                               ^ keyword.operator.assignment.sv
-//                                                ^^ constant.numeric.integer.sv
-//                                                  ^ punctuation.separator.colon.sv
-//                                                   ^^^ constant.numeric.integer.sv
-//                                                      ^ punctuation.separator.colon.sv
-//                                                       ^^^ constant.numeric.integer.sv
-  specparam tRise_Control = 35:40:45, tFall_control=40:50:65;
+//                          ^ punctuation.separator.comma.sv
+//                            ^^^^ variable.other.constant.sv
+//                                ^ keyword.operator.assignment.sv
+//                                 ^ constant.numeric.integer.sv
+//                                  ^ punctuation.separator.colon.sv
+//                                    ^ punctuation.separator.colon.sv
+//                                      ^ punctuation.terminator.semicolon.sv
 
-  // Module Path Assignments
-  (clk => q) = (tRise_clk_q, tFall_clk_q);
-  (clr, pre *> q) = (tRise_control, tFall_control);
-endspecify
+    // Rise, fall and turn-off, then rise and fall, from specparams
+    (oe => mon) = (fast, slow, slow);
+//                 ^^^^ variable.other.constant.sv
+//                       ^^^^ variable.other.constant.sv
+//                             ^^^^ variable.other.constant.sv
+    (sel, a *> mon) = (slow, fast);
+//          ^^ keyword.operator.full-path.sv
+//                     ^^^^ variable.other.constant.sv
+//                           ^^^^ variable.other.constant.sv
 
-// 30.5.1 Specifying transition delays on module paths
-specify
-  // one expression specifies all transitions
-  (C => Q) = 20;
-  (C => Q) = 10:14:20;
-//           ^^ constant.numeric.integer.sv
-//             ^ punctuation.separator.colon.sv
-//              ^^ constant.numeric.integer.sv
-//                ^ punctuation.separator.colon.sv
-//                 ^^ constant.numeric.integer.sv
+    // Among 0, 1 and z, specparams and numbers mixed
+    specparam lo_hi = 6, hi_lo = 7,
+      lo_z = 9, z_hi = 8;
+//    ^^^^ variable.other.constant.sv
+//              ^^^^ variable.other.constant.sv
+    (a => mon) = (lo_hi, hi_lo, lo_z, z_hi, 10, 12);
+//                ^^^^^ variable.other.constant.sv
+//                       ^^^^^ variable.other.constant.sv
+//                              ^^^^ variable.other.constant.sv
+//                                    ^^^^ variable.other.constant.sv
+//                                          ^^ constant.numeric.integer.sv
+//                                              ^^ constant.numeric.integer.sv
 
-  // two expressions specify rise and fall delays
-  specparam tPLH1 = 12, tPHL1 = 25;
-  specparam tPLH2 = 12:16:22, tPHL2 = 16:22:25;
-
-  (C => Q) = ( tPLH1, tPHL1 ) ;
-//             ^^^^^ variable.other.constant.sv
-//                    ^^^^^ variable.other.constant.sv
-  (C => Q) = ( tPLH2, tPHL2 ) ;
-
-  // three expressions specify rise, fall, and z transition delays
-  specparam tPLH1 = 12, tPHL1 = 22, tPz1 = 34;
-  specparam tPLH2 = 12:14:30, tPHL2 = 16:22:40, tPz2 = 22:30:34;
-
-  (C => Q) = (tPLH1, tPHL1, tPz1);
-//            ^^^^^ variable.other.constant.sv
-//                   ^^^^^ variable.other.constant.sv
-//                          ^^^^ variable.other.constant.sv
-  (C => Q) = (tPLH2, tPHL2, tPz2);
-
-  // six expressions specify transitions to/from 0, 1, and z
-  specparam t01 = 12, t10 = 16, t0z = 13,
-    tz1 = 10, t1z = 14, tz0 = 34 ;
-
-  (C => Q) = ( t01, t10, t0z, tz1, t1z, tz0) ;
-//             ^^^ variable.other.constant.sv
-//                  ^^^ variable.other.constant.sv
-//                       ^^^ variable.other.constant.sv
-//                            ^^^ variable.other.constant.sv
-//                                 ^^^ variable.other.constant.sv
-//                                      ^^^ variable.other.constant.sv
-
-  specparam T01 = 12:14:24, T10 = 16:18:20, T0z = 13:16:30 ;
-  specparam Tz1 = 10:12:16, T1z = 14:23:36, Tz0 = 15:19:34 ;
-
-  (C => Q) = ( T01, T10, T0z, Tz1, T1z, Tz0) ;
-//             ^^^ variable.other.constant.sv
-//                  ^^^ variable.other.constant.sv
-//                       ^^^ variable.other.constant.sv
-//                            ^^^ variable.other.constant.sv
-//                                 ^^^ variable.other.constant.sv
-//                                      ^^^ variable.other.constant.sv
-
-  // twelve expressions specify all transition delays explicitly
-  specparam t01=10, t10=12, t0z=14, tz1=15, t1z=29, tz0=36,
-    t0x=14, tx1=15, t1x=15, tx0=14, txz=20, tzx=30 ;
-
-  (C => Q) = (t01, t10, t0z, tz1, t1z, tz0,
-//            ^^^ variable.other.constant.sv
-//                 ^^^ variable.other.constant.sv
-//                      ^^^ variable.other.constant.sv
-//                           ^^^ variable.other.constant.sv
-//                                ^^^ variable.other.constant.sv
-//                                     ^^^ variable.other.constant.sv
-    t0x, tx1, t1x, tx0, txz, tzx) ;
-//  ^^^ variable.other.constant.sv
-//       ^^^ variable.other.constant.sv
-//            ^^^ variable.other.constant.sv
-//                 ^^^ variable.other.constant.sv
-//                      ^^^ variable.other.constant.sv
-//                           ^^^ variable.other.constant.sv
-endspecify
+    // Three triples written inline
+    (sel => pad) = (2:3:5, 3:4:6, 4:6:8);
+//                  ^ constant.numeric.integer.sv
+//                   ^ punctuation.separator.colon.sv
+//                       ^ punctuation.separator.comma.sv
+//                                ^ constant.numeric.integer.sv
+//                                    ^ constant.numeric.integer.sv
+//                                     ^ punctuation.section.group.end.sv
+  endspecify
+endmodule

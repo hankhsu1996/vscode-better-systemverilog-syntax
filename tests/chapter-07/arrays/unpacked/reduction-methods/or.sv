@@ -1,29 +1,14 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+module reduction_or();
 
-/*
-:name: unpacked-array-reduction-method-or
-:description: Test support of unpacked arrays reduction method or
-:tags: 7.12.3 7.4.2
-:type: simulation elaboration parsing
-*/
-module top ();
-
-byte b[] = { 1, 2, 3, 4 };
-int y;
+bit [7:0] flags[] = { 8'h01, 8'h10, 8'h04 };
+bit [7:0] merged;
 
 initial begin
-  $display(":assert: ((%d == 1) and (%d == 2) and (%d == 3) and (%d == 4))",
-    b[0], b[1], b[2], b[3]);
-  y = b.or;
-//      ^^ entity.name.function.sv
-  $display(":assert: (%d == 7)", y);
+  merged = flags.or;
+//               ^^ entity.name.function.sv
+  $display("%h", merged);
 end
 
 endmodule

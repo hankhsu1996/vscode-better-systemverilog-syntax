@@ -1,65 +1,60 @@
 // SYNTAX TEST "source-text.sv"
 
-// 26.6
-package p1;
-  int x, y;
+// 26.6: a package passes on names it has imported
+package link_cfg;
+  parameter int LANES = 4;
+  parameter int RATE = 8;
 endpackage
-package p2;
-  import p1::x;
-//^^^^^^ keyword.control.import.sv
-//       ^^ entity.name.namespace.sv
-//           ^ entity.name.function.sv
 
-  export p1::*;  // exports p1::x as the name "x";
+package phy_cfg;
+  parameter int TAPS = 3;
+  function int taps_for(int lanes);
+    return lanes + TAPS;
+  endfunction
+endpackage
+
+// Exports every name it imports, also those imported after the export
+package board_cfg;
+  export * ::*;
 //^^^^^^ keyword.control.export.sv
-//       ^^ entity.name.namespace.sv
+//       ^ keyword.operator.wildcard.sv
+//         ^^ punctuation.separator.scope-resolution.sv
+//           ^ keyword.operator.wildcard.sv
+//            ^ punctuation.terminator.semicolon.sv
+  import phy_cfg::taps_for;
+//^^^^^^ keyword.control.import.sv
+//       ^^^^^^^ entity.name.namespace.sv
+//              ^^ punctuation.separator.scope-resolution.sv
+//                ^^^^^^^^ entity.name.function.sv
+  import link_cfg::*;
+//                 ^ keyword.operator.wildcard.sv
+  parameter int WIDTH = LANES * RATE;
+endpackage
 
-  // p1::x and p2::x are the same declaration
+package serdes_cfg;
+  import board_cfg::LANES; import link_cfg::LANES;
+  // Both name the declaration in link_cfg, so both exports are legal
+  export link_cfg::LANES; export board_cfg::LANES;
+//^^^^^^ keyword.control.export.sv
+//       ^^^^^^^^ entity.name.namespace.sv
+//               ^^ punctuation.separator.scope-resolution.sv
+//                      ^ punctuation.terminator.semicolon.sv
+//                        ^^^^^^ keyword.control.export.sv
+//                               ^^^^^^^^^ entity.name.namespace.sv
 endpackage
-package p3;
-  import p1::*;
-  import p2::*;
-  export p2::*;
-  int q = x;
-  // p1::x and q are made available from p3. Although p1::y
-  // is a candidate for import, it is not actually imported
-  // since it is not referenced. Since p1::y is not imported,
-  // it is not made available by the export.
+
+package clash_cfg;
+  import phy_cfg::*;
+  export phy_cfg::TAPS;
+  // Error: the export already refers to TAPS, so it cannot be declared here
+  localparam int TAPS = 5;
+//^^^^^^^^^^ storage.modifier.localparam.sv
 endpackage
-package p4;
-  import p1::*;
-  export p1::*;
-  int y = x;  // y is available as a direct declaration;
-  // p1::x is made available by the export
-endpackage
-package p5;
-  import p4::*;
-  import p1::*;
-  export p1::x; export p4::x;  // p4::x refers to the same declaration
-//       ^^ entity.name.namespace.sv
-//           ^ entity.name.function.sv
-//              ^^^^^^ keyword.control.export.sv
-//                     ^^ entity.name.namespace.sv
-//                         ^ entity.name.function.sv
-  // as p1::x so this is legal.
-endpackage
-package p6;
-  import p1::*;
-  export p1::x;
-  int x;  // Error. export p1::x is considered to
-  // be a reference to "x" so a subsequent
-  // declaration of x is illegal.
-endpackage
-package p7;
-  int y;
-endpackage
-package p8;
-  export * ::*;  // Exports both p7::y and p1::x.
-  import p7::y;
-  import p1::x;
-endpackage
-module top;
-  import p2::*;
-  import p4::*;
-  int y = x;  // x is p1::x
+
+module lane_ctrl;
+  import serdes_cfg::*;
+  import board_cfg::WIDTH;
+  logic [WIDTH-1:0] data [LANES];
+//       ^^^^^ variable.other.constant.sv
 endmodule
+//<--------- storage.type.module.sv

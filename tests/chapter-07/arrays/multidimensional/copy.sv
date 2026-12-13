@@ -1,30 +1,18 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+// One element of a multidimensional array copied to another.
+module multidimensional_copy();
 
-/*
-:name: copy
-:description: Test multidimensional word copy
-:tags: 7.4.5
-:type: simulation elaboration parsing
-*/
-
-module top ();
-
-bit [3:0] [7:0] arr_a [1:10];
-bit [3:0] [7:0] arr_b [1:10];
+logic [1:0] [15:0] src_words [0:7];
+//    ^^^^^ meta.dimension.sv
+//          ^^^^^^ meta.dimension.sv
+//                           ^^^^^ meta.dimension.sv
+logic [1:0] [15:0] dst_words [0:7];
 
 initial begin
-  arr_a[1] = 32'hdeadbeef;
-  $display(":assert: ('%h' == 'deadbeef')", arr_a[1]);
-
-  arr_b[2] = arr_a[1];
-  $display(":assert: ('%h' == 'deadbeef')", arr_b[2]);
+  src_words[3] = 32'h1234_5678;
+  dst_words[6] = src_words[3];
+  $display("%h", dst_words[6]);
 end
 
 endmodule

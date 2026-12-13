@@ -1,49 +1,34 @@
 // SYNTAX TEST "source-text.sv"
 
-config cfg1;
-  design rtlLib.top ;
-  default liblist aLib rtlLib;
-endconfig
+// A video pipeline whose scaler and decoder come from the netlist while the
+// encoder keeps its own configuration.
 
-config cfg2;
-  design rtlLib.top ;
-  default liblist gateLib aLib rtlLib;
-endconfig
-
-config cfg3;
-  design rtlLib.top ;
-  default liblist aLib rtlLib;
-  cell m use gateLib.m ;
+config video_mix;
+  design rtl.video_top;
+//^^^^^^ keyword.other.design.sv
+  cell scaler use gates.scaler;
 //^^^^ keyword.other.cell.sv
-//     ^ entity.name.type.sv
-//       ^^^ keyword.other.use.sv
-//           ^^^^^^^ entity.name.type.sv
-//                  ^ punctuation.accessor.dot.sv
-//                   ^ entity.name.type.sv
-//                     ^ punctuation.terminator.semicolon.sv
+//     ^^^^^^ entity.name.type.sv
+//            ^^^ keyword.other.use.sv
+//                ^^^^^ entity.name.type.sv
+//                     ^ punctuation.accessor.dot.sv
+//                      ^^^^^^ entity.name.type.sv
+//                            ^ punctuation.terminator.semicolon.sv
+  instance video_top.dec liblist gates rtl;
+//                       ^^^^^^^ keyword.other.liblist.sv
+  instance video_top.enc use rtl.enc_cfg:config;
+//                       ^^^ keyword.other.use.sv
+//                           ^^^ entity.name.type.sv
+//                              ^ punctuation.accessor.dot.sv
+//                               ^^^^^^^ entity.name.type.sv
+//                                      ^ punctuation.separator.colon.sv
+//                                       ^^^^^^ keyword.other.config.sv
+//                                             ^ punctuation.terminator.semicolon.sv
+  default liblist rtl;
 endconfig
 
-config cfg4;
-  design rtlLib.top ;
-  default liblist gateLib rtlLib;
-  instance top.a2 liblist aLib;
-endconfig
-
-config cfg5;
-  design aLib.adder;
-  default liblist gateLib aLib;
-  instance adder.f1 liblist rtlLib;
-endconfig
-
-config cfg6;
-  design rtlLib.top;
-  default liblist aLib rtlLib;
-  instance top.a2 use work.cfg5:config ;
-//                ^^^ keyword.other.use.sv
-//                    ^^^^ entity.name.type.sv
-//                        ^ punctuation.accessor.dot.sv
-//                         ^^^^ entity.name.type.sv
-//                             ^ punctuation.separator.colon.sv
-//                              ^^^^^^ keyword.other.config.sv
-//                                     ^ punctuation.terminator.semicolon.sv
+config enc_cfg;
+  design rtl.encoder;
+  default liblist gates;
+//^^^^^^^ keyword.other.default.sv
 endconfig

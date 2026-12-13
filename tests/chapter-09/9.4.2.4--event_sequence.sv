@@ -1,48 +1,29 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
-
-/*
-:name: event_sequence
-:description: sequence event test
-:tags: 9.4.2.4
-:type: simulation elaboration parsing
-*/
-module seq_tb ();
-  logic a = 0;
-  logic b = 0;
-  logic c = 0;
-  logic y = 0;
+module handshake_watch;
   logic clk = 0;
+  logic req = 0;
+  logic ack = 0;
+  logic seen = 0;
 
-  // TODO: sequence is not supported by the current grammar
-  sequence seq;
-    @(posedge clk) a ##1 b ##1 c;
+  sequence req_then_ack;
+    @(negedge clk) req ##2 ack;
   endsequence
+
+  always #5 clk = ~clk;
 
   initial begin
     fork
       begin
-        @seq y = 1;
-//      ^ punctuation.definition.event.sv
-//       ^^^ variable.other.sv
-        $display(":assert:(True)");
+        #3 req = 1;
+        #20 ack = 1;
+        #15 req = 0;
       end
       begin
-        a = 1;
-        #10 clk = 1;
-        #10 clk = 0;
-        b = 1;
-        #10 clk = 1;
-        #10 clk = 0;
-        c = 1;
-        #10 clk = 1;
-        #10 clk = 0;
+        @req_then_ack seen = 1;
+//      ^ punctuation.definition.event.sv
+//       ^^^^^^^^^^^^ variable.other.sv
+        $display("handshake done at %0t", $time);
       end
     join
   end

@@ -1,22 +1,11 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
-
-/*
-:name: 22.5.1--define_expansion_19
-:description: Test
-:tags: 22.5.1
-:type: preprocessing
-*/
-`define wordsize 8
-module top ();
-logic [1:`wordsize] data;
-//     ^ constant.numeric.integer.sv
-//      ^ punctuation.separator.colon.sv
-//       ^^^^^^^^^ meta.preprocessor.macro-name.sv
+// A macro used as the bound of an unpacked dimension
+`define BEATS 4
+module burst ();
+logic [7:0] beat_q [0:`BEATS-1];
+//                  ^ constant.numeric.integer.sv
+//                   ^ punctuation.separator.colon.sv
+//                    ^^^^^^ meta.preprocessor.macro-name.sv
+//                           ^ constant.numeric.integer.sv
 endmodule

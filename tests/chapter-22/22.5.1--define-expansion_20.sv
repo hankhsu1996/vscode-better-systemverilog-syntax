@@ -1,28 +1,18 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
-
-/*
-:name: 22.5.1--define_expansion_20
-:description: Test
-:tags: 22.5.1
-:type: preprocessing
-*/
-`define var_nand(dly) nand #dly
-//                    ^^^^ entity.name.type.sv
-//                         ^ punctuation.definition.delay.sv
-//                          ^^^ variable.other.sv
-module top ();
-`var_nand(2) g121 (q21, n10, n11);
-//<--------- meta.preprocessor.macro-name.sv
-//        ^ constant.numeric.integer.sv
+// A macro that expands to a gate type and a delay taken from its argument
+`define TRI_DRV(d) bufif0 #d
+//                 ^^^^^^ entity.name.type.sv
+//                        ^ punctuation.definition.delay.sv
+//                         ^ variable.other.sv
+module pads ();
+`TRI_DRV(4) u_drv (pad, dout, oe_n);
+//<-------- meta.preprocessor.macro-name.sv
+//       ^ constant.numeric.integer.sv
 //                 ^^^ variable.other.sv
-//                      ^^^ variable.other.sv
-//                           ^^^ variable.other.sv
-`var_nand(5) g122 (q22, n10, n11);
+//                      ^^^^ variable.other.sv
+//                            ^^^^ variable.other.sv
+`TRI_DRV(2) u_drv2 (pad, dout2, oe2_n), u_drv3 (pad, dout3, oe3_n);
+//                                    ^ punctuation.separator.comma.sv
+//                                                   ^^^^^ variable.other.sv
 endmodule

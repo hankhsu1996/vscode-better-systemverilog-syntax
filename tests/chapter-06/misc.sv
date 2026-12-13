@@ -7,22 +7,22 @@
 
 // Tagged union type for testing
 typedef union tagged {
-    void Invalid;
-    int Valid;
+    void Unset;
+    int Value;
 } tagged_int;
 
 module test_param_expressions;
 
     // tagged_union_expression: tagged member_identifier [ primary ]
-    localparam tagged_int p1 = tagged Invalid;
+    localparam tagged_int p1 = tagged Unset;
 //  ^^^^^^^^^^ storage.modifier.localparam.sv
 //             ^^^^^^^^^^ entity.name.type.sv
 //                        ^^ variable.other.constant.sv
 //                           ^ keyword.operator.assignment.sv
 //                             ^^^^^^ keyword.other.tagged.sv
-//                                    ^^^^^^^ variable.other.enummember.sv
+//                                    ^^^^^ variable.other.enummember.sv
 
-    localparam tagged_int p2 = tagged Valid(42);
+    localparam tagged_int p2 = tagged Value(42);
 //  ^^^^^^^^^^ storage.modifier.localparam.sv
 //                        ^^ variable.other.constant.sv
 //                             ^^^^^^ keyword.other.tagged.sv
@@ -42,13 +42,13 @@ module test_param_expressions;
 //                                ^^^^^^ keyword.other.inside.sv
 
     // parameter with tagged expression
-    parameter tagged_int q1 = tagged Invalid;
+    parameter tagged_int q1 = tagged Unset;
 //  ^^^^^^^^^ storage.modifier.parameter.sv
 //                       ^^ variable.other.constant.sv
 //                            ^^^^^^ keyword.other.tagged.sv
-//                                   ^^^^^^^ variable.other.enummember.sv
+//                                   ^^^^^ variable.other.enummember.sv
 
-    parameter tagged_int q2 = tagged Valid(100);
+    parameter tagged_int q2 = tagged Value(100);
 //  ^^^^^^^^^ storage.modifier.parameter.sv
 //                            ^^^^^^ keyword.other.tagged.sv
 //                                   ^^^^^ variable.other.enummember.sv

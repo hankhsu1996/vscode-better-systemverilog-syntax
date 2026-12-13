@@ -1,27 +1,26 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+// Codec inherits the type parameter SYM from both Encoder and Decoder, and
+// settles the clash by declaring a SYM of its own.
 
-/*
-:name: parameter_type_conflict
-:description: superclass type declaration conflicts must be resolved in subclass
-:tags: 8.26.6.2
-*/
-module class_tb ();
-  interface class ic1#(type T = logic);
-    pure virtual function void fn1(T a);
+module codec_lib;
+  interface class Decoder #(type SYM = byte);
+    pure virtual task pull(output SYM s);
   endclass
 
-  interface class ic2#(type T = logic);
-    pure virtual function void fn2(T a);
+  interface class Encoder #(type SYM = byte, int LANES = 2);
+    pure virtual function bit push(SYM s, int lane);
   endclass
-  
-  interface class ic3#(type TYPE = logic) extends ic1#(TYPE), ic2#(TYPE);
-    typedef TYPE T;
+
+  interface class Codec #(type ELEM = shortint) extends Encoder#(ELEM, 4), Decoder#(ELEM);
+//                                              ^^^^^^^ storage.modifier.extends.sv
+//                                                      ^^^^^^^ entity.name.type.sv
+//                                                                         ^^^^^^^ entity.name.type.sv
+    pure virtual function void flush();
+    typedef ELEM SYM;
+//  ^^^^^^^ keyword.control.typedef.sv
+//          ^^^^ entity.name.type.sv
+//               ^^^ entity.name.type.sv
   endclass
+//^^^^^^^^ storage.type.class.sv
 endmodule

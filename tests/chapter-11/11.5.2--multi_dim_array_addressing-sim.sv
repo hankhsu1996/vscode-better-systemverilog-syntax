@@ -1,30 +1,16 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+module array_addressing_sim;
+  bit [15:0] frame [0:63][0:7];
+  bit [15:0] pixel;
 
-/*
-:name: multi_dim_array_addressing_sim
-:description: multi-dimensional array addressing simulation test
-:type: simulation elaboration parsing
-:tags: 11.5.2
-*/
-module top();
-logic [7:0] mem [0:1023][0:3];
-logic [7:0] a;
-
-initial begin
-  mem[123][2] = 125;
-//   ^^^^^ meta.dimension.sv
-//        ^^^ meta.dimension.sv
-  a = mem[123][2];
-//       ^^^^^ meta.dimension.sv
-//            ^^^ meta.dimension.sv
-  $display(":assert: (125 == %d)", a);
-end
-
+  initial begin
+    frame[40][6] = 16'hbeef;
+//       ^^^^ meta.dimension.sv
+//           ^^^ meta.dimension.sv
+    pixel = frame[40][6];
+//               ^^^^ meta.dimension.sv
+//                   ^^^ meta.dimension.sv
+    if (pixel != 16'hbeef) $error("read back %h", pixel);
+  end
 endmodule

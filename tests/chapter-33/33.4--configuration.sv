@@ -1,75 +1,55 @@
 // SYNTAX TEST "source-text.sv"
 
-config bot;
-//^^^^ storage.type.config.sv
-//     ^^^ entity.name.type.sv
-  design lib1.bot;
+// Two configurations of a cache, one for simulation and one for the netlist.
+// Each picks libraries for its instances and sets their parameters.
+
+config cache_sim;
+//<------ storage.type.config.sv
+//     ^^^^^^^^^ entity.name.type.sv
+  localparam WAYS = 4;
+//^^^^^^^^^^ storage.modifier.localparam.sv
+//           ^^^^ variable.other.constant.sv
+  design work.cache_tb;
 //^^^^^^ keyword.other.design.sv
 //       ^^^^ entity.name.type.sv
 //           ^ punctuation.accessor.dot.sv
-//            ^^^ entity.name.type.sv
-  default liblist lib1 lib2;
+//            ^^^^^^^^ entity.name.type.sv
+  default liblist beh work;
 //^^^^^^^ keyword.other.default.sv
 //        ^^^^^^^ keyword.other.liblist.sv
-//                ^^^^ entity.name.type.sv
-//                     ^^^^ entity.name.type.sv
-  instance bot.a1 liblist lib3;
+//                ^^^ entity.name.type.sv
+//                    ^^^^ entity.name.type.sv
+  instance cache_tb.mon liblist vip;
 //^^^^^^^^ keyword.other.instance.sv
-//         ^^^ variable.other.sv
-//            ^ punctuation.accessor.dot.sv
-//             ^^ variable.other.sv
-//                ^^^^^^^ keyword.other.liblist.sv
-//                        ^^^^ entity.name.type.sv
-endconfig : bot
-//^^^^ storage.type.config.sv
+//         ^^^^^^^^ variable.other.sv
+//                 ^ punctuation.accessor.dot.sv
+//                  ^^^ variable.other.sv
+//                      ^^^^^^^ keyword.other.liblist.sv
+//                              ^^^ entity.name.type.sv
+  instance cache_tb.dut use #(.SETS(256), .ASSOC(WAYS));
+//                      ^^^ keyword.other.use.sv
+//                          ^ punctuation.definition.parameter-assignment-or-delay.sv
+//                           ^ punctuation.section.group.begin.sv
+//                            ^^^^^^^^^^ meta.named-parameter-assignment.sv
+//                                                    ^ punctuation.section.group.end.sv
+  instance cache_tb.dut.tags use #(.ROWS(cache_tb.dut.SETS));
+  instance cache_tb.dut.data use #();  // the data array keeps every
+                                       // default it declares
+endconfig : cache_sim
+//<--------- storage.type.config.sv
 //        ^ punctuation.separator.colon.sv
-//          ^^^ entity.name.type.sv
+//          ^^^^^^^^^ entity.name.type.sv
 
-config top;
-  design lib1.top;
-  default liblist lib2 lib1;
-  instance top.bot use lib1.bot:config;
-//                 ^^^ keyword.other.use.sv
-//                     ^^^^ entity.name.type.sv
-//                         ^ punctuation.accessor.dot.sv
-//                          ^^^ entity.name.type.sv
-//                             ^ punctuation.separator.colon.sv
-//                              ^^^^^^ keyword.other.config.sv
-  instance top.bot.a1 liblist lib4;
-endconfig
-
-config cfgl;
-  design rtlLib.top;
-  instance top use #(.WIDTH(32));
-//             ^^^ keyword.other.use.sv
-//                 ^ punctuation.definition.parameter-assignment-or-delay.sv
-//                  ^ punctuation.section.group.begin.sv
-//                   ^^^^^^^^^^ meta.named-parameter-assignment.sv
-//                             ^ punctuation.section.group.end.sv
-  instance top.a1 use #(.W(top.WIDTH));
-endconfig
-
-config cfg2;
-  localparam S = 24;
-//^^^^^^^^^^ storage.modifier.localparam.sv
-//           ^ variable.other.constant.sv
-  design rtlLib.top4;
-  instance top4.a1 use #(.W(top4.S));
-  instance top4.a2 use #(.W(S));
-endconfig
-
-config cfg3;
-  design rtlLib.top5;
-  instance top5.a1 use #(.W()); // set only parameter W back to its default
-endconfig
-
-config cfg4;
-  design rtlLib.top;
-  instance top.a1 use #();  // set all parameters in instance a1
-                            // back to their defaults
-endconfig
-
-config cfg6;
-  design rtlLib.test;
-  instance test.t use #(.WIDTH(48));
+config cache_gates;
+  design syn.cache;
+  instance cache.ctrl use syn.ctrl_impl:config;
+//                    ^^^ keyword.other.use.sv
+//                        ^^^ entity.name.type.sv
+//                           ^ punctuation.accessor.dot.sv
+//                            ^^^^^^^^^ entity.name.type.sv
+//                                     ^ punctuation.separator.colon.sv
+//                                      ^^^^^^ keyword.other.config.sv
+  default liblist syn rtl;
+  instance cache.ctrl.fsm liblist rtl;
+  instance cache use #(.ECC()); // only ECC goes back to its default
 endconfig

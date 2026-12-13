@@ -1,436 +1,345 @@
 // SYNTAX TEST "source-text.sv"
 
-// 16.12.2
-property p3;
-  b ##1 c;
-//^ variable.other.sv
-//      ^ variable.other.sv
-endproperty
-c1: cover property (@(posedge clk) a #-# p3);
-//                                 ^ variable.other.sv
-//                                       ^^ variable.other.sv
-a1: assert property (@(posedge clk) a |-> p3);
-//                                  ^ variable.other.sv
-//                                        ^^ variable.other.sv
+// Properties of a DRAM controller, one or more for each form of 16.12 and the
+// multiclock forms of 16.13. The assertion statements that use them are last.
 
-// 16.12.7
-let ready_exp = (irdy == 0) && ($fell(trdy) || $fell(stop));
-//  ^^^^^^^^^ entity.name.function.sv
-//               ^^^^ variable.other.sv
-//                                    ^^^^ variable.other.sv
-//                                                   ^^^^ variable.other.sv
-property data_end;
-//       ^^^^^^^^ entity.name.type.sv
+let row_closed = $fell(act_q) && open_cnt != 3'd0 && !$fell(ref_q);
+//  ^^^^^^^^^^ entity.name.function.sv
+//                     ^^^^^ variable.other.sv
+//                               ^^^^^^^^ variable.other.sv
+//                                                          ^^^^^ variable.other.sv
+let can_refresh = row_closed && !ref_busy;
+//  ^^^^^^^^^^^ entity.name.function.sv
+//                ^^^^^^^^^^ variable.other.sv
+//                               ^^^^^^^^ variable.other.sv
+
+property act_then_rd;
+//       ^^^^^^^^^^^ entity.name.type.sv
+  act_q ##3 rd_q;
+//^^^^^ variable.other.sv
+//          ^^^^ variable.other.sv
+endproperty
+
+property close_in_time;
+//       ^^^^^^^^^^^^^ entity.name.type.sv
   @(posedge mclk)
 //          ^^^^ variable.other.sv
-  $rose(data_phase) |-> ##[1:5] ready_exp;
-//      ^^^^^^^^^^ variable.other.sv
-//                              ^^^^^^^^^ variable.other.sv
+  pre_cmd ##1 $rose(pre_q) |=> ##[0:3] row_closed;
+//^^^^^^^ variable.other.sv
+//                  ^^^^^ variable.other.sv
+//                                     ^^^^^^^^^^ variable.other.sv
 endproperty
-a1: assert property(data_end);
-//                  ^^^^^^^^ variable.other.sv
 
+property refresh_follows;
+//       ^^^^^^^^^^^^^^^ entity.name.type.sv
+  @(negedge mclk) can_refresh |=> $rose(ref_q) ##4 $fell(ref_q);
+//                ^^^^^^^^^^^ variable.other.sv
+//                                      ^^^^^ variable.other.sv
+//                                                       ^^^^^ variable.other.sv
+endproperty
 
-
-let data_end_exp = data_phase && ready_exp;
-//  ^^^^^^^^^^^^ entity.name.function.sv
-property data_end_rule1;
+property burst_same_row;
 //       ^^^^^^^^^^^^^^ entity.name.type.sv
-  @(posedge mclk)
-  data_end_exp |-> ##[1:2] $rose(frame) ##1 $rose(irdy);
-//^^^^^^^^^^^^ variable.other.sv
+  (rd_req | wr_req) && (row_q[12:3] == row_d) ##0 rd_req [*4] |->
+// ^^^^^^ variable.other.sv
+//          ^^^^^^ variable.other.sv
+//                      ^^^^^ variable.other.sv
+//                                     ^^^^^ variable.other.sv
+//                                                ^^^^^^ variable.other.sv
+  ##[1:3] !wr_req &&(col_q[2:0]==col_d) ##0 bank_q == bank_d;
+//         ^^^^^^ variable.other.sv
+//                   ^^^^^ variable.other.sv
 //                               ^^^^^ variable.other.sv
-//                                                ^^^^ variable.other.sv
-endproperty
-a2: assert property(data_end_rule1);
-//                  ^^^^^^^^^^^^^^ variable.other.sv
-
-
-property write_to_addr;
-//       ^^^^^^^^^^^^^ entity.name.type.sv
-  (write_en & data_valid) ##0
-// ^^^^^^^^ variable.other.sv
-//            ^^^^^^^^^^ variable.other.sv
-  (write_en && (retire_address[0:4]==addr)) [*2] |->
-// ^^^^^^^^ variable.other.sv
-//              ^^^^^^^^^^^^^^ variable.other.sv
-//                                   ^^^^ variable.other.sv
-  ##[3:8] write_en && !data_valid &&(write_address[0:4]==addr);
-//        ^^^^^^^^ variable.other.sv
-//                     ^^^^^^^^^^ variable.other.sv
-//                                   ^^^^^^^^^^^^^ variable.other.sv
-//                                                       ^^^^ variable.other.sv
+//                                          ^^^^^^ variable.other.sv
+//                                                    ^^^^^^ variable.other.sv
 endproperty
 
-
-property write_to_addr_nested;
-  (write_en & data_valid) |->
-  (write_en && (retire_address[0:4]==addr)) [*2] |->
-  ##[3:8] write_en && !data_valid && (write_address[0:4]==addr);
+property burst_same_row_nested;
+  (rd_req | wr_req) |-> (row_q[12:3] == row_d) [*4] |->
+// ^^^^^^ variable.other.sv
+//                       ^^^^^ variable.other.sv
+  ##[1:3] !wr_req && (col_q[2:0] == col_d);
+//         ^^^^^^ variable.other.sv
+//                    ^^^^^ variable.other.sv
 endproperty
 
-
-// 16.12.9
-property p1;
-  ##[0:5] done #-# always !rst;
-//        ^^^^ variable.other.sv
-//                 ^^^^^^ keyword.other.always.sv
-//                         ^^^ variable.other.sv
-endproperty
-property p2;
-  ##[0:5] done #=# always !rst;
-//        ^^^^ variable.other.sv
-//                 ^^^^^^ keyword.other.always.sv
-//                         ^^^ variable.other.sv
+property init_settles;
+  (init_done ##2 cal_ok #-# always !cal_err) or
+//               ^^^^^^ variable.other.sv
+//                          ^^^^^^ keyword.other.always.sv
+//                                  ^^^^^^^ variable.other.sv
+  (init_done [*2] #=# always cal_ok);
+// ^^^^^^^^^ variable.other.sv
+//                    ^^^^^^ keyword.other.always.sv
+//                           ^^^^^^ variable.other.sv
 endproperty
 
-
-// 16.12.10
-property p1;
-  nexttime a;
-//^^^^^^^^ keyword.other.nexttime.sv
-endproperty
-
-property p2;
-  s_nexttime a;
-//^^^^^^^^^^ keyword.other.s_nexttime.sv
-endproperty
-
-property p3;
-  nexttime always a;
-//^^^^^^^^ keyword.other.nexttime.sv
-//         ^^^^^^ keyword.other.always.sv
-endproperty
-
-property p4;
-  s_nexttime always a;
-//^^^^^^^^^^ keyword.other.s_nexttime.sv
-//           ^^^^^^ keyword.other.always.sv
-endproperty
-
-property p5;
-  nexttime s_eventually a;
-//^^^^^^^^ keyword.other.nexttime.sv
-//         ^^^^^^^^^^^^ keyword.other.s_eventually.sv
-endproperty
-
-property p6;
-  s_nexttime s_eventually a;
-//^^^^^^^^^^ keyword.other.s_nexttime.sv
-//           ^^^^^^^^^^^^ keyword.other.s_eventually.sv
-endproperty
-
-property p7;
-  nexttime[2] a;
-//^^^^^^^^ keyword.other.nexttime.sv
-//         ^ constant.numeric.integer.sv
-endproperty
-
-property p8;
-  s_nexttime[2] a;
-//^^^^^^^^^^ keyword.other.s_nexttime.sv
+property refresh_soon;
+  (nexttime ref_q) and (s_nexttime ref_q) and
+// ^^^^^^^^ keyword.other.nexttime.sv
+//                      ^^^^^^^^^^ keyword.other.s_nexttime.sv
+  (nexttime [4] ref_q) and (s_nexttime[6] ref_q);
+// ^^^^^^^^ keyword.other.nexttime.sv
 //           ^ constant.numeric.integer.sv
+//                          ^^^^^^^^^^ keyword.other.s_nexttime.sv
+//                                     ^ constant.numeric.integer.sv
 endproperty
 
-
-// 16.12.11
-initial a1: assume property( @(posedge clk) reset[*5] #=# always !reset);
-property p1;
-  a ##1 b |=> always c;
-//^ variable.other.sv
-//      ^ variable.other.sv
-//            ^^^^^^ keyword.other.always.sv
+property refresh_forever;
+  (s_nexttime s_eventually ref_q) or (nexttime always ref_ok) or
+// ^^^^^^^^^^ keyword.other.s_nexttime.sv
+//            ^^^^^^^^^^^^ keyword.other.s_eventually.sv
+//                                    ^^^^^^^^ keyword.other.nexttime.sv
+//                                             ^^^^^^ keyword.other.always.sv
+  (nexttime s_eventually ref_q) or (s_nexttime always ref_ok);
+// ^^^^^^^^ keyword.other.nexttime.sv
+//          ^^^^^^^^^^^^ keyword.other.s_eventually.sv
+//                                  ^^^^^^^^^^ keyword.other.s_nexttime.sv
+//                                             ^^^^^^ keyword.other.always.sv
 endproperty
 
-property p2;
-  always [2:5] a;
-//^^^^^^ keyword.other.always.sv
+property powered_up;
+  pwr_ok ##2 clk_ok |=> always !brownout;
+//^^^^^^ variable.other.sv
+//           ^^^^^^ variable.other.sv
+//                      ^^^^^^ keyword.other.always.sv
 endproperty
 
-property p3;
-  s_always [2:5] a;
+property stays_calibrated;
+  (s_always [2:9] cal_ok) and (always [3:$] cal_ok) and (always [2:9] !cal_err);
+// ^^^^^^^^ keyword.other.s_always.sv
+//                             ^^^^^^ keyword.other.always.sv
+//                                       ^ constant.numeric.dollar.sv
+//                                                       ^^^^^^ keyword.other.always.sv
+endproperty
+
+property stays_calibrated_bad;
+  s_always [4:$] cal_ok; // Illegal, s_always needs a bounded range
 //^^^^^^^^ keyword.other.s_always.sv
 endproperty
 
-property p4;
-  always [2:$] a;
-//^^^^^^ keyword.other.always.sv
-//          ^ constant.numeric.dollar.sv
+property hold_until_ack;
+  (cmd_v s_until_with cmd_ack) and (cmd_v until cmd_ack) and
+// ^^^^^ variable.other.sv
+//       ^^^^^^^^^^^^ keyword.other.s_until_with.sv
+//                    ^^^^^^^ variable.other.sv
+//                                  ^^^^^ variable.other.sv
+//                                        ^^^^^ keyword.other.until.sv
+//                                              ^^^^^^^ variable.other.sv
+  (cmd_v until_with cmd_ack) and (cmd_v s_until cmd_ack);
+// ^^^^^ variable.other.sv
+//       ^^^^^^^^^^ keyword.other.until_with.sv
+//                  ^^^^^^^ variable.other.sv
+//                                ^^^^^ variable.other.sv
+//                                      ^^^^^^^ keyword.other.s_until.sv
+//                                              ^^^^^^^ variable.other.sv
 endproperty
 
-property p5;
-  s_always [2:$] a; // Illegal
-//^^^^^^^^ keyword.other.s_always.sv
+property drains;
+  (eventually [2:8] wq_empty) and (s_eventually wq_empty) and (s_eventually [2:8] wq_empty);
+// ^^^^^^^^^^ keyword.other.eventually.sv
+//                                 ^^^^^^^^^^^^ keyword.other.s_eventually.sv
+//                                                             ^^^^^^^^^^^^ keyword.other.s_eventually.sv
 endproperty
 
-
-// 16.12.12
-property p1;
-  a until b;
-//^ variable.other.sv
-//  ^^^^^ keyword.other.until.sv
-//        ^ variable.other.sv
+property drains_forever;
+  (s_eventually [4:$] wq_empty) and (always s_eventually wq_empty) and (s_eventually always wq_empty);
+// ^^^^^^^^^^^^ keyword.other.s_eventually.sv
+//                 ^ constant.numeric.dollar.sv
+//                                   ^^^^^^ keyword.other.always.sv
+//                                          ^^^^^^^^^^^^ keyword.other.s_eventually.sv
+//                                                                      ^^^^^^^^^^^^ keyword.other.s_eventually.sv
+//                                                                                   ^^^^^^ keyword.other.always.sv
 endproperty
 
-property p2;
-  a s_until b;
-//^ variable.other.sv
-//  ^^^^^^^ keyword.other.s_until.sv
-//          ^ variable.other.sv
-endproperty
-
-property p3;
-  a until_with b;
-//^ variable.other.sv
-//  ^^^^^^^^^^ keyword.other.until_with.sv
-//             ^ variable.other.sv
-endproperty
-
-property p4;
-  a s_until_with b;
-//^ variable.other.sv
-//  ^^^^^^^^^^^^ keyword.other.s_until_with.sv
-//               ^ variable.other.sv
-endproperty
-
-
-// 16.12.13
-property p1;
-  s_eventually a;
-//^^^^^^^^^^^^ keyword.other.s_eventually.sv
-endproperty
-
-property p2;
-  s_eventually always a;
-//^^^^^^^^^^^^ keyword.other.s_eventually.sv
-//             ^^^^^^ keyword.other.always.sv
-endproperty
-
-property p3;
-  always s_eventually a;
-//^^^^^^ keyword.other.always.sv
-//       ^^^^^^^^^^^^ keyword.other.s_eventually.sv
-endproperty
-
-property p4;
-  eventually [2:5] a;
+property drains_bad;
+  eventually [4:$] wq_empty; // Illegal, eventually needs a bounded range
 //^^^^^^^^^^ keyword.other.eventually.sv
 endproperty
 
-property p5;
-  s_eventually [2:5] a;
-//^^^^^^^^^^^^ keyword.other.s_eventually.sv
+property rd_unless_reset;
+  rd_req ##2 rd_q [*2] |-> sync_reject_on(rst_i) data_v [->4];
+//^^^^^^ variable.other.sv
+//           ^^^^ variable.other.sv
+//                         ^^^^^^^^^^^^^^ keyword.control.sync_reject_on.sv
+//                                        ^^^^^ variable.other.sv
+//                                               ^^^^^^ variable.other.sv
 endproperty
 
-property p6;
-  eventually [2:$] a; // Illegal
-//^^^^^^^^^^ keyword.other.eventually.sv
+property aborts_combined;
+  (accept_on(ref_q) rd_unless_reset) and
+// ^^^^^^^^^ keyword.control.accept_on.sv
+//           ^^^^^ variable.other.sv
+//                  ^^^^^^^^^^^^^^^ variable.other.sv
+//                                   ^^^ keyword.other.and.sv
+  (reject_on(rst_i) hold_until_ack) or
+// ^^^^^^^^^ keyword.control.reject_on.sv
+//           ^^^^^ variable.other.sv
+//                  ^^^^^^^^^^^^^^ variable.other.sv
+//                                  ^^ keyword.other.or.sv
+  not (accept_on(pre_q) drains) or
+//^^^ keyword.other.not.sv
+//     ^^^^^^^^^ keyword.control.accept_on.sv
+//               ^^^^^ variable.other.sv
+//                      ^^^^^^ variable.other.sv
+  accept_on(cal_err) reject_on(rst_i) powered_up;
+//^^^^^^^^^ keyword.control.accept_on.sv
+//          ^^^^^^^ variable.other.sv
+//                   ^^^^^^^^^ keyword.control.reject_on.sv
+//                             ^^^^^ variable.other.sv
+//                                    ^^^^^^^^^^ variable.other.sv
 endproperty
 
-property p7;
-  s_eventually [2:$] a;
-//^^^^^^^^^^^^ keyword.other.s_eventually.sv
-//                ^ constant.numeric.dollar.sv
-endproperty
-
-// 16.12.14
-assert property (@(clk) go ##1 get[*2] |-> reject_on(stop) put[->2]);
-//                      ^^ variable.other.sv
-//                             ^^^ variable.other.sv
-//                                         ^^^^^^^^^ keyword.control.reject_on.sv
-//                                                   ^^^^ variable.other.sv
-//                                                         ^^^ variable.other.sv
-assert property (@(clk) go ##1 get[*2] |-> sync_reject_on(stop) put[->2]);
-//                      ^^ variable.other.sv
-//                             ^^^ variable.other.sv
-//                                         ^^^^^^^^^^^^^^ keyword.control.sync_reject_on.sv
-//                                                        ^^^^ variable.other.sv
-//                                                              ^^^ variable.other.sv
-
-assert property (@(clk) go ##1 get[*2] |-> !stop throughout put[->2]);
-//                      ^^ variable.other.sv
-//                             ^^^ variable.other.sv
-//                                          ^^^^ variable.other.sv
-//                                               ^^^^^^^^^^ keyword.other.throughout.sv
-//                                                          ^^^ variable.other.sv
-
-property p; (accept_on(a) p1) and (reject_on(b) p2); endproperty
-//           ^^^^^^^^^ keyword.control.accept_on.sv
-//                     ^ variable.other.sv
-//                        ^^ variable.other.sv
-//                            ^^^ keyword.other.and.sv
-//                                 ^^^^^^^^^ keyword.control.reject_on.sv
-//                                           ^ variable.other.sv
-//                                              ^^ variable.other.sv
-
-property p; (accept_on(a) p1) or (reject_on(b) p2); endproperty
-//           ^^^^^^^^^ keyword.control.accept_on.sv
-//                     ^ variable.other.sv
-//                        ^^ variable.other.sv
-//                            ^^ keyword.other.or.sv
-//                                ^^^^^^^^^ keyword.control.reject_on.sv
-//                                          ^ variable.other.sv
-//                                             ^^ variable.other.sv
-
-property p; not (accept_on(a) p1); endproperty
-//          ^^^ keyword.other.not.sv
-//               ^^^^^^^^^ keyword.control.accept_on.sv
-//                         ^ variable.other.sv
-//                            ^^ variable.other.sv
-
-property p; accept_on(a) reject_on(b) p1; endproperty
-//          ^^^^^^^^^ keyword.control.accept_on.sv
-//                    ^ variable.other.sv
-//                       ^^^^^^^^^ keyword.control.reject_on.sv
-//                                 ^ variable.other.sv
-
-
-// 16.12.16
-property p_delay(logic [1:0] delay);
-  case (delay)
+property refresh_rate(bit [2:0] rate);
+  case (rate)
 //^^^^ keyword.control.case.sv
-    2'd0 : a && b;
-//         ^ variable.other.sv
-//              ^ variable.other.sv
-    2'd1 : a ##2 b;
-//         ^ variable.other.sv
-//               ^ variable.other.sv
-    2'd2 : a ##4 b;
-//         ^ variable.other.sv
-//               ^ variable.other.sv
-    2'd3 : a ##8 b;
-//         ^ variable.other.sv
-//               ^ variable.other.sv
-    default: 0; // cause a failure if delay has x or z values
+    3'd1 : ref_req |-> ref_ack;
+//         ^^^^^^^ variable.other.sv
+//                     ^^^^^^^ variable.other.sv
+    3'd2, 3'd3 : ref_req ##1 ref_ack;
+//               ^^^^^^^ variable.other.sv
+//                           ^^^^^^^ variable.other.sv
+    3'd4 : ref_req |=> ##2 ref_ack;
+//         ^^^^^^^ variable.other.sv
+//                         ^^^^^^^ variable.other.sv
+    3'd7 : ref_ack [*2] ##1 ref_req;
+//         ^^^^^^^ variable.other.sv
+//                          ^^^^^^^ variable.other.sv
+    default: 1'b1; // other rates are not checked
   endcase
 endproperty
 
-// 16.12.20
-property rule1;
-  @(posedge clk) a |-> b ##1 c ##1 d;
-//               ^ variable.other.sv
-//                     ^ variable.other.sv
-//                           ^ variable.other.sv
-//                                 ^ variable.other.sv
+property col_access;
+  @(negedge mclk) disable iff (rst_i || ref_q) not (cas_q ##1 rd_q [*2] ##1 wr_q);
+//                ^^^^^^^ keyword.control.disable.sv
+//                        ^^^ keyword.control.iff.sv
+//                             ^^^^^ variable.other.sv
+//                                      ^^^^^ variable.other.sv
+//                                             ^^^ keyword.other.not.sv
+//                                                  ^^^^^ variable.other.sv
+//                                                            ^^^^ variable.other.sv
+//                                                                          ^^^^ variable.other.sv
 endproperty
 
-property rule2;
-  @(clkev) disable iff (e) a |-> not(b ##1 c ##1 d);
-//         ^^^^^^^ keyword.control.disable.sv
-//                 ^^^ keyword.control.iff.sv
-//                      ^ variable.other.sv
-//                         ^ variable.other.sv
-//                               ^^^ keyword.other.not.sv
-//                                   ^ variable.other.sv
-//                                         ^ variable.other.sv
-//                                               ^ variable.other.sv
+property after_precharge;
+  @(posedge mclk) pre_q [*2:3] |-> ((ref_q |=> !act_q) and (##[2:4] act_q)) or (s_eventually idle);
+//                ^^^^^ variable.other.sv
+//                                   ^^^^^ variable.other.sv
+//                                              ^^^^^ variable.other.sv
+//                                                     ^^^ keyword.other.and.sv
+//                                                                  ^^^^^ variable.other.sv
+//                                                                          ^^ keyword.other.or.sv
+//                                                                                           ^^^^ variable.other.sv
 endproperty
 
-property rule3;
-  @(posedge clk) a[*2] |-> ((##[1:3] c) or (d |=> e));
-//               ^ variable.other.sv
-//                                   ^ variable.other.sv
-//                                      ^^ keyword.other.or.sv
-//                                          ^ variable.other.sv
-//                                                ^ variable.other.sv
+property turn_around(cur, nxt);
+  cur ##3 nxt;
+//^^^ variable.other.sv
+//        ^^^ variable.other.sv
 endproperty
 
-property rule4;
-  @(posedge clk) a[*2] |-> ((##[1:3] c) and (d |=> e));
-//               ^ variable.other.sv
-//                                   ^ variable.other.sv
-//                                      ^^^ keyword.other.and.sv
-//                                           ^ variable.other.sv
-//                                                 ^ variable.other.sv
-endproperty
-
-property rule5;
-  @(posedge clk)
-  a ##1 (b || c)[->1] |->
-//^ variable.other.sv
-//       ^ variable.other.sv
-//            ^ variable.other.sv
-    if (b)
+property column_cmd;
+  @(posedge mclk)
+  (rd_q || wr_q) [=2] ##1 cas_q |=>
+// ^^^^ variable.other.sv
+//         ^^^^ variable.other.sv
+//                        ^^^^^ variable.other.sv
+    if (wr_q)
 //  ^^ keyword.control.if.sv
-//      ^ variable.other.sv
-      (##1 d |-> e)
-//         ^ variable.other.sv
-//               ^ variable.other.sv
-    else // c
+//      ^^^^ variable.other.sv
+      (dm_v |-> ##1 dq_v)
+//     ^^^^ variable.other.sv
+//                  ^^^^ variable.other.sv
+    else // a read
 //  ^^^^ keyword.control.else.sv
-      f ;
-//    ^ variable.other.sv
+      !dm_v ;
+//     ^^^^ variable.other.sv
 endproperty
 
-property rule6(x,y);
-  ##1 x |-> y;
-//    ^ variable.other.sv
-//          ^ variable.other.sv
+property column_cmd_named;
+  @(negedge mclk) cas_q ##2 wr_q |->
+    if (dm_v) turn_around(wr_q, dq_v)
+//  ^^ keyword.control.if.sv
+    else turn_around(rd_q, dq_v);
+//  ^^^^ keyword.control.else.sv
 endproperty
 
-property rule5a;
-  @(posedge clk)
-  a ##1 (b || c)[->1] |->
-    if (b)
-      rule6(d,e)
-    else // c
-      f ;
-endproperty
-
-
-// 16.13.4 Examples
-sequence mult_s;
-  @(posedge clk) a ##1 @(posedge clk1) s1 ##1 @(posedge clk2) s2;
+sequence burst(first, mid, last);
+//       ^^^^^ entity.name.type.sv
+//             ^^^^^ variable.other.sv
+//                    ^^^ variable.other.sv
+//                         ^^^^ variable.other.sv
+  @(posedge phy_clk) $changed(first) ##2 mid [*3] ##1 last;
+//                   ^^^^^^^^ entity.name.function.sv
+//                            ^^^^^ variable.other.sv
+//                                       ^^^ variable.other.sv
+//                                                    ^^^^ variable.other.sv
 endsequence
 
-property mult_p1;
-  @(posedge clk) a ##1 @(posedge clk1) s1 ##1 @(posedge clk2) s2;
+sequence rd_burst_seen;
+  @(posedge mclk) cas_q ##[1:3] burst(dqs_q, dq_v, dq_last).matched [->2] ##0 !cas_q;
+//                ^^^^^ variable.other.sv
+//                                                                             ^^^^^ variable.other.sv
+endsequence
+
+sequence cfg_then_train;
+  @(posedge pclk) cfg_wr ##1 @(posedge phy_clk) train_req ##0 @(negedge phy_clk) !idle;
+//                ^^^^^^ variable.other.sv
+//                                              ^^^^^^^^^ variable.other.sv
+//                                                                                ^^^^ variable.other.sv
+endsequence
+
+property train_after_cfg;
+  cfg_then_train;
 endproperty
 
-property mult_p2;
-  mult_s;
+property train_twice;
+  cfg_then_train |=> cfg_then_train;
 endproperty
 
-property mult_p3;
-  @(posedge clk) a ##1 @(posedge clk1) s1 |=> @(posedge clk2) s2;
+property lock_follows;
+  @(posedge pclk) cfg_wr ##1 @(posedge phy_clk) train_req |=> @(negedge phy_clk) locked;
 endproperty
 
-property mult_p6;
-  mult_s |=> mult_s;
+property lock_in_phy_domain;
+  @(posedge pclk) cfg_wr ##2 cfg_ack |-> !idle ##1 @(posedge phy_clk) locked;
 endproperty
 
-property mult_p7;
-  @(posedge clk) a ##1 b |-> c ##1 @(posedge clk1) d;
-endproperty
-
-property mult_p8;
-  @(posedge clk) a ##1 b |->
-  if (c)
-    (1 |=> @(posedge clk1) d)
+property lock_or_retry;
+  @(posedge pclk) cfg_wr |->
+  if (cfg_ack)
+//^^ keyword.control.if.sv
+//    ^^^^^^^ variable.other.sv
+    (1 |=> @(negedge phy_clk) locked)
+//                            ^^^^^^ variable.other.sv
   else
-    e ##1 @(posedge clk2) f ;
+//^^^^ keyword.control.else.sv
+    cfg_nak ##1 @(posedge phy_clk) train_req ;
 endproperty
 
-// 16.13.5
-sequence e1(a,b,c);
-//       ^^ entity.name.type.sv
-//          ^ variable.other.sv
-//            ^ variable.other.sv
-//              ^ variable.other.sv
-  @(posedge clk) $rose(a) ##1 b ##1 c ;
-//               ^^^^^ entity.name.function.sv
-//                     ^ variable.other.sv
-//                            ^ variable.other.sv
-//                                  ^ variable.other.sv
-endsequence
-
-sequence e2;
-  @(posedge sysclk) reset ##1 inst ##1 e1(ready,proc1,proc2).matched [->1]
-//                  ^^^^^ variable.other.sv
-//                            ^^^^ variable.other.sv
-  ##1 branch_back;
-//    ^^^^^^^^^^^ variable.other.sv
-endsequence
+initial pwr_seq: assume property( @(posedge mclk) rst_i [*3:6] ##1 !rst_i |=> always pwr_ok);
+close_ok: assert property(close_in_time);
+//                        ^^^^^^^^^^^^^ variable.other.sv
+act_seen: cover property (@(posedge mclk) ref_done ##1 bank_free #-# act_then_rd);
+//                                        ^^^^^^^^ variable.other.sv
+//                                                     ^^^^^^^^^ variable.other.sv
+//                                                               ^^^ keyword.operator.property.sv
+//                                                                   ^^^^^^^^^^^ variable.other.sv
+rf_ok: assert property(refresh_follows);
+//                     ^^^^^^^^^^^^^^^ variable.other.sv
+act_ok: assert property (@(posedge mclk) $rose(bank_free) |=> act_then_rd);
+//                                             ^^^^^^^^^ variable.other.sv
+//                                                            ^^^^^^^^^^^ variable.other.sv
+assert property (@(posedge mclk) wr_req |=> reject_on(rst_i) wr_ack [->1]);
+//                               ^^^^^^ variable.other.sv
+//                                          ^^^^^^^^^ keyword.control.reject_on.sv
+//                                                    ^^^^^ variable.other.sv
+//                                                           ^^^^^^ variable.other.sv
+cover property (@(mclk) wr_req ##1 !rst_i throughout dq_v [->4]);
+//                      ^^^^^^ variable.other.sv
+//                                  ^^^^^ variable.other.sv
+//                                        ^^^^^^^^^^ keyword.other.throughout.sv
+//                                                   ^^^^ variable.other.sv
 
 // Every bounded temporal operator takes its range as a cycle range, not as a
 // dimension (LRM 16.12.11, 16.12.13)

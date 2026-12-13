@@ -1,82 +1,59 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+module attributes_case();
+  logic [2:0] opcode;
+  logic [3:0] alu_sel;
+  logic       shift_en;
 
-/*
-:name: attributes-case
-:description: Assing attributes to a case statement
-:tags: 5.12
-*/
-
-module top();
-  reg [1:0] a;
-
-  bit b;
-
-  initial begin
-
-    (* full_case, parallel_case *)
-//  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ meta.attribute-instance.sv
+  always_comb begin
+    (* keep = 1 *)
+//  ^^^^^^^^^^^^^^ meta.attribute-instance.sv
 //  ^^ punctuation.definition.attribute.begin.sv
-//     ^^^^^^^^^ entity.other.attribute-name.sv
-//              ^ punctuation.separator.comma.sv
-//                ^^^^^^^^^^^^^ entity.other.attribute-name.sv
-//                              ^^ punctuation.definition.attribute.end.sv
-    case (a)
-      2'b00 :
-        b = 0;
-      2'b01, 2'b10 :
-        b = 1;
-      default :
-        b = 0;
+//     ^^^^ entity.other.attribute-name.sv
+//          ^ keyword.operator.assignment.sv
+//            ^ constant.numeric.integer.sv
+//              ^^ punctuation.definition.attribute.end.sv
+    (* mark_debug = 0 *)
+//  ^^^^^^^^^^^^^^^^^^^^ meta.attribute-instance.sv
+//  ^^ punctuation.definition.attribute.begin.sv
+//     ^^^^^^^^^^ entity.other.attribute-name.sv
+//                ^ keyword.operator.assignment.sv
+//                  ^ constant.numeric.integer.sv
+//                    ^^ punctuation.definition.attribute.end.sv
+    case (opcode)
+      3'd0, 3'd1 : alu_sel = 4'h1;
+      3'd4 :       alu_sel = 4'h8;
+      default :    alu_sel = 4'h0;
     endcase
 
-    (* full_case = 1 *)
-//  ^^^^^^^^^^^^^^^^^^^ meta.attribute-instance.sv
+    (* onehot = 2, dont_touch *)
+//  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ meta.attribute-instance.sv
 //  ^^ punctuation.definition.attribute.begin.sv
-//     ^^^^^^^^^ entity.other.attribute-name.sv
-//               ^ keyword.operator.assignment.sv
-//                 ^ constant.numeric.integer.sv
-//                   ^^ punctuation.definition.attribute.end.sv
-    (* parallel_case = 1 *)
-//  ^^^^^^^^^^^^^^^^^^^^^^^ meta.attribute-instance.sv
-//  ^^ punctuation.definition.attribute.begin.sv
-//     ^^^^^^^^^^^^^ entity.other.attribute-name.sv
-//                   ^ keyword.operator.assignment.sv
-//                     ^ constant.numeric.integer.sv
-//                       ^^ punctuation.definition.attribute.end.sv
-    case (a)
-      2'b00 :
-        b = 0;
-      2'b01, 2'b10 :
-        b = 1;
-      default :
-        b = 0;
+//     ^^^^^^ entity.other.attribute-name.sv
+//            ^ keyword.operator.assignment.sv
+//              ^ constant.numeric.integer.sv
+//               ^ punctuation.separator.comma.sv
+//                 ^^^^^^^^^^ entity.other.attribute-name.sv
+//                            ^^ punctuation.definition.attribute.end.sv
+    case (alu_sel)
+      4'h8 :    shift_en = 1'b1;
+      default : shift_en = 1'b0;
     endcase
-
-    (* full_case, parallel_case = 0 *)
-//  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ meta.attribute-instance.sv
-//  ^^ punctuation.definition.attribute.begin.sv
-//     ^^^^^^^^^ entity.other.attribute-name.sv
-//              ^ punctuation.separator.comma.sv
-//                ^^^^^^^^^^^^^ entity.other.attribute-name.sv
-//                              ^ keyword.operator.assignment.sv
-//                                ^ constant.numeric.integer.sv
-//                                  ^^ punctuation.definition.attribute.end.sv
-    case (a)
-      2'b00 :
-        b = 0;
-      2'b01, 2'b10 :
-        b = 1;
-      default :
-        b = 0;
-    endcase
-
   end
 
+  always_comb begin
+    (* onehot, dont_touch *)
+//  ^^^^^^^^^^^^^^^^^^^^^^^^ meta.attribute-instance.sv
+//  ^^ punctuation.definition.attribute.begin.sv
+//     ^^^^^^ entity.other.attribute-name.sv
+//           ^ punctuation.separator.comma.sv
+//             ^^^^^^^^^^ entity.other.attribute-name.sv
+//                        ^^ punctuation.definition.attribute.end.sv
+    case (opcode)
+      3'd7 :    shift_en = 1'b1;
+      3'd2,
+      3'd3 :    shift_en = 1'b0;
+      default : shift_en = 1'bx;
+    endcase
+  end
 endmodule

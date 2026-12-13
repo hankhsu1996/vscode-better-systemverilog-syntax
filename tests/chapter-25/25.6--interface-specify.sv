@@ -1,19 +1,23 @@
 // SYNTAX TEST "source-text.sv"
 
-interface itf;
-  logic c,q,d;
-  modport flop (input c,d, output q);
+// A specify block in a module whose port is an interface, read through a modport
+
+interface sample_if;
+  logic clk, d, q;
+  modport receiver (input clk, d, output q);
 endinterface
 
-module dtype (itf.flop ch);
-//            ^^^ entity.name.type.interface.sv
-//                ^^^^ entity.name.type.sv
-//                     ^^ variable.other.sv
-  always_ff @(posedge ch.c) ch.q <= ch.d;
+module sampler (sample_if.receiver bus);
+//              ^^^^^^^^^ entity.name.type.interface.sv
+//                        ^^^^^^^^ entity.name.type.sv
+//                                 ^^^ variable.other.sv
   specify
-    ( posedge ch.c => (ch.q+:ch.d)) = (5,6);
-    $setup( ch.d, posedge ch.c, 1 );
-//          ^^ variable.other.sv
-//             ^ variable.other.sv
+    $hold(negedge bus.clk, bus.d, 2);
+//                         ^^^ variable.other.sv
+//                             ^ variable.other.sv
+    (negedge bus.clk => (bus.q -: bus.d)) = (1, 2);
+//                   ^^ keyword.operator.parallel-path.sv
+//                             ^ keyword.operator.polarity.sv
   endspecify
+  always_ff @(negedge bus.clk) bus.q <= bus.d;
 endmodule

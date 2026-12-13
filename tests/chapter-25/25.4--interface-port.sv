@@ -1,41 +1,38 @@
 // SYNTAX TEST "source-text.sv"
 
-interface simple_bus (input logic clk); // Define the interface
-//                    ^^^^^ storage.modifier.input.sv
-//                          ^^^^^ entity.name.type.sv
-//                                ^^^ variable.other.sv
-  logic req, gnt;
-  logic [7:0] addr, data;
-  logic [1:0] mode;
-  logic start, rdy;
-endinterface: simple_bus
+// Two instances of one interface share the clock and reset given to their ports
+interface sense_if (input logic tick, input logic rst_n);
+//                  ^^^^^ storage.modifier.input.sv
+//                        ^^^^^ entity.name.type.sv
+//                              ^^^^ variable.other.sv
+//                                                ^^^^^ variable.other.sv
+  logic [11:0] level;
+  logic fresh;
+endinterface : sense_if
 
-
-module memMod (simple_bus a); // Uses just the interface
-//             ^^^^^^^^^^ entity.name.type.sv
-//                        ^ variable.other.sv
-  logic avail;
-
-  always @(posedge a.clk) // the clk signal from the interface
-    a.gnt <= a.req & avail; // a.req is in the 'simple_bus' interface
+module adc (sense_if s);
+//          ^^^^^^^^ entity.name.type.sv
+//                   ^ variable.other.sv
+  always @(posedge s.tick or negedge s.rst_n)
+    if (!s.rst_n) s.fresh <= 0;
+    else s.fresh <= 1;
 endmodule
 
-
-module cpuMod(simple_bus b);
-//            ^^^^^^^^^^ entity.name.type.sv
-//                       ^ variable.other.sv
+module logger(sense_if s_in);
+//            ^^^^^^^^ entity.name.type.sv
+//                     ^^^^ variable.other.sv
+  always @(posedge s_in.tick)
+    if (s_in.fresh) $display("level %0d", s_in.level);
 endmodule
 
-
-module top;
-  logic clk = 0;
-  simple_bus sb_intf1(clk); // Instantiate the interface
-//^^^^^^^^^^ entity.name.type.sv
-//           ^^^^^^^^ variable.other.sv
-//                    ^^^ variable.other.sv
-  simple_bus sb_intf2(clk); // Instantiate the interface
-  memMod mem1(.a(sb_intf1)); // Reference simple_bus 1 to memory 1
-  cpuMod cpu1(.b(sb_intf1));
-  memMod mem2(.a(sb_intf2)); // Reference simple_bus 2 to memory 2
-  cpuMod cpu2(.b(sb_intf2));
+module rack;
+  logic tick = 0, rst_n;
+  always #4 tick = ~tick;
+  sense_if bay0 (tick, rst_n), bay1 (.tick(tick), .rst_n(rst_n));
+//^^^^^^^^ entity.name.type.sv
+//         ^^^^ variable.other.sv
+//               ^^^^ variable.other.sv
+  adc a0 (bay0);
+  logger l0 (.s_in(bay0));
+  adc a1 (.s(bay1));
 endmodule

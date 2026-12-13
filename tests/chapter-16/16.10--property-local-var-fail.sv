@@ -60,11 +60,13 @@ module top();
         valid = 1;
     end
 
+    // stage_val counts only three of the four registers, so out is one more
     property prop;
-        int x;
+        int stage_val;
 //      ^^^ entity.name.type.sv
-//          ^ variable.other.sv
-        @(posedge clk) (valid, x = in) |-> ##4 (out == x + 3);
+//          ^^^^^^^^^ variable.other.sv
+        @(posedge clk) (valid, stage_val = in) |->
+            ##1 (1, stage_val++)[*3] ##1 (out == stage_val);
     endproperty
 
     assert property (prop) else $error($sformatf("property check failed :assert: (False)"));

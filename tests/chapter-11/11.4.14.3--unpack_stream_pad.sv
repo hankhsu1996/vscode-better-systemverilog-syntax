@@ -1,28 +1,18 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+// The target is wider than the 40-bit stream, so the stream is padded.
 
-/*
-:name: unpack_stream_pad
-:description: padded stream unpack test
-:tags: 11.4.14.3
-*/
-module top();
+module instr_pack;
 
-int a = 1;
-int b = 2;
-int c = 3;
+byte opcode = 8'h2c;
+shortint addr = 16'h01f0;
+shortint imm = -5;
 
 initial begin
-  bit [127:0] d = {<<{a, b, c}};
-//                ^^^^^^^^^^^^^ meta.concatenation.sv
-//                 ^^ keyword.operator.stream.sv
-//                   ^^^^^^^^^ meta.concatenation.sv meta.concatenation.sv
+  bit [63:0] slot = {<<{opcode, addr, imm}};
+//                  ^^^^^^^^^^^^^^^^^^^^^^^ meta.concatenation.sv
+//                   ^^ keyword.operator.stream.sv
+//                     ^^^^^^^^^^^^^^^^^^^ meta.concatenation.sv meta.concatenation.sv
 end
 
 endmodule

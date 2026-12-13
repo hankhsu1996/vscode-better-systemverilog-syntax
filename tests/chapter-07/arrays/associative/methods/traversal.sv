@@ -1,29 +1,19 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+// A traversal method given an argument narrower than the index truncates it and returns -1.
+module associative_traversal_argument();
 
-/*
-:name: associative-arrays-arg-traversal
-:description: Test support of associative arrays methods
-:tags: 7.9.8 7.9
-:type: simulation elaboration parsing
-*/
-module top ();
-
-string map[ byte ];
-byte ix;
-int rc;
+real level [ int ];
+shortint key;
+int found;
 
 initial begin
-  map[ 1000 ] = "a";
-  rc = map.first( ix );
-//         ^^^^^ entity.name.function.sv
-  $display(":assert: ( ('%0d' == '1') and ('%b' == '11101000') )", rc, ix);
+  level[ 70000 ] = 2.5;
+  found = level.first( key );
+//              ^^^^^ entity.name.function.sv
+//                   ^ punctuation.section.group.begin.sv
+//                     ^^^ variable.other.sv
+  $display("%0d %0d", found, key);
 end
 
 endmodule

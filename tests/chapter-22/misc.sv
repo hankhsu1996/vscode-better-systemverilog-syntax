@@ -33,17 +33,17 @@
 //                         ^^^^ variable.other.sv
 //                             ^^ keyword.operator.macro-concatenation.sv
 
-`define msg(x,y) `"x: `\`"y`\`"`"
-//               ^^ constant.character.escape.sv
-//                    ^^^^ constant.character.escape.sv
-//                         ^^^^ constant.character.escape.sv
-//                             ^^ constant.character.escape.sv
+`define TAGGED(t,body) `"<`\`"t`\`"> body`"
+//                     ^^ constant.character.escape.sv
+//                        ^^^^ constant.character.escape.sv
+//                             ^^^^ constant.character.escape.sv
+//                                       ^^ constant.character.escape.sv
 
-`define msg(x,y) (`"x: `\`"y`\`"`")
-//                ^^ constant.character.escape.sv
-//                     ^^^^ constant.character.escape.sv
-//                          ^^^^ constant.character.escape.sv
-//                              ^^ constant.character.escape.sv
+`define TAGGED(t,body) (`"<`\`"t`\`"> body`")
+//                      ^^ constant.character.escape.sv
+//                         ^^^^ constant.character.escape.sv
+//                              ^^^^ constant.character.escape.sv
+//                                        ^^ constant.character.escape.sv
 
 `define MY_KEYWORD posedge
 //                 ^^^^^^^ keyword.other.posedge.sv

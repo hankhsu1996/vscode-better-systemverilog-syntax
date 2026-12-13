@@ -1,49 +1,35 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
-
-/*
-:name: process_cls_await
-:description: process class await method
-:tags: 9.7
-*/
-module process_tb ();
-  task automatic test (int N);
-    process job[] = new [N];
-//  ^^^^^^^ entity.name.type.sv
+module lane_runner;
+  localparam int LANES = 4;
+  process lanes[] = new [LANES];
+//^^^^^^^ entity.name.type.sv
 //                  ^^^ entity.name.function.sv
 
-    foreach(job[i])
-      fork
-        automatic int k = i;
-//      ^^^^^^^^^ storage.modifier.automatic.sv
-//                ^^^ entity.name.type.sv
-        begin
-          job[k] = process::self();
-//                 ^^^^^^^ entity.name.namespace.sv
-//                        ^^ punctuation.separator.scope-resolution.sv
-//                          ^^^^ entity.name.function.sv
-          $display("process %d", k);
-        end
-      join_none
-
-    foreach(job[i])
-      wait(job[i] != null);
-//                   ^^^^ constant.language.null.sv
-
-    job[1].await();
-//  ^^^ variable.other.sv
-//      ^ constant.numeric.integer.sv
-//         ^^^^^ entity.name.function.sv
+  task automatic run_lane(int slot);
+    lanes[slot] = process::self();
+//                ^^^^^^^ entity.name.namespace.sv
+//                       ^^ punctuation.separator.scope-resolution.sv
+//                         ^^^^ entity.name.function.sv
+    repeat (slot + 2) #5;
+    $display("lane %0d done", slot);
   endtask
 
   initial begin
-    test(8);
-  end
+    foreach (lanes[n])
+      fork
+        automatic int id = n;
+//      ^^^^^^^^^ storage.modifier.automatic.sv
+//                ^^^ entity.name.type.sv
+        run_lane(id);
+      join_none
 
+    wait (lanes[2] != null);
+//                    ^^^^ constant.language.null.sv
+    lanes[2].await();
+//  ^^^^^ variable.other.sv
+//        ^ constant.numeric.integer.sv
+//           ^^^^^ entity.name.function.sv
+    $display("lane 2 has returned");
+  end
 endmodule

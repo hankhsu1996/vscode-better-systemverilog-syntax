@@ -1,28 +1,18 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+class frame_cfg;
+  rand bit [1:0] kind;
+  rand byte unsigned length;
 
-/*
-:name: variable_ordering_0
-:description: variable ordering test
-:tags: 18.5.10
-*/
-
-class a;
-    rand bit b1;
-    rand int b2;
-
-    constraint c1 { b1 -> b2 == 0; }
-    constraint c2 { solve b1 before b2; }
-//                  ^^^^^ keyword.control.solve.sv
-//                        ^^ variable.other.sv
-//                           ^^^^^^ keyword.control.before.sv
-//                                  ^^ variable.other.sv
-//                                    ^ punctuation.terminator.semicolon.sv
+  constraint order_c { solve kind before length; }
+//                     ^^^^^ keyword.control.solve.sv
+//                           ^^^^ variable.other.sv
+//                                ^^^^^^ keyword.control.before.sv
+//                                       ^^^^^^ variable.other.sv
+//                                             ^ punctuation.terminator.semicolon.sv
+  constraint length_c {
+    kind == 2'b11 -> length == 0;
+//                ^^ keyword.operator.constraint.sv
+    if (kind == 2'b00) length inside {[1:8]};
+  }
 endclass
-

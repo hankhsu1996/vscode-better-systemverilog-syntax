@@ -16,38 +16,39 @@
 import uvm_pkg::*;
 `include "uvm_macros.svh"
 
-class a;
-    rand int x;
-    int y = -1;
+class backoff;
+    rand int slots;
+    int ceiling = 2;
 endclass
 
-function int F(a obj, int y);
-    F = obj.randomize() with (x) { x > 0; x < y; };
+function int pick(backoff b, int ceiling);
+    pick = b.randomize() with (slots) { slots >= ceiling / 4; slots < ceiling; };
+//                       ^^^^ keyword.other.with.sv
 endfunction
 
 class env extends uvm_env;
 
-  a obj = new;
-  int y;
+  backoff b = new;
+  int ceiling;
 
   function new(string name, uvm_component parent = null);
     super.new(name, parent);
   endfunction
-  
+
   task run_phase(uvm_phase phase);
     phase.raise_objection(this);
     begin
-      y = 10;
-      F(obj, y);
-      if(obj.x > 0 && obj.x < y) begin
-        `uvm_info("RESULT", $sformatf("obj.x = %0d y = %0d SUCCESS", obj.x, y), UVM_LOW);
+      ceiling = 64;
+      pick(b, ceiling);
+      if(b.slots >= ceiling / 4 && b.slots < ceiling) begin
+        `uvm_info("RESULT", $sformatf("b.slots = %0d ceiling = %0d SUCCESS", b.slots, ceiling), UVM_LOW);
       end else begin
-        `uvm_error("RESULT", $sformatf("obj.x = %0d y = %0d FAILED", obj.x, y));
+        `uvm_error("RESULT", $sformatf("b.slots = %0d ceiling = %0d FAILED", b.slots, ceiling));
       end
     end
     phase.drop_objection(this);
   endtask: run_phase
-  
+
 endclass
 
 module top;
@@ -58,5 +59,5 @@ module top;
     environment = new("env");
     run_test();
   end
-  
+
 endmodule

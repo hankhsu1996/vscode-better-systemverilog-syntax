@@ -16,38 +16,40 @@
 import uvm_pkg::*;
 `include "uvm_macros.svh"
 
-class a;
-    rand int x;
-    function new (int seed);
-        this.srandom(seed);
+class lfsr_cfg;
+    rand bit [7:0] taps;
+    function new (int unsigned first);
+        this.srandom(first + 1);
+//           ^^^^^^^ entity.name.function.sv
     endfunction
 endclass
 
 class env extends uvm_env;
-  a obj = new(100);
-  int prev_x;
+  lfsr_cfg cfg = new(41);
+  bit [7:0] first_taps;
 
   function new(string name, uvm_component parent = null);
     super.new(name, parent);
   endfunction
-  
+
   task run_phase(uvm_phase phase);
     phase.raise_objection(this);
     begin
-      obj.randomize();
-      prev_x = obj.x;
-      obj.srandom(100);
-      obj.randomize();
+      cfg.randomize();
+      first_taps = cfg.taps;
+      cfg.srandom(42);
+//        ^^^^^^^ entity.name.function.sv
+      cfg.randomize();
 
-      if(obj.x == prev_x) begin
-        `uvm_info("RESULT", $sformatf("obj.x = %0d prev_x = %0d SUCCESS", obj.x, prev_x), UVM_LOW);
+      if(cfg.taps == first_taps) begin
+        `uvm_info("RESULT", $sformatf("cfg.taps = %0d first_taps = %0d SUCCESS", cfg.taps, first_taps), UVM_LOW);
       end else begin
-        `uvm_error("RESULT", $sformatf("obj.x = %0d prev_x = %0d FAILED", obj.x, prev_x));
+        `uvm_error("RESULT", $sformatf("cfg.taps = %0d first_taps = %0d FAILED", cfg.taps, first_taps));
       end
     end
     phase.drop_objection(this);
   endtask: run_phase
-  
+
 endclass
 
 module top;
@@ -58,5 +60,5 @@ module top;
     environment = new("env");
     run_test();
   end
-  
+
 endmodule

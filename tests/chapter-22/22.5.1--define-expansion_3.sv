@@ -1,19 +1,11 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
-
-/*
-:name: 22.5.1--define_expansion_3
-:description: Test
-:tags: 22.5.1
-:type: preprocessing
-*/
-`define D(x,y) initial $display("start", x , y, "end");
-module top ();
-`D(, "msg2 ")
+// A macro call whose first argument is empty
+`define BANNER(title,note) initial begin $write(title); $write(note); end
+module banner_demo ();
+`BANNER(, " waiting")
+//<------- meta.preprocessor.macro-name.sv
+//     ^ punctuation.section.group.begin.sv
+//      ^ punctuation.separator.comma.sv
+//        ^^^^^^^^^^ string.quoted.double.sv
 endmodule

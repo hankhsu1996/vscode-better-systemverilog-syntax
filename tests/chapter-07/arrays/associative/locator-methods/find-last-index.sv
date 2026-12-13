@@ -1,34 +1,20 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+module locator_find_last_index();
 
-/*
-:name: array-locator-methods-find-last-index
-:description: Test support of array locator methods
-:tags: 7.12.1 7.12 7.10
-:type: simulation elaboration parsing
-*/
-module top ();
-
-string s[] = { "hello", "sad", "hello", "world" };
-int qi[$];
+string stops[] = { "quay", "mill", "depot", "mill" };
+int at[$];
 
 initial begin
-  qi = s.find_last_index with ( item == "hello" );
-//       ^^^^^^^^^^^^^^^ entity.name.function.sv
-//                       ^^^^ keyword.other.with.sv
-//                            ^ punctuation.section.group.begin.sv
-//                              ^^^^ variable.other.sv
-//                                   ^^ keyword.operator.comparison.sv
-//                                      ^^^^^^^ string.quoted.double.sv
-//                                              ^ punctuation.section.group.end.sv
-  $display(":assert: (%d == 1)", qi.size);
-  $display(":assert: (%d == 2)", qi[0]);
+  at = stops.find_last_index with ( item == "mill" );
+//           ^^^^^^^^^^^^^^^ entity.name.function.sv
+//                           ^^^^ keyword.other.with.sv
+//                                ^ punctuation.section.group.begin.sv
+//                                  ^^^^ variable.other.sv
+//                                       ^^ keyword.operator.comparison.sv
+//                                          ^^^^^^ string.quoted.double.sv
+//                                                 ^ punctuation.section.group.end.sv
+  $display("last mill is stop %0d", at[0]);
 end
 
 endmodule

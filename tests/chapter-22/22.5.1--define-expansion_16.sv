@@ -1,19 +1,16 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
-
-/*
-:name: 22.5.1--define_expansion_16
-:description: Test
-:tags: 22.5.1
-:type: preprocessing
-*/
-`define MACRO3(a=5, b=0, c="C") initial $display(a,,b,,c);
-module top ();
-`MACRO3 ( 1 )
+// Every macro argument has a default; the call gives only the first
+`define TICKS(count=4, step=1, tag="tick") initial repeat (count) #step $display(tag);
+//            ^^^^^ variable.other.sv
+//                 ^ keyword.operator.assignment.sv
+//                  ^ constant.numeric.integer.sv
+//                     ^^^^ variable.other.sv
+//                             ^^^ variable.other.sv
+//                                 ^^^^^^ string.quoted.double.sv
+//                                                 ^^^^^^ keyword.control.repeat.sv
+module timer ();
+`TICKS ( 9 )
+//<------ meta.preprocessor.macro-name.sv
+//       ^ constant.numeric.integer.sv
 endmodule

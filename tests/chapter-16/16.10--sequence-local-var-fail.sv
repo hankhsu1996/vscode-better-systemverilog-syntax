@@ -60,11 +60,13 @@ module top();
         valid = 1;
     end
 
+    // stage_val counts only three of the four registers, so out is one more
     sequence seq;
-        int x;
+        int stage_val;
 //      ^^^ entity.name.type.sv
-//          ^ variable.other.sv
-        @(posedge clk) (valid, x = in) ##4 (out == x + 3);
+//          ^^^^^^^^^ variable.other.sv
+        @(posedge clk) (valid, stage_val = in)
+            ##1 (1, stage_val++)[*3] ##1 (out == stage_val);
     endsequence
 
     assert property (seq) else $error($sformatf("sequence check failed :assert: (False)"));

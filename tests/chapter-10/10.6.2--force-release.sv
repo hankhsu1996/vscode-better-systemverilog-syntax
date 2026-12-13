@@ -1,45 +1,33 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+module counter4(tick, cnt);
 
-/*
-:name: force_release
-:description: force-release statements test
-:tags: 10.6.2
-*/
-module flop(clk, q, d);
+input tick;
+output [3:0] cnt;
+logic [3:0] cnt = 0;
 
-input clk, d;
-output q;
-logic q;
-
-always @(posedge clk)
-  q <= d;
+always @(posedge tick)
+  cnt <= cnt + 1;
 
 endmodule
 
-module top(clk, q, d, f1, f0);
+module bench(tick, cnt, pin_zero, pin_max);
 
-input clk, d, f1, f0;
-output q;
-wire q;
+input tick, pin_zero, pin_max;
+output [3:0] cnt;
+wire [3:0] cnt;
 
-flop u_flop (.*);
+counter4 dut (.*);
 
-always @(f1 or f0)
-  if (f0)
-    force u_flop.q = 0;
-//  ^^^^^ keyword.control.force.sv
-  else if (f1)
-    force u_flop.q = 1;
+always @(pin_max or pin_zero)
+  if (!pin_max && !pin_zero)
+    release dut.cnt;
+//  ^^^^^^^ keyword.control.release.sv
+  else if (pin_zero)
+    force dut.cnt = 4'h0;
 //  ^^^^^ keyword.control.force.sv
   else
-    release u_flop.q;
-//  ^^^^^^^ keyword.control.release.sv
+    force dut.cnt = 4'hF;
+//  ^^^^^ keyword.control.force.sv
 
 endmodule

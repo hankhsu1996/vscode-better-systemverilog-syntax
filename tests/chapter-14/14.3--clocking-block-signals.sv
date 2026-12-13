@@ -1,29 +1,33 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+module frame_tx(output logic sof, output logic dq, input clk, input dd);
 
-/*
-:name: clocking_block_signals
-:description: clocking block with signals test
-:tags: 14.3
-*/
-module top(input clk, input a, output logic b, output logic c);
+  always_ff @(posedge clk) begin
+    sof <= !dd;
+    dq <= dd;
+  end
 
-clocking ck1 @(posedge clk);
-  default input #10ns output #5ns;
-  input a;
-  output b;
-  output #3ns c;
+clocking mon_cb @(negedge clk);
+//<-------- storage.type.clocking.sv
+//       ^^^^^^ variable.other.sv
+  default input #3ps output #1ps;
+//^^^^^^^ keyword.other.default.sv
+//        ^^^^^ storage.modifier.input.sv
+//              ^ punctuation.definition.delay.sv
+//               ^ constant.numeric.integer.sv
+//                ^^ constant.numeric.time-unit.sv
+//                   ^^^^^^ storage.modifier.output.sv
+//                           ^ constant.numeric.integer.sv
+  output #2ps sof;
+//^^^^^^ storage.modifier.output.sv
+//       ^ punctuation.definition.delay.sv
+//            ^^^ variable.other.sv
+  output dq;
+//^^^^^^ storage.modifier.output.sv
+  input dd;
+//^^^^^ storage.modifier.input.sv
+//      ^^ variable.other.sv
 endclocking
-
-always_ff @(posedge clk) begin
-  b <= a;
-  c <= a;
-end
+//<----------- storage.type.clocking.sv
 
 endmodule

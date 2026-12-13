@@ -1,25 +1,13 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
-
-/*
-:name: event_nonblocking_assignment_repeat
-:description: event non blk assignment repeat
-:tags: 9.4.5
-*/
-module block_tb ();
-  reg a = 0;
-  reg b = 1;
-  wire clk = 0;
+module delayed_capture;
+  wire strobe = 1'b1;
+  reg [3:0] bus = 4'h9;
+  reg [3:0] snapshot;
 
   initial begin
-    a = repeat(3) @(posedge clk) b;
-//      ^^^^^^ keyword.control.repeat.sv
-//                ^^^^^^^^^^^^^^ meta.event-control.sv
+    snapshot = repeat(5) @(negedge strobe) bus;
+//             ^^^^^^ keyword.control.repeat.sv
+//                       ^^^^^^^^^^^^^^^^ meta.event-control.sv
   end
 endmodule

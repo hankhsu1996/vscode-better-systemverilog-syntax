@@ -1,19 +1,12 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
-
-/*
-:name: 22.5.1--define_expansion_10
-:description: Test
-:tags: 22.5.1
-:type: preprocessing
-*/
-`define MACRO1(a=5,b="B",c) initial $display(a,,b,,c);
-module top ();
-`MACRO1 ( 1 , , 3 )
+// Defaults for the first two of three macro arguments; the call leaves out
+// the second
+`define PUT(chan=1,label="pkt",body) initial $fdisplay(chan, label, body);
+module packets ();
+`PUT (2, , 8'h01)
+//<---- meta.preprocessor.macro-name.sv
+//    ^ constant.numeric.integer.sv
+//       ^ punctuation.separator.comma.sv
+//         ^^^^^ constant.numeric.hex.sv
 endmodule
