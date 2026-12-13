@@ -1,7 +1,8 @@
 // SYNTAX TEST "source-text.sv"
 
-// An item left without its semicolon ends at the keyword that starts the next
-// item, whatever kind of item it is.
+// An item left without its semicolon ends at a keyword that starts an item and
+// that no other token may stand before, such as always_comb or typedef. The
+// right side of an initializer ends at any keyword.
 
 module values;
   parameter int P = 1
@@ -23,6 +24,9 @@ module values;
   word_t #(4) v = 1
   always_comb d = 1;
 //^^^^^^^^^^^ keyword.control.always_comb.sv - meta.data-declaration-or-module-instantiation.sv
+  logic [3:0] w = 4'h0
+  wire n;
+//^^^^ entity.name.type.sv - meta.assignments.sv
 endmodule
 
 module items;
@@ -69,8 +73,8 @@ endmodule
 
 package exports;
   export p::*
-  function void f(); endfunction
-//^^^^^^^^ storage.type.function.sv - meta.package-export-declaration.sv
+  typedef int t;
+//^^^^^^^ keyword.control.typedef.sv - meta.package-export-declaration.sv
 endpackage
 
 interface modports;
@@ -80,40 +84,32 @@ interface modports;
 endinterface
 
 class class_items;
+  int count = 0
+  function void show(); endfunction
+//^^^^^^^^ storage.type.function.sv - meta.assignments.sv
+//                      ^^^^^^^^^^^ storage.type.function.sv
   const int k = 1
-  function void f(); endfunction
-//^^^^^^^^ storage.type.function.sv
+  typedef int u;
+//^^^^^^^ keyword.control.typedef.sv
   parameter type T = int
-  task t(); endtask
-//^^^^ storage.type.task.sv
+  covergroup cg; endgroup
+//^^^^^^^^^^ storage.type.covergroup.sv - meta.parameter-declaration.sv
   localparam int L = 1
-  function void g(); endfunction
-//^^^^^^^^ storage.type.function.sv
-  typedef int u
-  function void h(); endfunction
-//^^^^^^^^ storage.type.function.sv
-  constraint c
-  function void j(); endfunction
-//^^^^^^^^ storage.type.function.sv
+  typedef int v;
+//^^^^^^^ keyword.control.typedef.sv - meta.local-parameter-declaration.sv
+  typedef int w
+  covergroup cg2; endgroup
+//^^^^^^^^^^ storage.type.covergroup.sv - meta.type-declaration.sv
   extern function void e()
-  rand int r;
-//^^^^ storage.modifier.rand.sv - meta.extern-declaration.sv
+  typedef int x;
+//^^^^^^^ keyword.control.typedef.sv - meta.extern-declaration.sv
+  extern task t()
+  typedef int y;
+//^^^^^^^ keyword.control.typedef.sv - meta.extern-declaration.sv
+  constraint c
+  typedef int z;
+//^^^^^^^ keyword.control.typedef.sv - meta.class-constraint.sv
+  int after;
+//    ^^^^^ variable.other.sv
 endclass
 //<-------- storage.type.class.sv
-
-module specify_items;
-  specify
-    specparam t = 1
-    if (en) (a => b) = 1;
-//  ^^ keyword.control.if.sv - meta.specparam-declaration.sv
-    specparam PATHPULSE$ = 1
-    if (en) (a => b) = 1;
-//  ^^ keyword.control.if.sv - meta.specparam-declaration.sv
-    pulsestyle_onevent o
-    if (en) (a => b) = 1;
-//  ^^ keyword.control.if.sv
-    showcancelled o
-    if (en) (a => b) = 1;
-//  ^^ keyword.control.if.sv
-  endspecify
-endmodule

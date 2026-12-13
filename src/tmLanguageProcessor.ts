@@ -21,7 +21,6 @@ import { includeReaders } from "./recordIncludes";
 import { removeRedundantRules } from "./redundantRules";
 import { checkRegionEnds } from "./regionEndChecker";
 import { checkStructure } from "./structureChecker";
-import { endRegionsAtUnreadKeywords } from "./unreadKeywordEnds";
 import { forEachPattern, pathsOf, placed, visitPattern } from "./walk";
 import { TmLanguage, TmLanguagePattern, TmLanguageSource, TmLanguageVisitor, isPatternBeginEnd, partsOf } from "./types";
 
@@ -149,16 +148,6 @@ export class TmLanguageProcessor {
       this.apply(
         new IncludeResolutionChecker(new Set(Object.keys(this.tmLanguage.repository)), this.notIncludable, this.scopeNames)
       );
-      // A grammar without the keywords of Annex B has no item that starts with one
-      if (symbolTable.keywords !== undefined) {
-        endRegionsAtUnreadKeywords(
-          this.tmLanguage,
-          this.paths,
-          symbolTable.keywords,
-          symbolTable.startOfIdentifier,
-          symbolTable.endOfIdentifier
-        );
-      }
       endRegionsWithTheirMacroText(this.tmLanguage, this.paths);
       // contextKind is the build's alone, and TextMate is never given it
       forEachPattern(this.tmLanguage, (pattern) => {

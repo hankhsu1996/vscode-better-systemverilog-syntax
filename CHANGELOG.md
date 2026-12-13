@@ -55,11 +55,11 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Fix a name in the value of a constant class property, as in `const int b = k + 1;`, or in the default value of a structure member, as in `int addr = w + 1;`, not being highlighted as a constant
 - Fix a string in a macro, `` `"...`" ``, that a backslash continues on the next line ending at the line break
 - Fix `repeat` in an assignment that waits for repeated events, as in `a = repeat (3) @(clk) b;` or `a <= repeat (2) @(posedge clk) b;`, being highlighted as a loop, which left the rest of the assignment outside it (#116)
-- Fix an item left without its `;`, such as `int g = 1`, `parameter int P = 1`, `typedef int t`, an instance or an `import`, taking in the item after it, so that its keyword, such as `always_comb`, was not highlighted (#120)
+- Fix an item left without its `;`, such as `int g = 1`, `parameter int P = 1`, `typedef int t`, an instance or an `import`, taking in an item after it that starts with a keyword such as `always_comb`, `initial` or `typedef` (#120)
 - Fix the pattern of a `case ... matches` item, such as `.n` in `tagged Valid .n :` or `.*`, being highlighted as a member access and a multiplication, and a `<=` in a case item, such as `a <= b: ...`, being highlighted as an assignment (#117)
 - Fix a value range in a `case ... inside` item, such as `[5:6]`, being highlighted as a dimension
 - Fix the `;` that ends the header of a function, as in `function int f;`, not being highlighted
-- Fix a parenthesis, a brace or a bracket left open, as in `x = (a +`, `f(a,`, `{a,`, `a[1 +`, `if (a &&` or `@(posedge clk`, taking in the item after it. The same holds for the names of an enum, an attribute and the ports of an instance (#118)
+- Fix a parenthesis, a brace or a bracket left open, as in `x = (a +`, `f(a,`, `{a,`, `a[1 +`, `if (a &&` or `@(posedge clk`, or the ports of an instance, taking in an item after it that starts with a keyword such as `always_comb` or `initial` (#118)
 - Fix a parenthesis in an expression reading module items, such as `always`, `function` or `class`, as if it were macro text (#118)
 
 ## [1.4.0] - 2026-10-17
