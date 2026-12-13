@@ -1,63 +1,60 @@
 // SYNTAX TEST "source-text.sv"
 
+// Pulse limits set by PATHPULSE$ specparams, and the pulse style and
+// cancelled-schedule keywords that name the outputs they apply to.
 
-// 30.7.1 Specify block control of pulse limit values
-specify
-  (clk => q) = 12;
-  (data => q) = 10;
-  (clr, pre *> q) = 4;
+module glitch_filter (input in_a, in_b, output out);
+  specify
+    // A path with no limits of its own rejects pulses shorter than 2.
+    specparam PATHPULSE$ = 2;
+//            ^^^^^^^^^^ variable.other.constant.sv
+//                         ^ constant.numeric.integer.sv
+    pulsestyle_ondetect out;
+//  ^^^^^^^^^^^^^^^^^^^ keyword.other.pulsestyle_ondetect.sv
+    (in_a *> out) = 8;
+    (in_b => out) = (7, 9);
+    specparam
+      PATHPULSE$in_b$out = (2, 5),
+//    ^^^^^^^^^^^^^^^^^^ variable.other.constant.sv
+//                          ^ constant.numeric.integer.sv
+//                             ^ constant.numeric.integer.sv
+      PATHPULSE$in_a$out = (1, 3);
+//    ^^^^^^^^^^^^^^^^^^ variable.other.constant.sv
+//                          ^ constant.numeric.integer.sv
+//                             ^ constant.numeric.integer.sv
+  endspecify
+endmodule
 
-  specparam
-    PATHPULSE$clk$q = (2,9),
-//  ^^^^^^^^^^^^^^^ variable.other.constant.sv
-//                     ^ constant.numeric.integer.sv
-//                       ^ constant.numeric.integer.sv
-    PATHPULSE$clr$q = (0,4),
-//  ^^^^^^^^^^^^^^^ variable.other.constant.sv
-//                     ^ constant.numeric.integer.sv
-//                       ^ constant.numeric.integer.sv
-    PATHPULSE$ = 3;
-//  ^^^^^^^^^^ variable.other.constant.sv
-//               ^ constant.numeric.integer.sv
+// Both outputs show a cancelled event as x, and go to x as soon as a bad
+// pulse is detected.
+module dual_out (output y, y_b, input p, r);
+  specify
+    showcancelled y, y_b;
+//  ^^^^^^^^^^^^^ keyword.other.showcancelled.sv
+//                ^ variable.other.sv
+//                   ^^^ variable.other.sv
+    pulsestyle_ondetect y_b, y;
+//  ^^^^^^^^^^^^^^^^^^^ keyword.other.pulsestyle_ondetect.sv
+//                      ^^^ variable.other.sv
+//                           ^ variable.other.sv
+    (p *> y, y_b) = (3, 4);
+    (posedge r => (y +: p)) = 7;
+  endspecify
+endmodule
 
-endspecify
+// Each output of the pair is named in its own declaration.
+module inv_pair (input a, output z, zn);
+  assign z = a;
+  assign zn = ~a;
 
-
-// 30.7.4 Detailed pulse control capabilities
-specify
-  (a=>out)=(2,3);
-  (b =>out)=(3,4);
-endspecify
-
-specify
-  (a=>out)=(2,3);
-  showcancelled out;
-//^^^^^^^^^^^^^ keyword.other.showcancelled.sv
-  (b =>out)=(3,4);
-endspecify
-
-specify
-  showcancelled out;
-//^^^^^^^^^^^^^ keyword.other.showcancelled.sv
-  pulsestyle_ondetect out;
-//^^^^^^^^^^^^^^^^^^^ keyword.other.pulsestyle_ondetect.sv
-  (a => out) = (2,3);
-  (b => out) = (4,5);
-  showcancelled out_b;
-//^^^^^^^^^^^^^ keyword.other.showcancelled.sv
-  pulsestyle_ondetect out_b;
-//^^^^^^^^^^^^^^^^^^^ keyword.other.pulsestyle_ondetect.sv
-  (a => out_b) = (3,4);
-  (b => out_b) = (5,6);
-endspecify
-
-specify
-  showcancelled out,out_b;
-//^^^^^^^^^^^^^ keyword.other.showcancelled.sv
-  pulsestyle_ondetect out,out_b;
-//^^^^^^^^^^^^^^^^^^^ keyword.other.pulsestyle_ondetect.sv
-  (a => out) = (2,3);
-  (b => out) = (4,5);
-  (a => out_b) = (3,4);
-  (b => out_b) = (5,6);
-endspecify
+  specify
+    pulsestyle_ondetect zn;
+//  ^^^^^^^^^^^^^^^^^^^ keyword.other.pulsestyle_ondetect.sv
+    showcancelled z;
+//  ^^^^^^^^^^^^^ keyword.other.showcancelled.sv
+    showcancelled zn;
+//  ^^^^^^^^^^^^^ keyword.other.showcancelled.sv
+    (a => z) = 2;
+    (a *> zn) = (2, 1);
+  endspecify
+endmodule

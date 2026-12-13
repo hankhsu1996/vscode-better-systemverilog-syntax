@@ -1,283 +1,221 @@
 // SYNTAX TEST "source-text.sv"
 
-// 25.7.1 Example of using tasks in interface
-interface simple_bus (input logic clk); // Define the interface
-  logic req, gnt;
-  logic [7:0] addr, data;
-  logic [1:0] mode;
-  logic start, rdy;
+// Tasks an interface defines, called through a generic interface port
+interface cmd_if (input logic clk);
+  logic [7:0] opcode;
+  logic busy;
 
-  task masterRead(input logic [7:0] raddr); // masterRead method
+  task issue(input logic [7:0] op); // sends one command
 //^^^^ storage.type.task.sv
-//     ^^^^^^^^^^ entity.name.function.sv
-  endtask: masterRead
+//     ^^^^^ entity.name.function.sv
+    opcode = op;
+    busy = 1;
+  endtask : issue
 //^^^^^^^ storage.type.task.sv
-//         ^^^^^^^^^^ entity.name.function.sv
+//          ^^^^^ entity.name.function.sv
 
-  task slaveRead; // slaveRead method
-  endtask: slaveRead
+  task drain;
+    busy = 0;
+  endtask : drain
+endinterface : cmd_if
 
-endinterface: simple_bus
-
-module memMod (interface a); // Uses any interface
-  logic avail;
-
-  always @(posedge a.clk) // the clk signal from the interface
-    a.gnt <= a.req & avail // the gnt and req signals in the interface
-
-  always @(a.start)
-    a.slaveRead();
-//    ^^^^^^^^^ entity.name.function.sv
+module controller (interface c);
+  initial begin
+    c.issue(8'h1F);
+//    ^^^^^ entity.name.function.sv
+    @(posedge c.clk) c.drain;
+  end
 endmodule
 
-module cpuMod(interface b);
-  enum {read, write} instr;
-  logic [7:0] raddr;
-
-  always @(posedge b.clk)
-    if (instr == read)
-      b.masterRead(raddr); // call the Interface method
-endmodule
-
-module top;
-  logic clk = 0;
-  simple_bus sb_intf(clk); // Instantiate the interface
-  memMod mem(sb_intf);
-  cpuMod cpu(sb_intf);
+module cmd_top;
+  logic clk;
+  cmd_if ch (clk);
+  controller ctl (ch);
 endmodule
 
 
-// 25.7.2 Example of using tasks in modports
-interface simple_bus (input logic clk); // Define the interface
-  logic req, gnt;
-  logic [7:0] addr, data;
-  logic [1:0] mode;
-  logic start, rdy;
+// A modport lists the interface tasks that a module connected to it may call
+interface reg_if (input logic clk);
+  logic [15:0] addr, data;
+  logic we;
 
-  modport slave (input req, addr, mode, start, clk,
-    output gnt, rdy,
-    ref data,
-    import slaveRead, slaveWrite);
+  task write_reg(input logic [15:0] a, d);
+  endtask
+
+  task read_reg(input logic [15:0] a);
+  endtask
+
+  task reset_all;
+  endtask
+
+  task snapshot;
+  endtask
+
+  modport cpu (input clk, output addr, we, ref data,
+    import write_reg, read_reg);
 //  ^^^^^^ keyword.control.import.sv
 //         ^^^^^^^^^ entity.name.function.sv
-//                    ^^^^^^^^^^ entity.name.function.sv
+//                    ^^^^^^^^ entity.name.function.sv
+  modport debugger (input clk, addr, data, import reset_all, snapshot);
+endinterface : reg_if
 
-  modport master(input gnt, rdy, clk,
-    output req, addr, mode, start,
-    ref data,
-    import masterRead, masterWrite);
-
-  task masterRead(input logic [7:0] raddr); // masterRead method
-  endtask
-
-  task slaveRead; // slaveRead method
-  endtask
-
-  task masterWrite(input logic [7:0] waddr);
-  endtask
-
-  task slaveWrite;
-  endtask
-endinterface: simple_bus
-
-module memMod(interface a); // Uses just the interface
-  logic avail;
-  always @(posedge a.clk) // the clk signal from the interface
-    a.gnt <= a.req & avail; // the gnt and req signals in the interface
-
-  always @(a.start)
-    if (a.mode[0] == 1'b0)
-      a.slaveRead();
-//      ^^^^^^^^^ entity.name.function.sv
+module cpu_core (interface bus);
+  always @(posedge bus.clk)
+    if (bus.we)
+      bus.write_reg(bus.addr, 16'h00FF);
+//        ^^^^^^^^^ entity.name.function.sv
     else
-      a.slaveWrite();
+      bus.read_reg(bus.addr);
 endmodule
 
-module cpuMod(interface b);
-  enum {read, write} instr;
-  logic [7:0] raddr = $random();
-  always @(posedge b.clk)
-    if (instr == read)
-      b.masterRead(raddr); // call the Interface method
-    else
-      b.masterWrite(raddr);
-endmodule
+module jtag (interface j);
+  initial j.snapshot();
+endmodule : jtag
 
-module omniMod( interface b);
-endmodule: omniMod
-
-module top;
+module reg_top;
   logic clk = 0;
-  simple_bus sb_intf(clk); // Instantiate the interface
-  memMod mem(sb_intf.slave); // only has access to the slave tasks
-  cpuMod cpu(sb_intf.master); // only has access to the master tasks
-  omniMod omni(sb_intf); // has access to all master and slave tasks
+  reg_if r (clk);
+  jtag full (r); // no modport, so every task is visible
+  cpu_core core (r.cpu);
+  jtag dbg (r.debugger);
 endmodule
 
 
-// 25.7.3 Example of exporting tasks and functions
-interface simple_bus (input logic clk); // Define the interface
-  logic req, gnt;
-  logic [7:0] addr, data;
-  logic [1:0] mode;
-  logic start, rdy;
-  modport slave( input req, addr, mode, start, clk,
-    output gnt, rdy,
-    ref data,
-    export Read,
-//  ^^^^^^ keyword.control.export.sv
-//         ^^^^ entity.name.function.sv
-      Write);
-//    ^^^^^ entity.name.function.sv
-  modport master(input gnt, rdy, clk,
-    output req, addr, mode, start,
-    ref data,
-    import task Read(input logic [7:0] raddr),
-//         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ meta.task-prototype.sv
+// A task that a modport exports is defined in the module connected to it
+interface irq_if (input logic clk);
+  logic [3:0] line;
+  modport raiser (output line, input clk,
+    import task Service(input logic [3:0] which),
 //  ^^^^^^ keyword.control.import.sv
 //         ^^^^ storage.type.task.sv
-//              ^^^^ entity.name.function.sv
-//                   ^^^^^ storage.modifier.input.sv
-//                         ^^^^^ entity.name.type.sv
-//                               ^^^^^ meta.dimension.sv
-    task Write(input logic [7:0] waddr));
-//  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ meta.task-prototype.sv
-endinterface: simple_bus
+//         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ meta.task-prototype.sv
+//              ^^^^^^^ entity.name.function.sv
+//                      ^^^^^ storage.modifier.input.sv
+//                            ^^^^^ entity.name.type.sv
+//                                  ^^^^^ meta.dimension.sv
+    task Mask(input logic [3:0] bits));
+//  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ meta.task-prototype.sv
+  modport handler (input line, clk,
+    export Service,
+//  ^^^^^^ keyword.control.export.sv
+//         ^^^^^^^ entity.name.function.sv
+      Mask);
+//    ^^^^ entity.name.function.sv
+endinterface : irq_if
 
-module memMod(interface a); // Uses just the interface keyword
-  logic avail;
+module device (interface d);
+  always @(posedge d.clk)
+    if (d.line != 0) d.Service(d.line);
+    else d.Mask(4'hF);
+endmodule
 
-  task a.Read; // Read method
+module isr (interface h);
+  int served;
+
+  task h.Service; // called by the device through the interface
 //     ^ variable.other.sv
-//       ^^^^ entity.name.function.sv
+//       ^^^^^^^ entity.name.function.sv
+    served++;
   endtask
 
-  task a.Write;
+  task h.Mask;
   endtask
 endmodule
 
-module cpuMod(interface b);
-  enum {read, write} instr;
-  logic [7:0] raddr;
-  always @(posedge b.clk)
-    if (instr == read)
-      b.Read(raddr); // call the slave method via the interface
-    else
-      b.Write(raddr);
-endmodule
-
-module top;
-  logic clk = 0;
-  simple_bus sb_intf(clk); // Instantiate the interface
-  memMod mem(sb_intf.slave); // exports the Read and Write tasks
-  cpuMod cpu(sb_intf.master); // imports the Read and Write tasks
+module irq_top;
+  logic clk;
+  irq_if bus (clk);
+  isr h0 (bus.handler);
+  device dev (bus.raiser);
 endmodule
 
 
-// 25.7.4 Example of multiple task exports
-interface simple_bus (input logic clk); // Define the interface
-  logic req, gnt;
-  logic [7:0] addr, data;
-  logic [1:0] mode;
-  logic start, rdy;
-  int slaves = 0;
+// Several modules export one task, and a call runs it in each of them at once
+interface lane_if (input logic clk);
+  logic [31:0] word;
+  int ready_count;
 
-  // tasks executed concurrently as a fork-join block
-  extern forkjoin task countSlaves();
+  // every lane runs these together, as the branches of a fork-join
+  extern forkjoin task countReady();
 //^^^^^^ storage.modifier.extern.sv
 //       ^^^^^^^^ storage.modifier.forkjoin.sv
 //                ^^^^ storage.type.task.sv
-//                     ^^^^^^^^^^^ entity.name.function.sv
-  extern forkjoin task Read (input logic [7:0] raddr);
-  extern forkjoin task Write (input logic [7:0] waddr);
+//                     ^^^^^^^^^^ entity.name.function.sv
+  extern forkjoin task Fetch (input int slot);
+  extern forkjoin task Flush (input int slot);
 
-  modport slave (input req,addr, mode, start, clk,
-    output gnt, rdy,
-    ref data, slaves,
-    export Read, Write, countSlaves);
+  modport sched (input clk, ref word,
+    import task Fetch(input int slot),
+    task Flush(input int slot));
 
-  modport master ( input gnt, rdy, clk,
-    output req, addr, mode, start,
-    ref data,
-    import task Read(input logic [7:0] raddr),
-    task Write(input logic [7:0] waddr));
+  modport lane (input clk, ref word, ready_count,
+    export countReady, Fetch, Flush);
 
   initial begin
-    slaves = 0;
-    countSlaves;
-    $display ("number of slaves = %d", slaves);
+    #1 countReady;
+    if (ready_count < 2) $warning("only %0d lanes", ready_count);
   end
-endinterface: simple_bus
+endinterface : lane_if
 
-module memMod #(parameter int minaddr=0, maxaddr=0;) (interface a);
-  logic avail = 1;
-  logic [7:0] mem[255:0];
+module lane_unit #(parameter int Id = 0, Depth = 4) (interface l);
+  logic [31:0] slots [Depth];
+  bit pending;
 
-  task a.countSlaves();
-    a.slaves++;
+  task l.countReady();
+    l.ready_count += 1;
   endtask
 
-  task a.Read(input logic [7:0] raddr); // Read method
-    if (raddr >= minaddr && raddr <= maxaddr) begin
-      avail = 0;
-      #10 a.data = mem[raddr];
-      avail = 1;
-    end
+  task l.Flush(input int slot); // clears one slot
+    if (slot / Depth == Id) slots[slot % Depth] = '0;
   endtask
 
-  task a.Write(input logic [7:0] waddr); // Write method
-    if (waddr >= minaddr && waddr <= maxaddr) begin
-      avail = 0;
-      #10 mem[waddr] = a.data;
-        avail = 1;
+  task l.Fetch(input int slot); // reads one slot
+    if (slot / Depth == Id) begin
+      pending = 1;
+      #2 l.word = slots[slot % Depth];
+      pending = 0;
     end
   endtask
 endmodule
 
-module cpuMod(interface b);
-  typedef enum {read, write} instr;
-  instr inst;
-  logic [7:0] raddr;
-  integer seed;
+module scheduler (interface s);
+  typedef enum {FETCH, FLUSH} kind_e;
+  kind_e kind;
+  int slot;
 
-  always @(posedge b.clk) begin
-    inst = instr'($dist_uniform(seed, 0, 1));
-    raddr = $dist_uniform(seed, 0, 3);
-    if (inst == read) begin
-      $display("%t begin read %h @ %h", $time, b.data, raddr);
-      callr:b.Read(raddr);
-      $display("%t end read %h @ %h", $time, b.data, raddr);
+  always @(posedge s.clk) begin
+    slot = $urandom_range(7);
+    kind = kind_e'(slot & 1);
+    if (kind == FLUSH) begin
+      flush_it: s.Flush(slot);
+      $display("%t flushed slot %0d", $time, slot);
     end
     else begin
-      $display("%t begin write %h @ %h", $time, b.data, raddr);
-      b.data = raddr;
-      callw:b.Write(raddr);
-      $display("%t end write %h @ %h", $time, b.data, raddr);
+      fetch_it: s.Fetch(slot);
+      $display("%t slot %0d holds %h", $time, slot, s.word);
     end
   end
 endmodule
 
-module top;
+module lanes_top;
   logic clk = 0;
 
-  function void interrupt();
-    disable mem1.a.Read; // task via module instance
-    disable sb_intf.Write; // task via interface instance
-    if (mem1.avail == 0) $display ("mem1 was interrupted");
-    if (mem2.avail == 0) $display ("mem2 was interrupted");
+  lane_if link (clk);
+  lane_unit #(0) lane0 (link.lane);
+  lane_unit #(.Id(1)) lane1 (link.lane);
+  scheduler sch (link.sched);
+
+  function void halt();
+    disable link.Flush; // stops the call in every lane
+    disable lane0.l.Fetch; // stops only the call in lane0
+    if (lane1.pending) $display("lane1 was busy");
   endfunction
 
-  always #5 clk++;
-    initial begin
-      #28 interrupt();
-      #10 interrupt();
-      #100 $finish;
-    end
-
-  simple_bus sb_intf(clk);
-  memMod #(0, 127) mem1(sb_intf.slave);
-  memMod #(128, 255) mem2(sb_intf.slave);
-  cpuMod cpu(sb_intf.master);
+  always #5 clk = !clk;
+  initial begin
+    #40 halt();
+    #100 $finish;
+  end
 endmodule
 
 // Misc: extern function

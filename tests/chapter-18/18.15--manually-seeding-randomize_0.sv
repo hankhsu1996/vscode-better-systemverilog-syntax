@@ -1,22 +1,16 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+// An object seeds its own random number generator from a method other than new
 
-/*
-:name: manually_seeding_randomize_0
-:description: manually seeding randomize test
-:tags: 18.15
-*/
+class dice;
+    local int unsigned rolls;
+    rand bit [2:0] face;
+    constraint legal_c { face inside {[1:6]}; }
 
-class a;
-    rand int x;
-    function new (int seed);
-        this.srandom(seed);
+    function void restart(int unsigned s);
+//                ^^^^^^^ entity.name.function.sv
+        rolls = 0;
+        this.srandom(s * 7 + 1);
 //           ^^^^^^^ entity.name.function.sv
     endfunction
 endclass

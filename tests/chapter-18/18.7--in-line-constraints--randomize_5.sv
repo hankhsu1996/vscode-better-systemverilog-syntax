@@ -1,23 +1,13 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+// A restricted inline constraint, where the class has a member named like the local argument
 
-/*
-:name: in-line_constraints--randomize_5
-:description: in-line constraints test - randomize()
-:tags: 18.7
-*/
-
-class a;
-    rand int x;
-    int y = -1;
+class backoff;
+    rand int slots;
+    int ceiling = 2;
 endclass
 
-function int F(a obj, int y);
-    F = obj.randomize() with (x) { x > 0; x < y; };
+function int pick(backoff b, int ceiling);
+    pick = b.randomize() with (slots) { slots >= ceiling / 4; slots < ceiling; };
+//                       ^^^^ keyword.other.with.sv
 endfunction

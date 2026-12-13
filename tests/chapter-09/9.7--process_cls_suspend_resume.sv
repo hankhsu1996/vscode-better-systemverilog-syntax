@@ -1,49 +1,30 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+module lane_runner;
+  localparam int LANES = 4;
+  process lanes[] = new [LANES];
 
-/*
-:name: process_control
-:description: process control
-:tags: 9.7
-*/
-module process_tb ();
-  task automatic test (int N);
-    process job[] = new [N];
-
-    foreach(job[i])
-      fork
-        automatic int k = i;
-        begin
-          job[k] = process::self();
-          job[k].suspend();
-//               ^^^^^^^ entity.name.function.sv
-          $display("process %d", k);
-        end
-      join_none
-
-    foreach(job[i])
-      wait(job[i] != null);
-
-    foreach(job[i])
-      job[i].resume();
-//           ^^^^^^ entity.name.function.sv
-
-    job[1].await();
-//         ^^^^^ entity.name.function.sv
-
-    foreach(job[i])
-      if(job[i].status != process::FINISHED)
-        job[i].kill();
+  task automatic run_lane(int slot);
+    lanes[slot] = process::self();
+    repeat (slot + 2) #5;
+    $display("lane %0d done", slot);
   endtask
 
   initial begin
-    test(8);
-  end
+    foreach (lanes[n])
+      fork
+        automatic int id = n;
+        run_lane(id);
+      join_none
 
+    wait (lanes[1] != null);
+    lanes[1].suspend();
+//           ^^^^^^^ entity.name.function.sv
+    #40 lanes[1].resume();
+//               ^^^^^^ entity.name.function.sv
+    lanes[1].await();
+//           ^^^^^ entity.name.function.sv
+    if (lanes[0].status == process::WAITING)
+      lanes[0].kill();
+  end
 endmodule

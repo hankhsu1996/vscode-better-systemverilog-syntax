@@ -63,6 +63,6 @@ Some tests adapted from sv-tests have a `-sim` suffix or sit in a subfolder such
 
 Your contribution is licensed under the project's MIT license, as stated in [LICENSE](LICENSE). You keep the copyright in your work.
 
-A copyright notice or an `SPDX-License-Identifier` line in a test file is optional. You may add your own. Keep every notice that is already in a file.
+A copyright notice or an `SPDX-License-Identifier` line in a test file is optional. You may add your own. Keep every notice that is already in a file while the code it covers is still there.
 
-Tests adapted from [sv-tests](https://github.com/chipsalliance/sv-tests) contain code copyrighted by The SymbiFlow Authors under the ISC license, whose text is in [LICENSES/ISC.txt](LICENSES/ISC.txt). These tests keep the SymbiFlow notice. Changes made to them in this project are licensed under MIT.
+Tests adapted from [sv-tests](https://github.com/chipsalliance/sv-tests) contain code copyrighted by The SymbiFlow Authors under the ISC license, whose text is in [LICENSES/ISC.txt](LICENSES/ISC.txt). These tests keep the SymbiFlow notice while any of that code is left in them. Changes made to them in this project are licensed under MIT.

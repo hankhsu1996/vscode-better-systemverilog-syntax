@@ -1,58 +1,46 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
-
-/*
-:name: 22.6--ifdef-nested
-:description: Test
-:tags: 22.6
-:type: preprocessing
-*/
-module test(out);
-output out;
-`define wow
+module core_cfg;
+`define WITH_FPU
 //<------ keyword.control.define.sv
-`define nest_one
+`define FPU_DOUBLE
 //<------ keyword.control.define.sv
-`define second_nest
+`define CACHE_WRITEBACK
 //<------ keyword.control.define.sv
-`define nest_two
+`define BOOT_ROM
 //<------ keyword.control.define.sv
-`ifdef wow
+`ifdef WITH_CACHE
 //<---- keyword.control.ifdef.sv
-  initial $display("wow is defined");
-  `ifdef nest_one
+  `ifdef CACHE_WRITEBACK
 //^^^^^^ keyword.control.ifdef.sv
-    initial $display("nest_one is defined");
-    `ifdef nest_two
-//  ^^^^^^ keyword.control.ifdef.sv
-      initial $display("nest_two is defined");
-    `else
-//  ^^^^^ keyword.control.else.sv
-      initial $display("nest_two is not defined");
-    `endif
-//  ^^^^^^ keyword.control.endif.sv
+    localparam bit WriteBack = 1;
   `else
 //^^^^^ keyword.control.else.sv
-    initial $display("nest_one is not defined");
+    localparam bit WriteBack = 0;
   `endif
 //^^^^^^ keyword.control.endif.sv
 `else
 //<----- keyword.control.else.sv
-  initial $display("wow is not defined");
-  `ifdef second_nest
+  `ifdef WITH_FPU
 //^^^^^^ keyword.control.ifdef.sv
-    initial $display("second_nest is defined");
+    `ifdef FPU_DOUBLE
+//  ^^^^^^ keyword.control.ifdef.sv
+      localparam int FpWidth = 64;
+    `else
+//  ^^^^^ keyword.control.else.sv
+      localparam int FpWidth = 32;
+    `endif
+//  ^^^^^^ keyword.control.endif.sv
   `else
 //^^^^^ keyword.control.else.sv
-    initial $display("second_nest is not defined");
+    localparam int FpWidth = 0;
   `endif
 //^^^^^^ keyword.control.endif.sv
+`endif
+//<------ keyword.control.endif.sv
+`ifdef BOOT_ROM
+//<---- keyword.control.ifdef.sv
+  logic [31:0] rom [256];
 `endif
 //<------ keyword.control.endif.sv
 endmodule

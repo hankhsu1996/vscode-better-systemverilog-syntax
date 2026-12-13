@@ -1,33 +1,18 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+module unpacked_assignments;
+  byte history [1:4];
+//             ^^^^^ meta.dimension.sv
+  byte snapshot [3:0];
+//              ^^^^^ meta.dimension.sv
 
-/*
-:name: array-unpacked-assignments
-:description: Test unpacked arrays assignments
-:tags: 7.6 7.4.2
-:type: simulation elaboration parsing
-*/
-module top ();
-
-int A [3:0];
-int B [0:3];
-
-initial begin
-  A[0] = 0;
-  A[1] = 1;
-  A[2] = 2;
-  A[3] = 3;
-
-  B = A;
-
-  $display(":assert: ((%d == 0) and (%d == 1) and (%d == 2) and (%d == 3))",
-    B[3], B[2], B[1], B[0]);
-end
-
+  initial begin
+    history[1] = 8;
+    history[4] = -2;
+    snapshot = history;
+//  ^^^^^^^^ variable.other.sv
+//           ^ keyword.operator.assignment.sv
+//             ^^^^^^^ variable.other.sv
+    $display("oldest %0d, newest %0d", snapshot[3], snapshot[0]);
+  end
 endmodule

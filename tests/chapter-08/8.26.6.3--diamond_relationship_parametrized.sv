@@ -1,35 +1,24 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+// Encoder#(int) and Encoder#(real) are two different interface classes, so
+// Bridge meets two copies of push and SYM and no diamond merges them.
 
-/*
-:name: diamond_relationship_parametrized
-:description: different specializations of an interface class are treated as unique interface class types
-:should_fail_because: different specializations of an interface class are treated as unique interface class types
-:tags: 8.26.6.3
-:type: simulation elaboration
-*/
-module class_tb ();
-  interface class ibase#(type T = logic);
-    pure virtual function void fn(T val);
+module codec_lib;
+  interface class Encoder #(type SYM = byte);
+    pure virtual function bit push(SYM s);
   endclass
 
-  interface class ic1 extends ibase#(bit);
-//                                   ^^^ entity.name.type.sv
-    pure virtual function void fn1();
+  interface class FloatLink extends Encoder#(real);
+//                                           ^^^^ entity.name.type.sv
+    pure virtual function int lanes();
   endclass
 
-  interface class ic2 extends ibase#(string);
-//                                   ^^^^^^ entity.name.type.sv
-    pure virtual function void fn2();
+  interface class WideLink extends Encoder#(int);
+//                                          ^^^ entity.name.type.sv
+    pure virtual task train();
   endclass
 
-  interface class ic3 extends ic1, ic2;
-    pure virtual function void fn3();
+  interface class Bridge extends WideLink, FloatLink;
+    pure virtual function void reset_all();
   endclass
 endmodule

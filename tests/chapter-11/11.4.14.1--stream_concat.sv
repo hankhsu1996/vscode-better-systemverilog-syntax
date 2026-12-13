@@ -1,29 +1,17 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+module stream_pack;
 
-/*
-:name: stream_concat
-:description: stream concatenation test
-:tags: 11.4.14.1
-*/
-module top();
-
-int a = {"A", "B", "C", "D"};
-int b = {"E", "F", "G", "H"};
-logic [63:0] c;
+shortint tag = {"o", "k"};
+int word = {"wx", "yz"};
+logic [47:0] framed;
 
 initial begin
-  c = {>> 8 {a, b}};
-//    ^^^^^^^^^^^^^ meta.concatenation.sv
-//     ^^ keyword.operator.stream.sv
-//        ^ constant.numeric.integer.sv
-//          ^^^^^^ meta.concatenation.sv meta.concatenation.sv
+  framed = {>> 16 {word, tag}};
+//         ^^^^^^^^^^^^^^^^^^^ meta.concatenation.sv
+//          ^^ keyword.operator.stream.sv
+//             ^^ constant.numeric.integer.sv
+//                ^^^^^^^^^^^ meta.concatenation.sv meta.concatenation.sv
 end
 
 endmodule

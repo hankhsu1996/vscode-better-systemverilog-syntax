@@ -1,30 +1,20 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+module regmap_exists;
+  int unsigned offset_of [string];
 
-/*
-:name: associative-arrays-exists
-:description: Test support of associative arrays methods (exists)
-:tags: 7.9.3 7.9
-:type: simulation elaboration parsing
-*/
-module top ();
+  function automatic int unsigned lookup(string name);
+    if (offset_of.exists(name))
+//                ^^^^^^ entity.name.function.sv
+      return offset_of[name];
+    return '1;
+  endfunction
 
-int map [ string ];
-
-initial begin
-  map[ "hello" ] = 1;
-  map[ "sad" ] = 2;
-  map[ "world" ] = 3;
-  $display(":assert: (%d == 1)", map.exists( "sad" ));
-//                                   ^^^^^^ entity.name.function.sv
-  $display(":assert: (%d == 0)", map.exists( "happy" ));
-//                                   ^^^^^^ entity.name.function.sv
-end
-
+  initial begin
+    offset_of["ctrl"] = 'h00;
+    if (!offset_of.exists("status"))
+//                 ^^^^^^ entity.name.function.sv
+      offset_of["status"] = 'h04;
+    $display("ctrl sits at %0h", lookup("ctrl"));
+  end
 endmodule

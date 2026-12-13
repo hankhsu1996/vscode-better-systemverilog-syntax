@@ -1,25 +1,18 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+// A randc variable is always solved first, so it may not be ordered with solve before
 
-/*
-:name: variable_ordering_1
-:description: variable ordering test
-:should_fail_because: randc vars are not allowed, they are always solved before any other
-:tags: 18.5.10
-:type: simulation elaboration
-*/
+class frame_cfg;
+  rand bit [1:0] kind;
+  randc byte unsigned length;
+//^^^^^ storage.modifier.randc.sv
 
-class a;
-    rand bit b1;
-    randc int b2;
-
-    constraint c1 { b1 -> b2 == 0; }
-    constraint c2 { solve b1 before b2; }
+  constraint order_c { solve kind before length; }
+//                     ^^^^^ keyword.control.solve.sv
+//                                ^^^^^^ keyword.control.before.sv
+//                                       ^^^^^^ variable.other.sv
+  constraint length_c {
+    kind == 2'b11 -> length == 0;
+    if (kind == 2'b00) length inside {[1:8]};
+  }
 endclass
-

@@ -1,35 +1,16 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+module regmap_next;
+  int unsigned offset_of [string];
+  string name;
 
-/*
-:name: associative-arrays-next
-:description: Test support of associative arrays methods (next)
-:tags: 7.9.6 7.9
-:type: simulation elaboration parsing
-*/
-module top ();
+  initial begin
+    offset_of["status"] = 'h04;
+    offset_of["ctrl"] = 'h00;
 
-int map [ string ];
-string s;
-int rc;
-
-initial begin
-  map[ "hello" ] = 1;
-  map[ "sad" ] = 2;
-  map[ "world" ] = 3;
-
-  rc = map.first( s );
-//         ^^^^^ entity.name.function.sv
-  $display(":assert: ((%d == 1) and ('%s' == 'hello'))", rc, s);
-  rc = map.next( s );
-//         ^^^^ entity.name.function.sv
-  $display(":assert: ((%d == 1) and ('%s' == 'sad'))", rc, s);
-end
-
+    for (int ok = offset_of.first(name); ok; ok = offset_of.next(name))
+//                          ^^^^^ entity.name.function.sv
+//                                                          ^^^^ entity.name.function.sv
+      $display("%s at %0h", name, offset_of[name]);
+  end
 endmodule

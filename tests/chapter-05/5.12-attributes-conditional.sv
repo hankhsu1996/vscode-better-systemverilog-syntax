@@ -1,24 +1,17 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+module attributes_conditional();
+  logic use_alt;
+  logic [3:0] main_val, alt_val, out_sel;
 
-/*
-:name: attributes-conditional
-:description: Assing attributes to a conditional operator
-:tags: 5.12
-*/
-
-module top();
-  bit a, b, c, d;
-
-  initial begin
-    a = b ? (* no_glitch *) c : d;
-//          ^^^^^^^^^^^^^^^ meta.attribute-instance.sv
+  always_comb begin
+    out_sel = use_alt ? (* glitch_free *) alt_val : main_val;
+//                    ^ keyword.operator.ternary.sv
+//                      ^^^^^^^^^^^^^^^^^ meta.attribute-instance.sv
+//                      ^^ punctuation.definition.attribute.begin.sv
+//                         ^^^^^^^^^^^ entity.other.attribute-name.sv
+//                                     ^^ punctuation.definition.attribute.end.sv
+//                                        ^^^^^^^ variable.other.sv
+//                                                ^ punctuation.separator.colon.sv
   end
-
 endmodule

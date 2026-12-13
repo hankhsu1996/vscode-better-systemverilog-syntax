@@ -1,19 +1,18 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
-
-/*
-:name: 22.5.1--define_expansion_13
-:description: Test
-:tags: 22.5.1
-:type: preprocessing
-*/
-`define MACRO2(a=5, b, c="C") initial $display(a,,b,,c);
-module top ();
-`MACRO2 (1, , 3)
+// Defaults for the first and the last of three macro arguments; the call
+// leaves out the middle one, which has no default
+`define POKE(addr=16'h40, value, note="poke") initial $fdisplay(1, note, addr, value);
+//           ^^^^ variable.other.sv
+//               ^ keyword.operator.assignment.sv
+//                ^^^^^^ constant.numeric.hex.sv
+//                        ^^^^^ variable.other.sv
+//                               ^^^^ variable.other.sv
+//                                   ^ keyword.operator.assignment.sv
+//                                    ^^^^^^ string.quoted.double.sv
+module packets ();
+`POKE (16'h80, , "init")
+//<----- meta.preprocessor.macro-name.sv
+//     ^^^^^^ constant.numeric.hex.sv
+//               ^^^^^^ string.quoted.double.sv
 endmodule

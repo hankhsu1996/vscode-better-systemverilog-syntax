@@ -59,9 +59,13 @@ module top();
         valid = 1;
     end
 
+    // stage_val follows the value through the pipeline, one increment per register
     property prop;
-        int x;
-        @(posedge clk) (valid, x = in) |-> ##4 (out == x + 4);
+        int stage_val;
+        @(posedge clk) (valid, stage_val = in) |->
+            ##1 (1, stage_val++)[*3] ##1 (out == stage_val + 1);
+//                  ^^^^^^^^^ variable.other.sv
+//                           ^^ keyword.operator.incdec.sv
     endproperty
 
     assert property (prop) else $error($sformatf("property check failed :assert: (False)"));

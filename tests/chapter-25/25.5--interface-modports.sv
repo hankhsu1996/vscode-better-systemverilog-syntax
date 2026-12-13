@@ -1,196 +1,139 @@
 // SYNTAX TEST "source-text.sv"
 
-interface i2;
-  wire a, b, c, d;
-  modport master (input a, b, output c, d);
+// Two modports in one declaration, each chosen in a module header
+interface hs_wires;
+  wire vld, dat, rdy, err;
+  modport src (output vld, dat, input rdy, err),
 //^^^^^^^ storage.type.modport.sv
-//        ^^^^^^ entity.name.type.sv
-//               ^ punctuation.section.group.begin.sv
-//                ^^^^^ storage.modifier.input.sv
-//                      ^ variable.other.sv
+//        ^^^ entity.name.type.sv
+//            ^ punctuation.section.group.begin.sv
+//             ^^^^^^ storage.modifier.output.sv
+//                    ^^^ variable.other.sv
 //                       ^ punctuation.separator.comma.sv
-//                         ^ variable.other.sv
-//                          ^ punctuation.separator.comma.sv
-//                            ^^^^^^ storage.modifier.output.sv
-//                                   ^ variable.other.sv
-//                                    ^ punctuation.separator.comma.sv
-//                                      ^ variable.other.sv
-//                                       ^ punctuation.section.group.end.sv
-  modport slave (output a, b, input c, d);
+//                         ^^^ variable.other.sv
+//                            ^ punctuation.separator.comma.sv
+//                              ^^^^^ storage.modifier.input.sv
+//                                    ^^^ variable.other.sv
+//                                       ^ punctuation.separator.comma.sv
+//                                         ^^^ variable.other.sv
+//                                            ^ punctuation.section.group.end.sv
+          dst (input vld, dat, output rdy, err);
+//        ^^^ entity.name.type.sv
 endinterface
 
-module m (i2.master i);
-//        ^^ entity.name.type.interface.sv
-//           ^^^^^^ entity.name.type.sv
-//                  ^ variable.other.sv
+module sink_end (hs_wires.dst rx);
 endmodule
 
-module s (i2.slave i);
+module source_end (hs_wires.src tx);
+//                 ^^^^^^^^ entity.name.type.interface.sv
+//                          ^^^ entity.name.type.sv
+//                              ^^ variable.other.sv
 endmodule
 
-module top;
-  i2 i();
-  m u1(.i(i));
-  s u2(.i(i));
+module hs_pair;
+  hs_wires w ();
+  sink_end u_sink (.rx(w));
+  source_end u_src (.tx(w));
 endmodule
 
 
-// 25.5.1 Example of named port bundle
-interface simple_bus (input logic clk); // Define the interface
-  logic req, gnt;
-  logic [7:0] addr, data;
-  logic [1:0] mode;
-  logic start, rdy;
+// One interface, with its modport chosen in the module header, at the
+// instance, or not at all
+interface fifo_if (input logic ck);
+  logic push, pop, full, empty;
+  logic [7:0] wdata, rdata;
+  logic [3:0] level;
 
-  modport slave (
-    input req, addr, mode, start, clk,
-    output gnt, rdy,
-    ref data
+  modport producer (
+    input full, level, ck,
+    output push, wdata,
+    ref rdata
   );
 
-  modport master(
-    input gnt, rdy, clk,
-    output req, addr, mode, start,
-    ref data
-  );
-endinterface: simple_bus
+  modport consumer(input empty, rdata, ck,
+    output pop,
+    ref level);
+endinterface : fifo_if
 
-
-module memMod (simple_bus.slave a); // interface name and modport name
-  logic avail;
-  always @(posedge a.clk) // the clk signal from the interface
-    a.gnt <= a.req & avail; // the gnt and req signal in the interface
+module writer (fifo_if.producer w); // chosen in the header
+  logic [7:0] next;
+  always @(posedge w.ck)
+    w.push <= !w.full && next != 0;
 endmodule
 
-module cpuMod (simple_bus.master b);
+module reader (fifo_if r); // chosen at the instance
+  always @(posedge r.ck) r.pop <= !r.empty;
 endmodule
 
-module top;
-  logic clk = 0;
-  simple_bus sb_intf(clk); // Instantiate the interface
-  initial repeat(10) #10 clk++;
-  memMod mem(.a(sb_intf)); // Connect the interface to the module instance
-  cpuMod cpu(.b(sb_intf));
+module monitor (interface m); // any interface, with any modport
+//              ^^^^^^^^^ storage.type.interface.sv
+//                        ^ variable.other.sv
 endmodule
 
-
-// 25.5.2 Example of connecting port bundle
-interface simple_bus (input logic clk); // Define the interface
-  logic req, gnt;
-  logic [7:0] addr, data;
-  logic [1:0] mode;
-  logic start, rdy;
-  modport slave (input req, addr, mode, start, clk,
-    output gnt, rdy,
-    ref data);
-  modport master(input gnt, rdy, clk,
-    output req, addr, mode, start,
-    ref data);
-endinterface: simple_bus
-
-module memMod(simple_bus a); // Uses just the interface name
-  logic avail;
-  always @(posedge a.clk) // the clk signal from the interface
-    a.gnt <= a.req & avail; // the gnt and req signal in the interface
-endmodule
-
-module cpuMod(simple_bus b);
-endmodule
-
-module top;
-  logic clk = 0;
-  simple_bus sb_intf(clk); // Instantiate the interface
-  initial repeat(10) #10 clk++;
-  memMod mem(sb_intf.slave); // Connect the modport to the module instance
-//                   ^^^^^ variable.other.sv
-  cpuMod cpu(sb_intf.master);
+module fifo_top;
+  logic ck = 1;
+  fifo_if q0 (ck), q1 (ck);
+  initial repeat (12) #3 ck = ~ck;
+  writer wr (.w(q0));
+  reader rd (q0.consumer);
+//              ^^^^^^^^ variable.other.sv
+  monitor mon (q1.producer);
 endmodule
 
 
-// 25.5.3 Example of connecting port bundle to generic interface
-interface simple_bus (input logic clk); // Define the interface
-  logic req, gnt;
-  logic [7:0] addr, data;
-  logic [1:0] mode;
-  logic start, rdy;
-  modport slave (input req, addr, mode, start, clk,
-    output gnt, rdy,
-    ref data);
-  modport master(input gnt, rdy, clk,
-    output req, addr, mode, start,
-    ref data);
-endinterface: simple_bus
-
-module memMod(interface a); // Uses just the interface
-//            ^^^^^^^^^ storage.type.interface.sv
-//                      ^ variable.other.sv
-  logic avail;
-  always @(posedge a.clk) // the clk signal from the interface
-    a.gnt <= a.req & avail; // the gnt and req signal in the interface
-endmodule
-
-module cpuMod(interface b);
-endmodule
-
-module top;
-  logic clk = 0;
-  simple_bus sb_intf(clk); // Instantiate the interface
-  memMod mem(sb_intf.slave); // Connect the modport to the module instance
-  cpuMod cpu(sb_intf.master);
-endmodule
-
-
-// 25.5.4 Modport expressions
-interface I;
-  logic [7:0] r;
-  const int x=1;
-  bit R;
-  modport A (output .P(r[3:0]), input .Q(x), R);
-//                  ^ punctuation.definition.named-port-connection.sv
-//                   ^ variable.other.sv
-//                     ^ variable.other.sv
-//                      ^^^^^ meta.dimension.sv
-//                                    ^ punctuation.definition.named-port-connection.sv
-//                                     ^ variable.other.sv
-//                                       ^ variable.other.sv
-//                                           ^ variable.other.sv
-  modport B (output .P(r[7:4]), input .Q(2), R);
+// A modport port can name an expression of the interface's signals
+interface cfg_if;
+  logic [31:0] regs;
+  int ones_lo, ones_hi;
+  bit valid;
+  modport low (output .Ones(ones_lo), input .Data(regs[15:0]), valid);
+//                    ^ punctuation.definition.named-port-connection.sv
+//                     ^^^^ variable.other.sv
+//                          ^^^^^^^ variable.other.sv
+//                                          ^ punctuation.definition.named-port-connection.sv
+//                                           ^^^^ variable.other.sv
+//                                                ^^^^ variable.other.sv
+//                                                    ^^^^^^ meta.dimension.sv
+//                                                             ^^^^^ variable.other.sv
+  modport high (output .Ones(ones_hi), input .Data(regs[31:16]), valid);
 endinterface
 
-module M ( interface i);
-  initial i.P = i.Q;
+module popcount (interface p);
+  always_comb p.Ones = p.valid ? $countones(p.Data) : 0;
 endmodule
 
-module top;
-  I i1 ();
-  M u1 (i1.A);
-  M u2 (i1.B);
-  initial #1 $display("%b", i1.r); // displays 00100001
+module counter_top;
+  cfg_if c ();
+  popcount pc_lo (c.low);
+  popcount pc_hi (c.high);
+  initial begin
+    c.valid = 1;
+    c.regs = 32'h0003_00FF;
+    #1 $display("%0d %0d", c.ones_lo, c.ones_hi); // prints 8 2
+  end
 endmodule
 
 
-// 25.5.5 Clocking blocks and modports
-interface A_Bus( input logic clk );
-  wire req, gnt;
-  wire [7:0] addr, data;
+// A modport can name a clocking block
+interface spi_if (input logic sclk);
+  wire cs_n, mosi, miso;
+  wire [3:0] dq;
 
-  clocking sb @(posedge clk);
+  modport device (input sclk, cs_n, mosi,
+    output miso,
+    inout dq);
+
+  clocking drv_cb @(negedge sclk);
 //^^^^^^^^ storage.type.clocking.sv
-//         ^^ variable.other.sv
-    input gnt;
-    output req, addr;
-    inout data;
-    property p1; req ##[1:3] gnt; endproperty
+//         ^^^^^^ variable.other.sv
+    output cs_n, mosi;
+    input miso;
+    inout dq;
+    property frame; $fell(cs_n) |-> ##8 $rose(cs_n); endproperty
   endclocking
 
-  modport DUT ( input clk, req, addr, // Device under test modport
-    output gnt,
-    inout data );
-  modport STB ( clocking sb ); // synchronous testbench modport
-//              ^^^^^^^^ keyword.other.clocking.sv
-//                       ^^ variable.other.sv
-
-  modport TB ( input gnt, // asynchronous testbench modport
-    output req, addr,
-    inout data );
+  modport tb_direct (output cs_n, mosi, input miso, inout dq);
+  modport tb_clocked (clocking drv_cb);
+//                    ^^^^^^^^ keyword.other.clocking.sv
+//                             ^^^^^^ variable.other.sv
 endinterface

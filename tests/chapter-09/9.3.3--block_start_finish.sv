@@ -1,32 +1,33 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+module fork_finish;
+  logic req, ack;
+  logic [7:0] data;
 
-/*
-:name: block_start_finish
-:description: block start finish check
-:tags: 9.3.3
-*/
-module block_tb ();
-  reg [3:0] a = 0;
   initial begin
     fork
-      #200 a = 'h1;
-      #150 a = 'h2;
-      #100 a = 'h3;
-      #50  a = 'h4;
+//  ^^^^ keyword.control.fork.sv
+      #30 req = 1'b1;
+//    ^ punctuation.definition.delay.sv
+//     ^^ constant.numeric.integer.sv
+      #5  data = 8'h3c;
+      begin
+//    ^^^^^ keyword.control.begin.sv
+        #12 ack = 1'b0;
+        #40 ack = 1'b1;
+      end
+//    ^^^ keyword.control.end.sv
     join
-
+//  ^^^^ keyword.control.join.sv
+    // The block above finishes with its slowest branch, at time 52
     fork
-      #200 a = 'h5;
-      #150 a = 'h6;
-      #100 a = 'h7;
-      #50  a = 'h8;
+//  ^^^^ keyword.control.fork.sv
+      #8 req = 1'b0;
+      #8 data = 'h00;
+//    ^ punctuation.definition.delay.sv
+//       ^^^^ variable.other.sv
+//              ^^^^ constant.numeric.hex.sv
     join
+//  ^^^^ keyword.control.join.sv
   end
 endmodule

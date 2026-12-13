@@ -1,23 +1,12 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+// A restricted inline constraint, whose identifier list stands in parentheses after with
 
-/*
-:name: in-line_constraints--randomize_3
-:description: in-line constraints test - randomize()
-:tags: 18.7
-*/
-
-class a;
-    rand int x;
+class credit;
+    rand int amount;
 endclass
 
-function int F(a obj, int y);
-    F = obj.randomize() with (x) { x > 0; x < y; };
-//                      ^^^^ keyword.other.with.sv
+function int grant(credit c, int limit);
+    grant = c.randomize() with (amount) { amount != 0; amount <= limit; };
+//                        ^^^^ keyword.other.with.sv
 endfunction

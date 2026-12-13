@@ -16,26 +16,26 @@
 import uvm_pkg::*;
 `include "uvm_macros.svh"
 
-class a1;
-    rand int x;
+class slot;
+    rand int start;
 endclass
 
-class a2;
-    int x, y;
+class planner;
+    int budget, start;
 
-    task do_randomize(a1 obj, int x, int z);
-        int result;
-        /* In the line below x should be a member of class a1 */
-        result = obj.randomize() with {x > 0; x < y + z;};
-//                               ^^^^ keyword.other.with.sv
+    task place(int used, slot s, int start);
+        bit ok;
+        /* start below is the member of slot, not the argument or the member of planner */
+        ok = s.randomize() with {start + used <= budget; start >= 0;};
+//                         ^^^^ keyword.other.with.sv
     endtask
 endclass
 
 class env extends uvm_env;
 
-  a1 obj1 = new;
-  a2 obj2 = new;
-  int z;
+  slot s = new;
+  planner p = new;
+  int used;
 
   function new(string name, uvm_component parent = null);
     super.new(name, parent);
@@ -44,14 +44,14 @@ class env extends uvm_env;
   task run_phase(uvm_phase phase);
     phase.raise_objection(this);
     begin
-      obj2.x = -20;
-      obj2.y = 5;
-      z = 10;
-      obj2.do_randomize(obj1, -20, z);
-      if(obj1.x > 0 && obj1.x < obj2.y + z) begin
-        `uvm_info("RESULT", $sformatf("obj1.x = %0d obj2.x = %0d obj2.y = %0d SUCCESS", obj1.x, obj2.x, obj2.y), UVM_LOW);
+      p.start = -8;
+      p.budget = 30;
+      used = 12;
+      p.place(used, s, -8);
+      if(s.start >= 0 && s.start + used <= p.budget) begin
+        `uvm_info("RESULT", $sformatf("s.start = %0d p.start = %0d p.budget = %0d SUCCESS", s.start, p.start, p.budget), UVM_LOW);
       end else begin
-        `uvm_error("RESULT", $sformatf("obj1.x = %0d obj2.x = %0d obj2.y = %0d FAILED", obj1.x, obj2.x, obj2.y));
+        `uvm_error("RESULT", $sformatf("s.start = %0d p.start = %0d p.budget = %0d FAILED", s.start, p.start, p.budget));
       end
     end
     phase.drop_objection(this);

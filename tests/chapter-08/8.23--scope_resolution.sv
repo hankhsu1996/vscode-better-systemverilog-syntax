@@ -1,33 +1,22 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
-
-/*
-:name: scope_resolution
-:description: access static method using scope resolution operator
-:tags: 8.23
-*/
-module class_tb ();
-  class test_cls;
-    static int id = 0;
+module serial_numbers;
+  class Serial;
+    static bit [15:0] last = 16'h0100;
 //  ^^^^^^ storage.modifier.static.sv
-    static function int next_id();
+    static function bit [15:0] mint(int step);
 //  ^^^^^^ storage.modifier.static.sv
-      ++id;
-      next_id = id;
+      repeat (step) ++last;
+      mint = last;
     endfunction
   endclass
 
   initial begin
-    $display(test_cls::next_id());
-//           ^^^^^^^^ entity.name.namespace.sv
-//                   ^^ punctuation.separator.scope-resolution.sv
-//                     ^^^^^^^ entity.name.function.sv
-    $display(test_cls::next_id());
+    bit [15:0] first_sn;
+    first_sn = Serial::mint(4);
+    $display("%h then %h", first_sn, Serial::mint(1));
+//                                   ^^^^^^ entity.name.namespace.sv
+//                                         ^^ punctuation.separator.scope-resolution.sv
+//                                           ^^^^ entity.name.function.sv
   end
 endmodule

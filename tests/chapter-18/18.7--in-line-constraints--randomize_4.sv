@@ -16,24 +16,24 @@
 import uvm_pkg::*;
 `include "uvm_macros.svh"
 
-class a;
-    rand int x;
+class credit;
+    rand int amount;
 endclass
 
-function int F(a obj, int y);
-    F = obj.randomize() with (x) { x > 0; x < y; };
-//                      ^^^^ keyword.other.with.sv
-//                           ^ punctuation.section.group.begin.sv
-//                            ^ variable.other.sv
-//                             ^ punctuation.section.group.end.sv
-//                               ^ punctuation.section.braces.begin.sv
-//                                               ^ punctuation.section.braces.end.sv
+function int grant(credit c, int limit);
+    grant = c.randomize() with (amount) { amount != 0; amount <= limit; };
+//                        ^^^^ keyword.other.with.sv
+//                             ^ punctuation.section.group.begin.sv
+//                              ^^^^^^ variable.other.sv
+//                                    ^ punctuation.section.group.end.sv
+//                                      ^ punctuation.section.braces.begin.sv
+//                                                                      ^ punctuation.section.braces.end.sv
 endfunction
 
 class env extends uvm_env;
 
-  a obj = new;
-  int y;
+  credit c = new;
+  int limit;
 
   function new(string name, uvm_component parent = null);
     super.new(name, parent);
@@ -42,12 +42,12 @@ class env extends uvm_env;
   task run_phase(uvm_phase phase);
     phase.raise_objection(this);
     begin
-      y = 10;
-      F(obj, y);
-      if(obj.x > 0 && obj.x < y) begin
-        `uvm_info("RESULT", $sformatf("obj.x = %0d y = %0d SUCCESS", obj.x, y), UVM_LOW);
+      limit = 25;
+      grant(c, limit);
+      if(c.amount != 0 && c.amount <= limit) begin
+        `uvm_info("RESULT", $sformatf("c.amount = %0d limit = %0d SUCCESS", c.amount, limit), UVM_LOW);
       end else begin
-        `uvm_error("RESULT", $sformatf("obj.x = %0d y = %0d FAILED", obj.x, y));
+        `uvm_error("RESULT", $sformatf("c.amount = %0d limit = %0d FAILED", c.amount, limit));
       end
     end
     phase.drop_objection(this);

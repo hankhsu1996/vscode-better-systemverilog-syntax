@@ -1,31 +1,18 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
+module instr_pack;
 
-/*
-:name: unpack_stream_sim
-:description: stream unpack simulation test
-:type: simulation elaboration parsing
-:tags: 11.4.14.3
-*/
-module top();
-
-int a = 1;
-int b = 2;
-int c = 3;
+byte opcode = 8'h2c;
+shortint addr = 16'h01f0;
+shortint imm = -5;
 
 initial begin
-  bit [95:0] d = {<< 32 {a, b, c}};
-//               ^^^^^^^^^^^^^^^^^ meta.concatenation.sv
-//                ^^ keyword.operator.stream.sv
-//                   ^^ constant.numeric.integer.sv
-//                      ^^^^^^^^^ meta.concatenation.sv meta.concatenation.sv
-  $display(":assert: (((%d << 64) + (%d << 32) + %d) == %d)", c, b, a, d);
+  bit [39:0] instr = {<< 8 {opcode, addr, imm}};
+//                   ^^^^^^^^^^^^^^^^^^^^^^^^^^ meta.concatenation.sv
+//                    ^^ keyword.operator.stream.sv
+//                       ^ constant.numeric.integer.sv
+//                         ^^^^^^^^^^^^^^^^^^^ meta.concatenation.sv meta.concatenation.sv
+  $display("opcode %h addr %h imm %h packed as %h", opcode, addr, imm, instr);
 end
 
 endmodule

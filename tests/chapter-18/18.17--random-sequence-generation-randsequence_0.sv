@@ -1,50 +1,36 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
-
-/*
-:name: random_sequence_generation_randsequence_0
-:description: randsequence test
-:type: simulation elaboration parsing
-:tags: 18.17
-*/
-
-function int F();
-    int x;
-    randsequence( main )
+function int build_word();
+    int acc;
+    randsequence( word )
 //  ^^^^^^^^^^^^ keyword.control.randsequence.sv
 //              ^ punctuation.section.group.begin.sv
 //                ^^^^ variable.other.sv
 //                     ^ punctuation.section.group.end.sv
-        main : first second done;
+        word : stem vowel coda;
 //      ^^^^ variable.other.sv
 //           ^ punctuation.separator.colon.sv
-//             ^^^^^ variable.other.sv
-//                   ^^^^^^ variable.other.sv
-//                          ^^^^ variable.other.sv
-//                              ^ punctuation.terminator.semicolon.sv
-        first : { x = x + 1; };
-//      ^^^^^ variable.other.sv
-//            ^ punctuation.separator.colon.sv
-//                ^ variable.other.sv
-//                    ^ variable.other.sv
-//                        ^ constant.numeric.integer.sv
-        second : { x = x + 2; };
-        done : { x = x + 3; };
+//             ^^^^ variable.other.sv
+//                  ^^^^^ variable.other.sv
+//                        ^^^^ variable.other.sv
+//                            ^ punctuation.terminator.semicolon.sv
+        coda : { acc = acc * 10 + 4; };
+        stem : { acc = acc * 10 + 1; };
+//      ^^^^ variable.other.sv
+//           ^ punctuation.separator.colon.sv
+//               ^^^ variable.other.sv
+//                     ^^^ variable.other.sv
+//                           ^^ constant.numeric.integer.sv
+        vowel : { acc = acc * 10 + 7; };
     endsequence
 //  ^^^^^^^^^^^ keyword.control.endsequence.sv
-    return x;
+    return acc;
 endfunction
 
 module top;
-   int x;
+   int code;
    initial begin
-      x = F();
-      $display(":assert: (6 == %d)", x);
+      code = build_word();
+      $display("word code %0d", code);
    end
 endmodule

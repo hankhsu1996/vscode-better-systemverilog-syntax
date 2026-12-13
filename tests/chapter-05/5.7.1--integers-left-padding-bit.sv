@@ -1,29 +1,20 @@
 // SYNTAX TEST "source-text.sv"
-//
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
 
-
-/*
-:name: integers-left-padding-bit
-:description: Automatic left padding of literal numbers using single-bit value
-:tags: 5.7.1
-*/
-module top();
-  logic [15:0] a, b, c, d;
+// A single-bit literal without a base or size fills every bit of the target.
+module integers_left_padding_bit();
+  logic [31:0] mask;
+  logic [5:0]  count;
+  logic [7:0]  bus, shadow;
 
   initial begin
-    a = '0; // sets all 16 bits to 0
-//      ^^ constant.numeric.unbased-unsized.sv
-    b = '1; // sets all 16 bits to 1
-//      ^^ constant.numeric.unbased-unsized.sv
-    c = 'x; // sets all 16 bits to x
-//      ^^ constant.numeric.unbased-unsized.sv
-    d = 'z; // sets all 16 bits to z
-//      ^^ constant.numeric.unbased-unsized.sv
+    bus = 'z;
+//        ^^ constant.numeric.unbased-unsized.sv
+    count = 'x;
+//          ^^ constant.numeric.unbased-unsized.sv
+    mask = '1;
+//         ^^ constant.numeric.unbased-unsized.sv
+    shadow = mask[7:0] & '0;
+//                     ^ keyword.operator.bitwise.sv
+//                       ^^ constant.numeric.unbased-unsized.sv
   end
-
 endmodule

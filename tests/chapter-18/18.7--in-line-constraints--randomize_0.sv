@@ -16,14 +16,15 @@
 import uvm_pkg::*;
 `include "uvm_macros.svh"
 
-class a;
-    rand bit [7:0] x, y, z;
-    constraint c { z == x + y; }
+class window;
+    rand bit [7:0] lo, hi;
+    rand bit [3:0] step;
+    constraint order_c { hi > lo + step; }
 endclass
 
 class env extends uvm_env;
 
-  a obj = new;
+  window obj = new;
 
   function new(string name, uvm_component parent = null);
     super.new(name, parent);
@@ -32,18 +33,18 @@ class env extends uvm_env;
   task run_phase(uvm_phase phase);
     phase.raise_objection(this);
     begin
-      obj.randomize() with { x < y; };
+      obj.randomize() with { lo >= step; };
 //                    ^^^^ keyword.other.with.sv
 //                         ^ punctuation.section.braces.begin.sv
-//                           ^ variable.other.sv
-//                             ^ keyword.operator.relational.sv
-//                               ^ variable.other.sv
-//                                ^ punctuation.terminator.semicolon.sv
-//                                  ^ punctuation.section.braces.end.sv
-      if(obj.z == obj.x + obj.y && obj.x < obj.y) begin
-        `uvm_info("RESULT", $sformatf("obj.x = %0d obj.y = %0d obj.z = %0d SUCCESS", obj.x, obj.y, obj.z), UVM_LOW);
+//                           ^^ variable.other.sv
+//                              ^^ keyword.operator.relational.sv
+//                                 ^^^^ variable.other.sv
+//                                     ^ punctuation.terminator.semicolon.sv
+//                                       ^ punctuation.section.braces.end.sv
+      if(obj.hi > obj.lo + obj.step && obj.lo >= obj.step) begin
+        `uvm_info("RESULT", $sformatf("obj.lo = %0d obj.hi = %0d obj.step = %0d SUCCESS", obj.lo, obj.hi, obj.step), UVM_LOW);
       end else begin
-        `uvm_error("RESULT", $sformatf("obj.x = %0d obj.y = %0d obj.z = %0d FAILED", obj.x, obj.y, obj.z));
+        `uvm_error("RESULT", $sformatf("obj.lo = %0d obj.hi = %0d obj.step = %0d FAILED", obj.lo, obj.hi, obj.step));
       end
     end
     phase.drop_objection(this);
