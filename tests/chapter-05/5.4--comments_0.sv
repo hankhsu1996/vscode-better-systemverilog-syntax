@@ -192,10 +192,11 @@ endmodule
 module m_parameter_type #(parameter /* c */ type T = int);
 //<------ storage.type.module.sv
 //     ^^^^^^^^^^^^^^^^ entity.name.type.sv
-//                      ^^ punctuation.section.group.begin.sv
+//                      ^ punctuation.definition.parameter-port-list.sv
+//                       ^ punctuation.section.group.begin.sv
 //                        ^^^^^^^^^ storage.modifier.parameter.sv
 //                                  ^^^^^^^ comment.block.sv
-//                                          ^^^^ storage.modifier.type.sv
+//                                          ^^^^ storage.type.type.sv
 //                                               ^ entity.name.type.sv
 //                                                 ^ keyword.operator.assignment.sv
 //                                                   ^^^ entity.name.type.sv

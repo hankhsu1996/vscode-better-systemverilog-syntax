@@ -7,7 +7,8 @@
 module class_tb ();
   class test_cls #(parameter a = 12);
 //               ^^^^^^^^^^^^^^^^^^^ meta.parameter-port-list.sv
-//               ^^ punctuation.section.group.begin.sv
+//               ^ punctuation.definition.parameter-port-list.sv
+//                ^ punctuation.section.group.begin.sv
 //                 ^^^^^^^^^ storage.modifier.parameter.sv
 //                           ^ variable.other.constant.sv
 //                             ^ keyword.operator.assignment.sv

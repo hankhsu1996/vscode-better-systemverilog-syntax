@@ -40,7 +40,7 @@ repository:
     name: meta.library-declaration.sv
     contextKind: literal
     begin: (?=${startOfIdentifier}library${endOfIdentifier})
-    end: (\;)\s*|(?!\G)${descriptionsFailSafe}
+    end: (\;)|(?!\G)${descriptionsFailSafe}
     endCaptures:
       "1": { name: punctuation.terminator.semicolon.sv }
     patterns:
@@ -60,7 +60,7 @@ repository:
     name: meta.include-statement.sv
     contextKind: literal
     begin: ${startOfIdentifier}(include)${endOfIdentifier}\s*
-    end: (\;)\s*|${descriptionsFailSafe}
+    end: (\;)|${descriptionsFailSafe}
     beginCaptures:
       "1": { name: keyword.other.include.sv }
     endCaptures:
