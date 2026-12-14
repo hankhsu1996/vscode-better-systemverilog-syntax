@@ -1,11 +1,5 @@
 // SYNTAX TEST "source-text.sv"
 
-/*
-:name: in_line_constraint_block
-:description: the block after randomize() with is a constraint block
-:tags: 18.7
-*/
-
 class packet;
 
   rand int len;

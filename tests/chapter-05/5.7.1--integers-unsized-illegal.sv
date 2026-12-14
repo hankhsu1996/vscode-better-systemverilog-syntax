@@ -1,18 +1,10 @@
 // SYNTAX TEST "source-text.sv"
 //
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
+// SPDX-FileCopyrightText: 2020 The Symbiflow Authors
+// SPDX-FileCopyrightText: 2024 Shou-Li Hsu
+// SPDX-License-Identifier: ISC AND MIT
 
-
-/*
-:name: integers-unsized-illegal
-:description: Integer literal constants
-:should_fail_because: hexadecimal format requires 'h
-:tags: 5.7.1
-*/
+// Intentionally invalid. Hexadecimal format requires 'h.
 module top();
   logic [31:0] a;
 

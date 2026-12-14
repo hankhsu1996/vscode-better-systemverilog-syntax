@@ -1,11 +1,5 @@
 // SYNTAX TEST "source-text.sv"
 
-/*
-:name: elaboration_severity_system_task
-:description: severity system tasks used as elaboration-time module items
-:tags: 20.10
-*/
-
 module top;
 
   $fatal(1, "unsupported configuration");

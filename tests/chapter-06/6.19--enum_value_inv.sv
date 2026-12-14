@@ -1,20 +1,12 @@
 // SYNTAX TEST "source-text.sv"
 //
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
+// SPDX-FileCopyrightText: 2020 The Symbiflow Authors
+// SPDX-FileCopyrightText: 2024 Shou-Li Hsu
+// SPDX-License-Identifier: ISC AND MIT
 
-
-/*
-:name: enum_value_inv
-:description: Tests that tools diagnose invalid enum value assignments
-:should_fail_because: If the integer value expression is a sized literal constant, it shall be an error if the size is different from the enum base type, even if the value is within the representable range.
-:tags: 6.19
-:runner_verilator_flags: -Werror-WIDTH
-:type: simulation elaboration
-*/
+// Intentionally invalid. If the integer value expression is a sized literal constant, it shall be
+// an error if the size is different from the enum base type, even if the value is within the
+// representable range.
 module top();
   // 6.19 says:
   // If the integer value expression is a sized literal constant, it shall

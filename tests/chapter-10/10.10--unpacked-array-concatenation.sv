@@ -1,11 +1,5 @@
 // SYNTAX TEST "source-text.sv"
 
-/*
-:name: unpacked_array_concatenation
-:description: unpacked array concatenation test
-:tags: 10.10
-*/
-
 module top;
 
   int a3 [1:3];

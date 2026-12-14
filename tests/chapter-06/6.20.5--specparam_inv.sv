@@ -1,19 +1,10 @@
 // SYNTAX TEST "source-text.sv"
 //
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
+// SPDX-FileCopyrightText: 2020 The Symbiflow Authors
+// SPDX-FileCopyrightText: 2024 Shou-Li Hsu
+// SPDX-License-Identifier: ISC AND MIT
 
-
-/*
-:name: specparam_inv
-:description: specparam assignment to param should be invalid
-:should_fail_because: specparam assignment to param should be invalid
-:tags: 6.20.5
-:type: simulation elaboration
-*/
+// Intentionally invalid. Specparam assignment to param should be invalid.
 module top();
   specparam delay = 50;
 //^^^^^^^^^ storage.modifier.specparam.sv

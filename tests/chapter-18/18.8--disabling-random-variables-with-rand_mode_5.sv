@@ -1,20 +1,10 @@
 // SYNTAX TEST "source-text.sv"
 //
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
+// SPDX-FileCopyrightText: 2020 The Symbiflow Authors
+// SPDX-FileCopyrightText: 2024 Shou-Li Hsu
+// SPDX-License-Identifier: ISC AND MIT
 
-
-/*
-:name: disabling-random-variables-with-rand_mode_5
-:description: rand_mode() test
-:should_fail_because: The rand_mode() method is built-in and cannot be overridden.
-:tags: uvm-random uvm
-:type: simulation elaboration
-*/
-
+// Intentionally invalid. The rand_mode() method is built-in and cannot be overridden.
 import uvm_pkg::*;
 `include "uvm_macros.svh"
 

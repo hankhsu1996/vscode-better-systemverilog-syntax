@@ -1,19 +1,10 @@
 // SYNTAX TEST "source-text.sv"
 //
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
+// SPDX-FileCopyrightText: 2020 The Symbiflow Authors
+// SPDX-FileCopyrightText: 2024 Shou-Li Hsu
+// SPDX-License-Identifier: ISC AND MIT
 
-
-/*
-:name: type_access_implements_invalid
-:description: access types from implemented class
-:should_fail_because: typedefs are not inherited by implements operator
-:tags: 8.26.3
-:type: simulation elaboration
-*/
+// Intentionally invalid. Typedefs are not inherited by implements operator.
 module class_tb ();
   interface class ihello;
     typedef int int_t;

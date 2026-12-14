@@ -1,19 +1,10 @@
 // SYNTAX TEST "source-text.sv"
 //
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
+// SPDX-FileCopyrightText: 2020 The Symbiflow Authors
+// SPDX-FileCopyrightText: 2024 Shou-Li Hsu
+// SPDX-License-Identifier: ISC AND MIT
 
-
-/*
-:name: real_edge
-:description: real edge event tests
-:should_fail_because: it is illegal to use edge event controls on real type
-:tags: 6.12
-:type: simulation elaboration
-*/
+// Intentionally invalid. It is illegal to use edge event controls on real type.
 module top();
   real a = 0.5;
   always @(posedge a)

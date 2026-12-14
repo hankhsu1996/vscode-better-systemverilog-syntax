@@ -1,17 +1,8 @@
 // SYNTAX TEST "source-text.sv"
 //
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
-
-
-/*
-:name: behavior_of_randomization_methods_2
-:description: If randomize() fails, the constraints are infeasible, and the random variables retain their previous values.
-:tags: uvm-random uvm
-*/
+// SPDX-FileCopyrightText: 2020 The Symbiflow Authors
+// SPDX-FileCopyrightText: 2024 Shou-Li Hsu
+// SPDX-License-Identifier: ISC AND MIT
 
 import uvm_pkg::*;
 `include "uvm_macros.svh"

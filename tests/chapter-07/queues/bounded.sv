@@ -1,18 +1,9 @@
 // SYNTAX TEST "source-text.sv"
 //
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
+// SPDX-FileCopyrightText: 2020 The Symbiflow Authors
+// SPDX-FileCopyrightText: 2024 Shou-Li Hsu
+// SPDX-License-Identifier: ISC AND MIT
 
-
-/*
-:name: bounded-queues
-:description: Test bounded queues support
-:tags: 7.10.5 7.10 7.10.2.7 7.10.2.1
-:type: simulation elaboration parsing
-*/
 module top ();
 
 int q[$:2]; // 3 elements

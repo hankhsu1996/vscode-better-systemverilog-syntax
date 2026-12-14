@@ -1,11 +1,5 @@
 // SYNTAX TEST "source-text.sv"
 
-/*
-:name: defparam
-:description: defparam statement test
-:tags: 23.10.1
-*/
-
 module top;
 
   defparam u1.width = 8;

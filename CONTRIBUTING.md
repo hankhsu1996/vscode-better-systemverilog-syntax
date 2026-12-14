@@ -34,7 +34,7 @@ Each test is a `.sv` file of SystemVerilog code with comment lines that state th
 
 A caret marks the column of the line above it, so code that is checked from its first column is indented by two spaces.
 
-A test file needs nothing else at the top. Do not add the `:name:`, `:description:` and `:tags:` block that some older tests have. It was used by the sv-tests runner and nothing in this project reads it.
+A test file needs nothing else at the top.
 
 ### Write your own examples
 
@@ -65,4 +65,12 @@ Your contribution is licensed under the project's MIT license, as stated in [LIC
 
 A copyright notice or an `SPDX-License-Identifier` line in a test file is optional. You may add your own. Keep every notice that is already in a file while the code it covers is still there.
 
-Tests adapted from [sv-tests](https://github.com/chipsalliance/sv-tests) contain code copyrighted by The SymbiFlow Authors under the ISC license, whose text is in [LICENSES/ISC.txt](LICENSES/ISC.txt). These tests keep the SymbiFlow notice while any of that code is left in them. Changes made to them in this project are licensed under MIT.
+Tests adapted from [sv-tests](https://github.com/chipsalliance/sv-tests) contain code copyrighted by The Symbiflow Authors under the ISC license, whose text is in [LICENSES/ISC.txt](LICENSES/ISC.txt). Changes made to them in this project are licensed under MIT. Each of these tests starts with the lines below, which name both licenses, and keeps them while any of that code is left in it.
+
+```systemverilog
+// SYNTAX TEST "source-text.sv"
+//
+// SPDX-FileCopyrightText: 2020 The Symbiflow Authors
+// SPDX-FileCopyrightText: 2024 Shou-Li Hsu
+// SPDX-License-Identifier: ISC AND MIT
+```

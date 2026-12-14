@@ -1,19 +1,10 @@
 // SYNTAX TEST "source-text.sv"
 //
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
+// SPDX-FileCopyrightText: 2020 The Symbiflow Authors
+// SPDX-FileCopyrightText: 2024 Shou-Li Hsu
+// SPDX-License-Identifier: ISC AND MIT
 
-
-/*
-:name: variable_multiple_assignments
-:description: Variable multiple assignments tests
-:should_fail_because: it shall be an error to have multiple continuous assignments
-:tags: 6.5
-:type: simulation elaboration
-*/
+// Intentionally invalid. It shall be an error to have multiple continuous assignments.
 module top();
   int v;
 
