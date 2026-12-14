@@ -54,3 +54,46 @@ module test_param_expressions;
 //                                   ^^^^^ variable.other.enummember.sv
 
 endmodule
+
+// A user type is told from a variable by the name after it, also where packed
+// dimensions stand between the two
+module packed_user_types (
+  input word [3:0] a,
+//      ^^^^ entity.name.type.sv
+//                 ^ variable.other.sv
+  output pkg::word [3:0] b
+//            ^^^^ entity.name.type.sv
+);
+  word [3:0] c;
+//^^^^ entity.name.type.sv
+//           ^ variable.other.sv
+  word [1:0][3:0] d;
+//^^^^ entity.name.type.sv
+//                ^ variable.other.sv
+  word [W[0]-1:0] e;
+//^^^^ entity.name.type.sv
+//                ^ variable.other.sv
+  localparam word [3:0] P = 0;
+//           ^^^^ entity.name.type.sv
+//                      ^ variable.other.constant.sv
+  function void f(input word [3:0] g);
+//                      ^^^^ entity.name.type.sv
+//                                 ^ variable.other.sv
+    word [3:0] h;
+//  ^^^^ entity.name.type.sv
+//             ^ variable.other.sv
+  endfunction
+  initial begin
+    word [3:0] i;
+//  ^^^^ entity.name.type.sv
+//             ^ variable.other.sv
+    i[3:0] = c[1];
+//  ^ variable.other.sv
+//           ^ variable.other.sv
+    @(posedge c[0] or e) d[1] = i[2];
+//            ^ variable.other.sv
+//                    ^ variable.other.sv
+//                       ^ variable.other.sv
+//                              ^ variable.other.sv
+  end
+endmodule

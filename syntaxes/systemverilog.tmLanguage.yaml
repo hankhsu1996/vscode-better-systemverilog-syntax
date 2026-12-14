@@ -30,12 +30,14 @@ variables:
   # method call is read
   functionIdentifier: ${identifierNotKeyword}
   # A variable's name can be followed by ":" (ternary statement, label, etc.)
-  # but not by another identifier
-  variableIdentifierEnd: (?!\s*(${identifierNotKeyword}|\.${identifier}\s+${identifier}|#(?!\#|\-\#|\=\#)|\(|\'|::))
+  # but not by another identifier, also with packed dimensions between, as in
+  # "word [3:0] w;"
+  packedDimensions: (?:\[(?:[^\[\]]|\[[^\[\]]*\])*\]\s*)*
+  variableIdentifierEnd: (?!\s*(${packedDimensions}${identifierNotKeyword}|\.${identifier}\s+${identifier}|#(?!\#|\-\#|\=\#)|\(|\'|::))
   # A name spelled t_... or ..._t is guessed to be a type
   typeNameBySpelling: (?:t_${identifierCharacter}*|${identifierCharacter}*_t)
   typeIdentifierStart: (?<!\#\s*)
-  # Type identifier can be followed by "[" (unpacked dimension)
+  # A type's name can be followed by "[" (a packed dimension)
   typeIdentifierEnd: (?!\s*(\(|\=|::|:|#))
   functionIdentifierStart: (?<!(?:\))\s+)
   functionIdentifierEnd: (?!\s*(${identifierCharacter}|\.|\[|#|::))
