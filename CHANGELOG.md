@@ -61,6 +61,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Fix the `;` that ends the header of a function, as in `function int f;`, not being highlighted
 - Fix a parenthesis, a brace or a bracket left open, as in `x = (a +`, `f(a,`, `{a,`, `a[1 +`, `if (a &&` or `@(posedge clk`, or the ports of an instance, taking in an item after it that starts with a keyword such as `always_comb` or `initial` (#118)
 - Fix a parenthesis in an expression reading module items, such as `always`, `function` or `class`, as if it were macro text (#118)
+- Fix a user type followed by a packed dimension, as in `word [3:0] w;` or `input pkg::word [3:0] a`, being highlighted as a variable
 
 ## [1.4.0] - 2026-10-17
 
