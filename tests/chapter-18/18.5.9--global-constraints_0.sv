@@ -10,7 +10,14 @@ endclass
 
 class b;
     rand a aObj;
+//  ^^^^ storage.modifier.rand.sv
+//       ^ entity.name.type.sv
+//         ^^^^ variable.other.sv
     rand int v;
 
     constraint c { aObj.v < v; }
+//                 ^^^^ meta.constraint-block.sv variable.other.sv
+//                     ^ punctuation.accessor.dot.sv
+//                      ^ variable.other.sv
+//                        ^ keyword.operator.relational.sv
 endclass
