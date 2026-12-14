@@ -62,6 +62,8 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Fix a parenthesis, a brace or a bracket left open, as in `x = (a +`, `f(a,`, `{a,`, `a[1 +`, `if (a &&` or `@(posedge clk`, or the ports of an instance, taking in an item after it that starts with a keyword such as `always_comb` or `initial` (#118)
 - Fix a parenthesis in an expression reading module items, such as `always`, `function` or `class`, as if it were macro text (#118)
 - Fix a user type followed by a packed dimension, as in `word [3:0] w;` or `input pkg::word [3:0] a`, being highlighted as a variable
+- Fix a type parameter reading differently after `parameter` or `localparam` than in a parameter port list, and `enum`, `struct` or `class` after its `type`, as in `parameter type enum E`, not being highlighted. Its scope is now `meta.type-parameter-declaration.sv`, and the `#` before the list is no longer scoped as a parenthesis (#128)
+- Fix the scope of a construct such as a parenthesis, a call, a concatenation or a `begin ... end` block covering the white space after it (#129)
 
 ## [1.4.0] - 2026-10-17
 

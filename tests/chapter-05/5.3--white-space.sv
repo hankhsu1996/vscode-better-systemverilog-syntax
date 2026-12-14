@@ -688,10 +688,11 @@ endclass
 module m_parameter_type #(parameter
 //<------ storage.type.module.sv
 //     ^^^^^^^^^^^^^^^^ entity.name.type.sv
-//                      ^^ punctuation.section.group.begin.sv
+//                      ^ punctuation.definition.parameter-port-list.sv
+//                       ^ punctuation.section.group.begin.sv
 //                        ^^^^^^^^^ storage.modifier.parameter.sv
   type T = int);
-//^^^^ storage.modifier.type.sv
+//^^^^ storage.type.type.sv
 //     ^ entity.name.type.sv
 //       ^ keyword.operator.assignment.sv
 //         ^^^ entity.name.type.sv
@@ -706,7 +707,7 @@ module m_localparam_type;
   localparam
 //^^^^^^^^^^ storage.modifier.localparam.sv
     type T = int;
-//  ^^^^ storage.modifier.type.sv
+//  ^^^^ storage.type.type.sv
 //       ^ entity.name.type.sv
 //         ^ keyword.operator.assignment.sv
 //           ^^^ entity.name.type.sv
@@ -916,7 +917,8 @@ module m_module_parameters
 //<------ storage.type.module.sv
 //     ^^^^^^^^^^^^^^^^^^^ entity.name.type.sv
   #(parameter W = 1) (input a);
-//^^ punctuation.section.group.begin.sv
+//^ punctuation.definition.parameter-port-list.sv
+// ^ punctuation.section.group.begin.sv
 //  ^^^^^^^^^ storage.modifier.parameter.sv
 //            ^ variable.other.constant.sv
 //              ^ keyword.operator.assignment.sv

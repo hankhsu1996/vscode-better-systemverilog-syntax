@@ -35,3 +35,11 @@ library \esc.lib a.v;
 library cells$ cells.v;
 //      ^^^^^^ entity.name.type.sv
 //             ^^^^^^^ string.unquoted.file-path.sv
+
+// The meta scope of a declaration ends at its ";".
+include common.map; // shared
+//                ^ meta.include-statement.sv punctuation.terminator.semicolon.sv
+//                 ^ - meta.include-statement.sv
+library ip_lib ip.v; // vendor
+//                 ^ meta.library-declaration.sv punctuation.terminator.semicolon.sv
+//                  ^ - meta.library-declaration.sv
