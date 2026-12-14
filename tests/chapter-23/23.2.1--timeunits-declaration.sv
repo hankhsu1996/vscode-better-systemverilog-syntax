@@ -3,12 +3,6 @@
 // Copyright (c) 2026 WhiteePronx
 // SPDX-License-Identifier: MIT
 
-/*
-:name: timeunits-declaration
-:description: Time unit and time precision declarations
-:tags: 23.2.1
-*/
-
 module timeunits_separate;
 
   timeunit 1ns;

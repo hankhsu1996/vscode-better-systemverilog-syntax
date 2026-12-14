@@ -1,17 +1,8 @@
 // SYNTAX TEST "source-text.sv"
 //
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
-
-
-/*
-:name: disabling-random-variables-with-rand_mode_3
-:description: rand_mode() test
-:tags: uvm-random uvm
-*/
+// SPDX-FileCopyrightText: 2020 The Symbiflow Authors
+// SPDX-FileCopyrightText: 2024 Shou-Li Hsu
+// SPDX-License-Identifier: ISC AND MIT
 
 import uvm_pkg::*;
 `include "uvm_macros.svh"

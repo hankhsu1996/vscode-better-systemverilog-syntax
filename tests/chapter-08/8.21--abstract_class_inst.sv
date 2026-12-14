@@ -1,19 +1,10 @@
 // SYNTAX TEST "source-text.sv"
 //
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
+// SPDX-FileCopyrightText: 2020 The Symbiflow Authors
+// SPDX-FileCopyrightText: 2024 Shou-Li Hsu
+// SPDX-License-Identifier: ISC AND MIT
 
-
-/*
-:name: abstract_class_inst
-:description: instantiating abstract class
-:should_fail_because: instantiating abstract class
-:tags: 8.21
-:type: simulation elaboration
-*/
+// Intentionally invalid. Instantiating abstract class.
 module class_tb ();
   virtual class base_cls;
 //^^^^^^^ storage.modifier.virtual.sv

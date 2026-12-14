@@ -1,18 +1,9 @@
 // SYNTAX TEST "source-text.sv"
 //
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
+// SPDX-FileCopyrightText: 2020 The Symbiflow Authors
+// SPDX-FileCopyrightText: 2024 Shou-Li Hsu
+// SPDX-License-Identifier: ISC AND MIT
 
-
-/*
-:name: name_conflict_resolved
-:description: resolved interface class method name conflict
-:tags: 8.26.6.1
-:type: simulation elaboration parsing
-*/
 module class_tb ();
   interface class ihello;
     pure virtual function void hello();

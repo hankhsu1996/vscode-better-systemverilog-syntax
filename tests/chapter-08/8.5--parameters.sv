@@ -1,18 +1,9 @@
 // SYNTAX TEST "source-text.sv"
 //
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
+// SPDX-FileCopyrightText: 2020 The Symbiflow Authors
+// SPDX-FileCopyrightText: 2024 Shou-Li Hsu
+// SPDX-License-Identifier: ISC AND MIT
 
-
-/*
-:name: parameters
-:description: parametrized class test
-:tags: 8.5 8.25
-:type: simulation elaboration parsing
-*/
 module class_tb ();
   class test_cls #(parameter a = 12);
 //               ^^^^^^^^^^^^^^^^^^^ meta.parameter-port-list.sv

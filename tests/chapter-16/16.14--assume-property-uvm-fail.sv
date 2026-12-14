@@ -1,19 +1,8 @@
 // SYNTAX TEST "source-text.sv"
 //
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
-
-
-/*
-:name: assume_property_test_fail_uvm
-:description: failing assume property test with UVM
-:should_fail_because: dut asserts read and write at the same time
-:type: simulation
-:tags: uvm uvm-assertions
-*/
+// SPDX-FileCopyrightText: 2020 The Symbiflow Authors
+// SPDX-FileCopyrightText: 2024 Shou-Li Hsu
+// SPDX-License-Identifier: ISC AND MIT
 
 import uvm_pkg::*;
 `include "uvm_macros.svh"

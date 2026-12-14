@@ -1,19 +1,8 @@
 // SYNTAX TEST "source-text.sv"
 //
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
-
-
-/*
-:name: property_local_var_test_fail_uvm
-:description: failing property with local variables in UVM
-:should_fail_because: pipeline increments value by 4 but property expects incrementation by 3
-:type: simulation
-:tags: uvm uvm-assertions
-*/
+// SPDX-FileCopyrightText: 2020 The Symbiflow Authors
+// SPDX-FileCopyrightText: 2024 Shou-Li Hsu
+// SPDX-License-Identifier: ISC AND MIT
 
 import uvm_pkg::*;
 `include "uvm_macros.svh"

@@ -1,18 +1,10 @@
 // SYNTAX TEST "source-text.sv"
 //
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
+// SPDX-FileCopyrightText: 2020 The Symbiflow Authors
+// SPDX-FileCopyrightText: 2024 Shou-Li Hsu
+// SPDX-License-Identifier: ISC AND MIT
 
-
-/*
-:name: wrong-identifiers
-:description: Identifiers that should not be accepted
-:should_fail_because: The first character of a simple identifier shall not be a digit or $
-:tags: 5.6
-*/
+// Intentionally invalid. The first character of a simple identifier shall not be a digit or $.
 module identifiers();
   reg $dollar;
 //    ^^^^^^^ - variable.other.sv

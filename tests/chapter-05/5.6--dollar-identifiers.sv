@@ -3,12 +3,6 @@
 // Copyright (c) 2026 WhiteePronx
 // SPDX-License-Identifier: MIT
 
-/*
-:name: dollar-identifiers
-:description: Simple identifiers containing internal and trailing dollar signs
-:tags: 5.6
-*/
-
 package pack$$age$$;
 //      ^^^^^^^^^^^ entity.name.namespace.sv
 

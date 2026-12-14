@@ -1,19 +1,10 @@
 // SYNTAX TEST "source-text.sv"
 //
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
+// SPDX-FileCopyrightText: 2020 The Symbiflow Authors
+// SPDX-FileCopyrightText: 2024 Shou-Li Hsu
+// SPDX-License-Identifier: ISC AND MIT
 
-
-/*
-:name: enum_type_checking_inv
-:description: invalid enum assignment tests
-:should_fail_because: enum enforces strict type checking rules
-:tags: 6.19.3
-:type: simulation elaboration
-*/
+// Intentionally invalid. Enum enforces strict type checking rules.
 module top();
   typedef enum {a, b, c, d} e;
 

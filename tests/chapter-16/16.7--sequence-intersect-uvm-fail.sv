@@ -1,19 +1,8 @@
 // SYNTAX TEST "source-text.sv"
 //
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
-
-
-/*
-:name: sequence_intersect_op_test_fail_uvm
-:description: failing sequence with "intersect" operator in UVM
-:should_fail_because: intersecting sequences must start and end at the same time but gnt1 is asserted later
-:type: simulation
-:tags: uvm uvm-assertions
-*/
+// SPDX-FileCopyrightText: 2020 The Symbiflow Authors
+// SPDX-FileCopyrightText: 2024 Shou-Li Hsu
+// SPDX-License-Identifier: ISC AND MIT
 
 import uvm_pkg::*;
 `include "uvm_macros.svh"

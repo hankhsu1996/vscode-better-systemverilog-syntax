@@ -1,11 +1,5 @@
 // SYNTAX TEST "source-text.sv"
 
-/*
-:name: block_keyword_as_operand
-:description: a block keyword used as an operand must not open a block
-:tags: 9.6.1 9.6.3
-*/
-
 module process_control;
 
   int counter;

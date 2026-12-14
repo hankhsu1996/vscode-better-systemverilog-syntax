@@ -1,19 +1,10 @@
 // SYNTAX TEST "source-text.sv"
 //
-// Original source code by The SymbiFlow Authors under ISC License.
-// Modifications by Shou-Li Hsu under MIT License.
-// For full license information, see LICENSE file in the project root.
-//
-// vscode-tmgrammar-test annotations added by Shou-Li Hsu
+// SPDX-FileCopyrightText: 2020 The Symbiflow Authors
+// SPDX-FileCopyrightText: 2024 Shou-Li Hsu
+// SPDX-License-Identifier: ISC AND MIT
 
-
-/*
-:name: tagged_union_member_access_inv
-:description: invalid tagged union member access test
-:should_fail_because: accessing wrong member should result in run-time error
-:tags: 11.9
-:type: simulation
-*/
+// Intentionally invalid. Accessing wrong member should result in run-time error.
 
 // This file demonstrates the concept of a tagged union, which is similar to the enum concept in Rust.
 // In Rust, enum members such as "Invalid" and "Valid" would be highlighted as enum members.

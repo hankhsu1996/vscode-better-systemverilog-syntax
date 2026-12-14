@@ -89,4 +89,4 @@ Your contributions are essential for ongoing improvements! Here’s how you can 
 
 This project is licensed under the MIT License, meaning it’s free for personal and commercial use. For full details, see the [LICENSE](LICENSE) file.
 
-Many tests in `tests/` are adapted from [sv-tests](https://github.com/chipsalliance/sv-tests) and contain code copyrighted by The SymbiFlow Authors under the ISC license, whose text is in [LICENSES/ISC.txt](LICENSES/ISC.txt). Those tests are not part of the packaged extension.
+Many tests in `tests/` are adapted from [sv-tests](https://github.com/chipsalliance/sv-tests) and contain code copyrighted by The Symbiflow Authors under the ISC license, whose text is in [LICENSES/ISC.txt](LICENSES/ISC.txt). Those tests are not part of the packaged extension.
