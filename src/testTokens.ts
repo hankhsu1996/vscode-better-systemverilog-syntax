@@ -19,6 +19,8 @@ const assertionPattern = /^\s*(\^|<~*-+)/;
 export interface TestCode {
   scopeName: string;
   lines: { text: string; line: number }[];
+  // How many assertion lines the file holds
+  assertions: number;
 }
 
 // Every test file under the tests folder, sorted, with "/" separators
@@ -43,12 +45,10 @@ export function readTestCode(file: string): TestCode {
     throw new Error(`${file} has no SYNTAX TEST header`);
   }
   const [, comment, scopeName] = header;
-  return {
-    scopeName,
-    lines: lines
-      .map((text, index) => ({ text, line: index + 1 }))
-      .filter(({ text }) => !(text.startsWith(comment) && assertionPattern.test(text.slice(comment.length)))),
-  };
+  const code = lines
+    .map((text, index) => ({ text, line: index + 1 }))
+    .filter(({ text }) => !(text.startsWith(comment) && assertionPattern.test(text.slice(comment.length))));
+  return { scopeName, lines: code, assertions: lines.length - code.length };
 }
 
 // Loads the grammar of a scope, or gives null where there is none. The

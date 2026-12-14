@@ -50,8 +50,7 @@ async function fetched({ repository, commit, paths }: Published): Promise<string
 
 // Few SystemVerilog tests, without their assertion lines, that together reach
 // every rule all the tests reach: real code leaves a rule for a rare construct
-// unmeasured, and these do not. All the tests take seven times as long and
-// reach no more. Each step takes the test that reaches the most rules not yet
+// unmeasured, and these do not. All the tests take longer and reach no more. Each step takes the test that reaches the most rules not yet
 // reached for its length, and the steps stop when the tests left add none.
 async function tests(): Promise<string[][]> {
   const files = testFiles()

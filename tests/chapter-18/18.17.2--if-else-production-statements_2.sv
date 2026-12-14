@@ -10,7 +10,15 @@ function int F();
     randsequence( main )
       main : first;
       first : if(switch) second else third;
+//            ^^ keyword.control.if.sv
+//               ^^^^^^ variable.other.sv
+//                       ^^^^^^ variable.other.sv - meta.rs-if-else.sv
+//                              ^^^^ keyword.control.else.sv
+//                                   ^^^^^ variable.other.sv
+//                                        ^ punctuation.terminator.semicolon.sv
       second : { x = 10; };
+//    ^^^^^^ variable.other.sv
+//           ^ punctuation.separator.colon.sv
       third : { x = 5; };
     endsequence
     return x;

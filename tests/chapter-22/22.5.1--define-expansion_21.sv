@@ -6,6 +6,8 @@
 
 // Intentionally invalid. Text specified for macro text shall not be split across string literals.
 `define first_half "start of string
-module top ();
+  module top ();
+//^^^^^^ storage.type.module.sv - meta.macro-definition.sv string.quoted.double.sv
 initial $display(`first_half end of string");
-endmodule
+  endmodule
+//^^^^^^^^^ storage.type.module.sv - string.quoted.double.sv
