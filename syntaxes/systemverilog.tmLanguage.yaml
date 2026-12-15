@@ -10,16 +10,23 @@ variables:
   startOfIdentifier: (?<!${identifierCharacter}|[\\`])
   # "``" pastes another identifier on in a macro text.
   endOfIdentifier: (?!${identifierCharacter}|``)
-  # A simple identifier without its end, for use inside a lookbehind, where a
-  # lookahead does not work (see keywords)
-  simpleIdentifierCore: ${startOfIdentifier}[a-zA-Z_](?:${identifierCharacter}|``)*
+  # The characters of a simple identifier, without where it starts and ends. A
+  # name inside a lookbehind that has to match takes these alone.
+  simpleIdentifierText: '[a-zA-Z_](?:${identifierCharacter}|``)*'
+  # A simple identifier without its end, for use inside a negative lookbehind,
+  # which may not hold a lookahead (see keywords)
+  simpleIdentifierCore: ${startOfIdentifier}${simpleIdentifierText}
   simpleIdentifier: ${simpleIdentifierCore}${endOfIdentifier}
   escapeIdentifier: \\\S+(?=\s|$)
+  # The ": name" that may follow the keyword that closes a block, for use inside
+  # a lookbehind that has to match, which may hold neither a lookahead (see
+  # keywords) nor a negative lookbehind.
+  closingLabelInLookbehind: (?:\s*\:\s*(?:${simpleIdentifierText}|\\\S+))?
   directiveNames: (?:__FILE__|__LINE__|begin_keywords|celldefine|default_nettype|define|else|elsif|end_keywords|endcelldefine|endif|ifdef|ifndef|include|line|nounconnected_drive|pragma|resetall|timescale|unconnected_drive|undef|undefineall)
   # Every keyword and directive name, from where it starts. It leaves out where
-  # the name ends because it is used inside a lookbehind, and Oniguruma accepts
-  # a lookahead there but then matches wrongly. A pattern that matches a keyword
-  # on its own puts this in a group and follows it with ${endOfIdentifier}.
+  # the name ends because it is used inside a lookbehind, and Oniguruma refuses
+  # a lookahead there. A pattern that matches a keyword on its own puts this in
+  # a group and follows it with ${endOfIdentifier}.
   keywords: ${startOfIdentifier}(?:accept_on|alias|always|always_comb|always_ff|always_latch|and|assert|assign|assume|automatic|before|begin|bind|bins|binsof|bit|break|buf|bufif0|bufif1|byte|case|casex|casez|cell|chandle|checker|class|clocking|cmos|config|const|constraint|context|continue|cover|covergroup|coverpoint|cross|deassign|default|defparam|design|disable|dist|do|edge|else|end|endcase|endchecker|endclass|endclocking|endconfig|endfunction|endgenerate|endgroup|endinterface|endmodule|endpackage|endprimitive|endprogram|endproperty|endspecify|endsequence|endtable|endtask|enum|event|eventually|expect|export|extends|extern|final|first_match|for|force|foreach|forever|fork|forkjoin|function|generate|genvar|global|highz0|highz1|if|iff|ifnone|ignore_bins|illegal_bins|implements|implies|import|incdir|include|initial|inout|input|inside|instance|int|integer|interconnect|interface|intersect|join|join_any|join_none|large|let|liblist|library|local|localparam|logic|longint|macromodule|matches|medium|modport|module|nand|negedge|nettype|new|nexttime|nmos|nor|noshowcancelled|not|notif0|notif1|null|or|output|package|packed|parameter|pmos|posedge|primitive|priority|program|property|protected|pull0|pull1|pulldown|pullup|pulsestyle_ondetect|pulsestyle_onevent|pure|rand|randc|randcase|randsequence|rcmos|real|realtime|ref|reg|reject_on|release|repeat|restrict|return|rnmos|rpmos|rtran|rtranif0|rtranif1|s_always|s_eventually|s_nexttime|s_until|s_until_with|scalared|sequence|shortint|shortreal|showcancelled|signed|small|soft|solve|specify|specparam|static|string|strong|strong0|strong1|struct|super|supply0|supply1|sync_accept_on|sync_reject_on|table|tagged|task|this|throughout|time|timeprecision|timeunit|tran|tranif0|tranif1|tri|tri0|tri1|triand|trior|trireg|type|typedef|union|unique|unique0|unsigned|until|until_with|untyped|use|uwire|var|vectored|virtual|void|wait|wait_order|wand|weak|weak0|weak1|while|wildcard|wire|with|within|wor|xnor|xor)|`${directiveNames}
   identifier: (?:${simpleIdentifier}|${escapeIdentifier})
   # Escaped identifiers can spell reserved words.
@@ -50,6 +57,9 @@ variables:
   # The design elements a program cannot hold (A.1.7). It can hold a checker and
   # an interface class, so those keywords do not end it.
   programItemsFailSafe: (?=${startOfIdentifier}(?:module|macromodule|program|package|primitive|config)${endOfIdentifier})
+  # The design elements an interface cannot hold (A.1.6). It can hold a program,
+  # an interface and a checker, so those keywords do not end it.
+  interfaceItemsFailSafe: (?=${startOfIdentifier}(?:module|macromodule|package|primitive|config)${endOfIdentifier})
   # The keywords that start the body of a UDP (A.5.2, A.5.3). A header left
   # without its ";" ends at one, and the body starts there.
   udpBodyStart: (?=${startOfIdentifier}(?:output|input|reg|initial|table)${endOfIdentifier})
@@ -68,8 +78,11 @@ variables:
   # after it, since a name tried at every end slows every line. A data type or
   # an attribute before the label stays with the item before.
   coverageLabelFailSafe: (?=${identifier}\s*\:\s*${startOfIdentifier}(?:coverpoint|cross)${endOfIdentifier})
+  # The keywords that start an item of a config (A.1.5). A header left without
+  # its ";" ends at one, and the body starts there.
+  configItemStart: (?=${startOfIdentifier}(?:design|default|instance|cell|localparam)${endOfIdentifier})
   # Inside a config, the start of the next statement ends an unfinished one
-  configItemsFailSafe: (?=${startOfIdentifier}(?:design|default|instance|cell|localparam)${endOfIdentifier})|${closersFailSafe}
+  configItemsFailSafe: ${configItemStart}|${closersFailSafe}
   # A statement keyword that a property never holds. A property has its own
   # if, else and case, and `disable iff`, so those start a statement only
   # outside one
@@ -216,10 +229,19 @@ repository:
   # semicolon.
   #
   # A header left without its semicolon ends at a design element that starts a
-  # later line. After an "extern" that ends its line, that line holds the header
-  # instead. TextMate lets \G match at the start of the line after a begin that
-  # ended its line, and not on a later line once a child region has ended there,
-  # so the fail-safe is refused only in the first case.
+  # later line at its first column. After an "extern" that ends its line, that
+  # line holds the header instead. TextMate lets \G match at the start of the
+  # line after a begin that ended its line, and not on a later line once a child
+  # region has ended there, so the fail-safe is refused only in the first case.
+  #
+  # The header of an interface or a program starts at the token after its
+  # keyword, as in a declaration. A lifetime or a name there would also start a
+  # method, as in `extern static function`, so the header is read only inside a
+  # region from the keyword, which ends at any other keyword, as the region from
+  # the keyword of a declaration does. The header starts only where \G matches,
+  # and a comment or a line break may stand before that token, so inside the
+  # region from the keyword another region starts at the token. A macro may
+  # stand for the name, so that token may be a text macro usage.
   extern-or-pure-declaration:
     patterns:
       - name: meta.extern-declaration.sv
@@ -230,10 +252,32 @@ repository:
         patterns:
           - include: "#module-nonansi-header"
           - include: "#module-ansi-header"
-          - include: "#interface-nonansi-header"
-          - include: "#interface-ansi-header"
-          - include: "#program-nonansi-header"
-          - include: "#program-ansi-header"
+          - begin: ${startOfIdentifier}(interface)${endOfIdentifier}\s*
+            end: ${itemEnd}|(?=(?!`|${startOfIdentifier}${lifetime}${endOfIdentifier})(?:${keywords})${endOfIdentifier})
+            contextKind: firstTokenInChild
+            beginCaptures:
+              "1": { name: storage.type.interface.sv }
+            patterns:
+              - begin: (?=\S)
+                end: ${itemEnd}|${designElementsFailSafe}
+                contextKind: firstTokenInChild
+                patterns:
+                  - include: "#interface-nonansi-header"
+                  - include: "#interface-ansi-header"
+                  - include: "#text-macro-usage"
+          - begin: ${startOfIdentifier}(program)${endOfIdentifier}\s*
+            end: ${itemEnd}|(?=(?!`|${startOfIdentifier}${lifetime}${endOfIdentifier})(?:${keywords})${endOfIdentifier})
+            contextKind: firstTokenInChild
+            beginCaptures:
+              "1": { name: storage.type.program.sv }
+            patterns:
+              - begin: (?=\S)
+                end: ${itemEnd}|${designElementsFailSafe}
+                contextKind: firstTokenInChild
+                patterns:
+                  - include: "#program-nonansi-header"
+                  - include: "#program-ansi-header"
+                  - include: "#text-macro-usage"
           - include: "#udp-nonansi-declaration"
           - include: "#udp-ansi-declaration"
           - match: ${startOfIdentifier}(forkjoin)${endOfIdentifier}\s*
@@ -294,52 +338,49 @@ repository:
   module-keyword:
     regex: (?:module|macromodule)
   # An interface class declaration also starts with "interface", and only the
-  # "class" after it, which may stand on a later line, tells the two apart, so
-  # this reads both
+  # token after it, which may stand on a later line, tells the two apart. So
+  # this reads the keyword, and each declaration is a region from the token
+  # that tells it, which holds the scope of its kind. "class" starts an
+  # interface class, and any other token an interface, also a macro that stands
+  # for the name, read inside that region.
+  #
+  # It ends after the closer of that region, which the lookbehind sees on the
+  # line the closer ends. The end is tried before a comment, which may follow
+  # the closer with no space between. The end of that region has read the whole
+  # closer, so the lookbehind needs no boundary around it. Left alone, the
+  # keyword ends at the next keyword, such as the next design element.
   interface-declaration:
-    begin: (?=${startOfIdentifier}interface${endOfIdentifier})
-    end: ${startOfIdentifier}(endinterface)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${startOfIdentifier}(endclass)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${closersFailSafe}
-    endCaptures:
-      "1": { name: storage.type.interface.sv }
-      "2": { name: punctuation.separator.colon.sv }
-      "3": { name: entity.name.type.sv }
-      "4": { name: storage.type.class.sv }
-      "5": { name: punctuation.separator.colon.sv }
-      "6": { name: entity.name.type.sv }
-    patterns:
-      - include: "#interface-nonansi-header"
-      - include: "#interface-ansi-header"
-      - name: meta.interface-body.sv
-        begin: (\;)\s*
-        end: (?=${startOfIdentifier}(endinterface)${endOfIdentifier})
-        beginCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
-        patterns:
-          - include: "#timeunits-declaration"
-          - include: "#interface-item"
-  interface-nonansi-header:
-    readBy: interface-ansi-header
-  # Reads both headers, as #module-ansi-header does. After "class" it reads the
-  # rest of an interface class, its body included.
-  interface-ansi-header:
     begin: ${startOfIdentifier}(interface)${endOfIdentifier}\s*
-    end: ${itemEnd}|${designElementsFailSafe}
+    end: (?<=endinterface${closingLabelInLookbehind})|(?<=endclass${closingLabelInLookbehind})|(?=(?!`|${startOfIdentifier}(?:class|${lifetime})${endOfIdentifier})(?:${keywords})${endOfIdentifier})|${closersFailSafe}
+    contextKind: firstTokenInChild
     beginCaptures:
       "1": { name: storage.type.interface.sv }
     patterns:
-      - begin: ${startOfIdentifier}(class)${endOfIdentifier}\s*
-        end: ${closersFailSafe}
-        beginCaptures:
+      - name: meta.interface-class-declaration.sv
+        begin: (?=${startOfIdentifier}class${endOfIdentifier})
+        end: ${startOfIdentifier}(endclass)${endOfIdentifier}(?:\s*(\:)\s*(${identifier}))?|${closersFailSafe}
+        endCaptures:
           "1": { name: storage.type.class.sv }
+          "2": { name: punctuation.separator.colon.sv }
+          "3": { name: entity.name.type.sv }
         patterns:
-          - include: "#parameter-port-list"
-          - begin: ${startOfIdentifier}(extends)${endOfIdentifier}\s*
+          - name: meta.interface-class-header.sv
+            begin: ${startOfIdentifier}(class)${endOfIdentifier}\s*
             end: ${itemEnd}
             beginCaptures:
-              "1": { name: storage.modifier.$1.sv }
+              "1": { name: storage.type.class.sv }
             patterns:
-              - include: "#interface-class-type"
-              - include: "#comma"
+              - include: "#parameter-port-list"
+              - begin: ${startOfIdentifier}(extends)${endOfIdentifier}\s*
+                end: ${itemEnd}
+                beginCaptures:
+                  "1": { name: storage.modifier.$1.sv }
+                patterns:
+                  - include: "#interface-class-type"
+                  - include: "#comma"
+              - match: (${identifierNotKeyword})\s*
+                captures:
+                  "1": { name: entity.name.type.sv }
           - name: meta.interface-class-body.sv
             begin: (\;)\s*
             end: ${closersFailSafe}
@@ -347,9 +388,38 @@ repository:
               "1": { name: punctuation.terminator.semicolon.sv }
             patterns:
               - include: "#interface-class-item"
-          - match: (${identifierNotKeyword})\s*
-            captures:
-              "1": { name: entity.name.type.sv }
+      - name: meta.interface-declaration.sv
+        begin: (?=\S)
+        end: ${startOfIdentifier}(endinterface)${endOfIdentifier}(?:\s*(\:)\s*(${identifier}))?|${closersFailSafe}|${interfaceItemsFailSafe}
+        contextKind: firstTokenInChild
+        endCaptures:
+          "1": { name: storage.type.interface.sv }
+          "2": { name: punctuation.separator.colon.sv }
+          "3": { name: entity.name.type.sv }
+        patterns:
+          - include: "#interface-nonansi-header"
+          - include: "#interface-ansi-header"
+          - include: "#text-macro-usage"
+          - name: meta.interface-body.sv
+            begin: (\;)\s*
+            end: ${closersFailSafe}|${interfaceItemsFailSafe}
+            beginCaptures:
+              "1": { name: punctuation.terminator.semicolon.sv }
+            patterns:
+              - include: "#timeunits-declaration"
+              - include: "#interface-item"
+  interface-nonansi-header:
+    readBy: interface-ansi-header
+  # Reads both headers, as #module-ansi-header does, from the token after
+  # "interface". That is a lifetime, the name, or a macro that stands for the
+  # name, and never another keyword, which starts something else. The region
+  # around it starts at that token, and \G matches only there, so a header left
+  # without its ";" does not start again at a later name.
+  interface-ansi-header:
+    name: meta.interface-header.sv
+    begin: \G(?=${startOfIdentifier}${lifetime}${endOfIdentifier}|(?!(?:${keywords})${endOfIdentifier})[^\s;])
+    end: ${itemEnd}|${designElementsFailSafe}
+    patterns:
       - include: "#lifetime"
       - include: "#package-import-in-header"
       - include: "#parameter-port-list"
@@ -359,36 +429,55 @@ repository:
         captures:
           "1": { name: entity.name.type.sv }
   # An anonymous program, `program;`, also starts with "program", and only the
-  # semicolon after it tells the two apart, so this reads both. \G matches only
-  # where the declaration began, so the fail-safe does not end it at its own
-  # "program".
+  # token after it, which may stand on a later line, tells the two apart. So
+  # this reads the keyword, and each is a region from the token that tells it,
+  # as in #interface-declaration. A ";" starts an anonymous program, and any
+  # other token a program declaration, also a macro that stands for the name,
+  # so a ";" after the macro starts no anonymous program. An anonymous program
+  # has no name, so its endprogram takes no label (A.1.11).
   program-declaration:
-    begin: (?=${startOfIdentifier}program${endOfIdentifier})
-    end: ${startOfIdentifier}(endprogram)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${closersFailSafe}|(?!\G)${programItemsFailSafe}
-    endCaptures:
-      "1": { name: storage.type.program.sv }
-      "2": { name: punctuation.separator.colon.sv }
-      "3": { name: entity.name.type.sv }
-    patterns:
-      - include: "#program-nonansi-header"
-      - include: "#program-ansi-header"
-      - name: meta.program-body.sv
-        begin: (\;)\s*
-        end: ${closersFailSafe}|${programItemsFailSafe}
-        beginCaptures:
-          "1": { name: punctuation.terminator.semicolon.sv }
-        patterns:
-          - include: "#timeunits-declaration"
-          - include: "#program-item"
-  program-nonansi-header:
-    readBy: program-ansi-header
-  # Reads both headers, as #module-ansi-header does
-  program-ansi-header:
-    name: meta.program-header.sv
     begin: ${startOfIdentifier}(program)${endOfIdentifier}\s*
-    end: ${itemEnd}|${designElementsFailSafe}
+    end: (?<=endprogram${closingLabelInLookbehind})|(?=(?!`|${startOfIdentifier}${lifetime}${endOfIdentifier})(?:${keywords})${endOfIdentifier})|${closersFailSafe}
+    contextKind: firstTokenInChild
     beginCaptures:
       "1": { name: storage.type.program.sv }
+    patterns:
+      - name: meta.anonymous-program.sv
+        begin: (\;)\s*
+        end: ${startOfIdentifier}(endprogram)${endOfIdentifier}|${closersFailSafe}|${programItemsFailSafe}
+        beginCaptures:
+          "1": { name: punctuation.terminator.semicolon.sv }
+        endCaptures:
+          "1": { name: storage.type.program.sv }
+        patterns:
+          - include: "#anonymous-program-item"
+      - name: meta.program-declaration.sv
+        begin: (?=\S)
+        end: ${startOfIdentifier}(endprogram)${endOfIdentifier}(?:\s*(\:)\s*(${identifier}))?|${closersFailSafe}|${programItemsFailSafe}
+        contextKind: firstTokenInChild
+        endCaptures:
+          "1": { name: storage.type.program.sv }
+          "2": { name: punctuation.separator.colon.sv }
+          "3": { name: entity.name.type.sv }
+        patterns:
+          - include: "#program-nonansi-header"
+          - include: "#program-ansi-header"
+          - include: "#text-macro-usage"
+          - name: meta.program-body.sv
+            begin: (\;)\s*
+            end: ${closersFailSafe}|${programItemsFailSafe}
+            beginCaptures:
+              "1": { name: punctuation.terminator.semicolon.sv }
+            patterns:
+              - include: "#timeunits-declaration"
+              - include: "#program-item"
+  program-nonansi-header:
+    readBy: program-ansi-header
+  # Reads both headers, as #interface-ansi-header does
+  program-ansi-header:
+    name: meta.program-header.sv
+    begin: \G(?=${startOfIdentifier}${lifetime}${endOfIdentifier}|(?!(?:${keywords})${endOfIdentifier})[^\s;])
+    end: ${itemEnd}|${designElementsFailSafe}
     patterns:
       - include: "#lifetime"
       - include: "#package-import-in-header"
@@ -436,8 +525,9 @@ repository:
   # starts with, so the keyword is read where a type is (A.2.2.1) and the class
   # from its "class" on
   class-declaration:
+    name: meta.class-declaration.sv
     begin: (?=${startOfIdentifier}class${endOfIdentifier})
-    end: ${startOfIdentifier}(endclass)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?|${closersFailSafe}
+    end: ${startOfIdentifier}(endclass)${endOfIdentifier}(?:\s*(\:)\s*(${identifier}))?|${closersFailSafe}
     endCaptures:
       "1": { name: storage.type.class.sv }
       "2": { name: punctuation.separator.colon.sv }
@@ -493,8 +583,9 @@ repository:
   interface-class-declaration:
     readBy: interface-declaration
   package-declaration:
-    begin: (?=${startOfIdentifier}(package)${endOfIdentifier})
-    end: ${startOfIdentifier}(endpackage)${endOfIdentifier}\s*(?:(\:)\s*(${identifier})\s*)?
+    name: meta.package-declaration.sv
+    begin: (?=${startOfIdentifier}package${endOfIdentifier})
+    end: ${startOfIdentifier}(endpackage)${endOfIdentifier}(?:\s*(\:)\s*(${identifier}))?
     endCaptures:
       "1": { name: storage.type.package.sv }
       "2": { name: punctuation.separator.colon.sv }
@@ -854,24 +945,32 @@ repository:
   # A.1.5 Configuration source text
   config-declaration:
     name: meta.config-declaration.sv
-    begin: ${startOfIdentifier}(config)${endOfIdentifier}\s*
+    begin: (?=${startOfIdentifier}config${endOfIdentifier})
     end: ${startOfIdentifier}(endconfig)${endOfIdentifier}(?:\s*(\:)\s*(${identifier}))?
-    beginCaptures:
-      "1": { name: storage.type.config.sv }
     endCaptures:
       "1": { name: storage.type.config.sv }
       "2": { name: punctuation.separator.colon.sv }
       "3": { name: entity.name.type.sv }
     patterns:
-      - include: "#local-parameter-declaration"
-      - include: "#semicolon"
-      - include: "#design-statement"
-      - include: "#config-rule-statement"
-      # Every item starts with a keyword, so a name standing alone is the
-      # config's own
-      - match: (${identifierNotKeyword})\s*
-        captures:
-          "1": { name: entity.name.type.sv }
+      - name: meta.config-header.sv
+        begin: ${startOfIdentifier}(config)${endOfIdentifier}\s*
+        end: (?=\;)|${configItemsFailSafe}
+        beginCaptures:
+          "1": { name: storage.type.config.sv }
+        patterns:
+          - match: (${identifierNotKeyword})\s*
+            captures:
+              "1": { name: entity.name.type.sv }
+      - name: meta.config-body.sv
+        begin: (\;)\s*|${configItemStart}
+        end: ${closersFailSafe}
+        beginCaptures:
+          "1": { name: punctuation.terminator.semicolon.sv }
+        patterns:
+          - include: "#local-parameter-declaration"
+          - include: "#semicolon"
+          - include: "#design-statement"
+          - include: "#config-rule-statement"
   design-statement:
     begin: ${startOfIdentifier}(design)${endOfIdentifier}\s*
     end: (?=\;)|${configItemsFailSafe}
@@ -6922,6 +7021,12 @@ repository:
   # Compiler directives
   compiler-directive:
     patterns:
+      - include: "#named-compiler-directive"
+      - include: "#text-macro-usage"
+  # Every compiler directive but a text macro usage, which may stand for a token
+  # of the code around it (22.5.1)
+  named-compiler-directive:
+    patterns:
       - include: "#macro-continuation"
       - include: "#macro-resetall"
       - include: "#macro-include"
@@ -6946,7 +7051,6 @@ repository:
       - include: "#macro-end-keywords"
       - include: "#macro-__line__"
       - include: "#macro-__file__"
-      - include: "#text-macro-usage"
   macro-resetall:
     match: (`resetall)${endOfIdentifier}
     name: keyword.control.resetall.sv

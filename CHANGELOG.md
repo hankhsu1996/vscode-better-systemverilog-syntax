@@ -15,6 +15,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Lower the minimum VS Code version from 1.75.1 to 1.67.0, the first version that reads `unbalancedBracketScopes`
 - Highlight about nine times faster and with half the memory, by giving each place in the grammar every rule it may try once instead of many times (#95)
 - Give each operator a scope named by its kind, `keyword.operator.arithmetic.sv`, `logical`, `bitwise`, `bitwise.shift`, `comparison` or `relational`, in place of `keyword.operator.unary.sv` and `keyword.operator.binary.sv`. A `-` or `&` that starts an operand after a line break, a comment, `(`, `{`, `,`, `?` or another operator is no longer highlighted as a binary operator (#112)
+- Give every design element and class three scopes, one for the whole declaration, one for its header and one for its items. An interface, for example, gets `meta.interface-declaration.sv`, `meta.interface-header.sv` and `meta.interface-body.sv`. An anonymous program, `program; ... endprogram`, gets `meta.anonymous-program.sv`. The keyword `interface` or `program` stands outside these scopes, since the token after it tells which declaration it starts (#136)
 
 ### Fixed
 
@@ -72,6 +73,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Fix a user type followed by a packed dimension, as in `word [3:0] w;` or `input pkg::word [3:0] a`, being highlighted as a variable
 - Fix a type parameter reading differently after `parameter` or `localparam` than in a parameter port list, and `enum`, `struct` or `class` after its `type`, as in `parameter type enum E`, not being highlighted. Its scope is now `meta.type-parameter-declaration.sv`, and the `#` before the list is no longer scoped as a parenthesis (#128)
 - Fix the scope of a construct such as a parenthesis, a call, a concatenation or a `begin ... end` block covering the white space after it (#129)
+- Fix an `interface` left alone, or an interface left without its `endinterface`, taking in the rest of the file (#136)
 
 ## [1.4.0] - 2026-10-17
 
