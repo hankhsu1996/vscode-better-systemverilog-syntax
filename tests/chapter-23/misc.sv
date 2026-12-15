@@ -118,3 +118,17 @@ module explicit_ports (.data(bus), .both({lo, hi}));
   input bus, lo, hi;
 endmodule
 //<--------- storage.type.module.sv
+
+// The definition of a module declared extern may take its ports with (.*)
+// (23.5)
+module child (.*);
+//            ^^ punctuation.definition.wildcard.sv - meta.port.sv
+endmodule
+
+// An array of instances without parameter values (23.3.2)
+module array_of_instances;
+  child u [1:0] (.a(x), .b(y));
+//^^^^^ entity.name.type.sv
+//      ^ variable.other.sv
+//               ^ punctuation.definition.named-port-connection.sv
+endmodule

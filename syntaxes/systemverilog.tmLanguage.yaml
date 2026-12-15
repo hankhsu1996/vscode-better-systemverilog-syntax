@@ -29,11 +29,12 @@ variables:
   # Array methods named like keywords (unique, and, or, xor) are added where a
   # method call is read
   functionIdentifier: ${identifierNotKeyword}
+  # Dimensions in brackets, each holding at most one level of brackets
+  dimensions: (?:\[(?:[^\[\]]|\[[^\[\]]*\])*\]\s*)*
   # A variable's name can be followed by ":" (ternary statement, label, etc.)
   # but not by another identifier, also with packed dimensions between, as in
   # "word [3:0] w;"
-  packedDimensions: (?:\[(?:[^\[\]]|\[[^\[\]]*\])*\]\s*)*
-  variableIdentifierEnd: (?!\s*(${packedDimensions}${identifierNotKeyword}|\.${identifier}\s+${identifier}|#(?!\#|\-\#|\=\#)|\(|\'|::))
+  variableIdentifierEnd: (?!\s*(${dimensions}${identifierNotKeyword}|\.${identifier}\s+${identifier}|#(?!\#|\-\#|\=\#)|\(|\'|::))
   # A name spelled t_... or ..._t is guessed to be a type
   typeNameBySpelling: (?:t_${identifierCharacter}*|${identifierCharacter}*_t)
   typeIdentifierStart: (?<!\#\s*)
@@ -49,6 +50,9 @@ variables:
   # The design elements a program cannot hold (A.1.7). It can hold a checker and
   # an interface class, so those keywords do not end it.
   programItemsFailSafe: (?=${startOfIdentifier}(?:module|macromodule|program|package|primitive|config)${endOfIdentifier})
+  # The keywords that start the body of a UDP (A.5.2, A.5.3). A header left
+  # without its ";" ends at one, and the body starts there.
+  udpBodyStart: (?=${startOfIdentifier}(?:output|input|reg|initial|table)${endOfIdentifier})
   # A token that closes a block or a bracket. While a region is open the end of
   # the region around it is not tried, and a region cannot know which block
   # holds it, so a region whose code is unfinished ends at any of these.
@@ -76,7 +80,7 @@ variables:
   # follow another token, such as function after virtual or genvar after
   # "for (", is left out, since a line break may stand between the two. So is
   # bind, whose region opens before its keyword and would end where it opens.
-  itemsFailSafe: (?=${startOfIdentifier}(?:always|always_comb|always_ff|always_latch|initial|generate|modport|alias|nettype|specparam|defparam|typedef|covergroup)${endOfIdentifier})
+  itemsFailSafe: (?=${startOfIdentifier}(?:always|always_comb|always_ff|always_latch|initial|generate|modport|alias|nettype|specparam|defparam|typedef|covergroup|table)${endOfIdentifier})
   # A statement left unfinished also ends at a keyword that starts the next
   # statement or item
   statementsFailSafe: ${closersFailSafe}|(?=${statementStart})|${itemsFailSafe}
@@ -194,6 +198,7 @@ repository:
       - include: "#attribute-instance"
       - include: "#extern-or-pure-declaration"
       - include: "#module-declaration"
+      - include: "#udp-declaration"
       - include: "#interface-declaration"
       - include: "#program-declaration"
       - include: "#package-declaration"
@@ -205,9 +210,10 @@ repository:
       - include: "#package-item"
   # A declaration that starts with "extern" or "pure" is a prototype, and only
   # the tokens after the qualifier, which may stand on later lines, tell what it
-  # declares: the header of a module, interface or program (A.1.2, 23.5), a
-  # method (A.1.6, A.1.9) or a constraint (A.1.10). So each qualifier opens one
-  # region, which reads all of them and ends before the semicolon.
+  # declares: the header of a module, interface, program or primitive (A.1.2,
+  # A.5.1, 23.5), a method (A.1.6, A.1.9) or a constraint (A.1.10). So each
+  # qualifier opens one region, which reads all of them and ends before the
+  # semicolon.
   #
   # A header left without its semicolon ends at a design element that starts a
   # later line. After an "extern" that ends its line, that line holds the header
@@ -222,9 +228,14 @@ repository:
         beginCaptures:
           "1": { name: storage.modifier.extern.sv }
         patterns:
+          - include: "#module-nonansi-header"
           - include: "#module-ansi-header"
+          - include: "#interface-nonansi-header"
           - include: "#interface-ansi-header"
+          - include: "#program-nonansi-header"
           - include: "#program-ansi-header"
+          - include: "#udp-nonansi-declaration"
+          - include: "#udp-ansi-declaration"
           - match: ${startOfIdentifier}(forkjoin)${endOfIdentifier}\s*
             captures:
               "1": { name: storage.modifier.forkjoin.sv }
@@ -546,6 +557,9 @@ repository:
       - include: "#data-type"
   list-of-ports:
     readBy: list-of-port-declarations
+  # A module, interface, program or primitive whose ports an extern
+  # declaration gave takes them with ( .* ) (A.1.2, A.5.1), so the group reads
+  # that token too
   list-of-port-declarations:
     name: meta.list-of-port-declarations.sv
     begin: (\()(?!\*)\s*
@@ -555,6 +569,9 @@ repository:
     endCaptures:
       "1": { name: punctuation.section.group.end.sv }
     patterns:
+      - match: (\.\*)\s*
+        captures:
+          "1": { name: punctuation.definition.wildcard.sv }
       - include: "#comma"
       - include: "#attribute-instance"
       - include: "#port"
@@ -651,10 +668,13 @@ repository:
       - include: "#net-port-header"
       - include: "#variable-port-header"
       - include: "#dimension"
+      # A value left without its "," or ")" ends at the next port's direction,
+      # as rightSideEnd says
       - name: meta.ansi-port-declaration.sv
         contentName: meta.constant-expression.sv
         begin: (\=)(?!\=)\s*
-        end: ${assignmentEnd}
+        end: ${rightSideEnd}
+        applyEndPatternLast: 1
         beginCaptures:
           "1": { name: keyword.operator.assignment.sv }
         patterns:
@@ -687,8 +707,20 @@ repository:
   # variable. Only an instance name is followed by "(", after any dimension.
   #   module instantiation: id #(...) name [dimension] ( ports ) {, ...} ;
   #   data declaration:     id #(...) name [dimension] [= expression] {, ...} ;
+  # An instance of a UDP may give a strength in a group before its delay and
+  # its name (A.5.4), and no other item has a strength keyword after a name
+  # and "(".
   data-declaration-or-module-instantiation:
     patterns:
+      - name: meta.udp-instantiation.sv
+        begin: (${identifierNotKeyword})\s*(?=\(\s*${startOfIdentifier}(?:${strength0}|${strength1}|highz0|highz1)${endOfIdentifier})
+        end: (?=\;)|${statementsFailSafe}
+        beginCaptures:
+          "1": { name: entity.name.type.sv }
+        patterns:
+          - include: "#delay2"
+          - include: "#udp-instance"
+          - include: "#comma"
       # A name whose parameter values are followed by "::" is a class scope
       - name: meta.data-declaration-or-module-instantiation.sv
         begin: (${identifierNotKeyword})\s*(?=\#\s*\()(?!${parameter-value-assignment}\s*::)
@@ -712,8 +744,11 @@ repository:
                 patterns:
                   - include: "#list-of-port-connections"
               - include: "#blocking-assignment"
+          # An instance of a UDP may leave out its name
+          - include: "#udp-instance"
+          - include: "#comma"
       - name: meta.data-declaration-or-module-instantiation.sv
-        begin: (${identifierNotKeyword})\s*(?=${identifierNotKeyword}\s*\()
+        begin: (${identifierNotKeyword})\s*(?=${identifierNotKeyword}\s*${dimensions}\()
         end: (?=\;)|${statementsFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
@@ -1928,7 +1963,7 @@ repository:
   list-of-port-identifiers:
     readBy: list-of-interface-identifiers
   list-of-udp-port-identifiers:
-    unread: 41
+    readBy: list-of-interface-identifiers
   list-of-specparam-assignments:
     patterns:
       - include: "#comma"
@@ -3779,7 +3814,7 @@ repository:
           - include: "#hierarchical-instance"
           - include: "#comma"
       - name: meta.module-instantiation.sv
-        begin: (${identifierNotKeyword})\s*(?=${identifierNotKeyword}\s*\()
+        begin: (${identifierNotKeyword})\s*(?=${identifierNotKeyword}\s*${dimensions}\()
         end: (?=\;)|${statementsFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
@@ -3789,10 +3824,16 @@ repository:
   # The regex holds the whole text with its parentheses balanced, at any depth,
   # on one line, and skips a parenthesis inside a string. Its group is the one
   # the recursion calls, and it takes a capture number where it is used.
+  #
+  # In an instance of a UDP the "#" starts a delay instead, and only the
+  # instance's definition tells the two apart, so this reads both. A delay may
+  # be one value without a group (A.5.4), so the region ends after its operand
+  # as a delay's does, and always after its group, before which a dot starts
+  # the modport of a virtual interface type (A.2.2.1).
   parameter-value-assignment:
     regex: \#\s*(\((?:${quoted-string}|[^()"]|\g<-1>)*\))
     begin: (\#)(?!\#)\s*
-    end: ${keywordGroupEnd}
+    end: (?<=\))|${operandEnd}
     beginCaptures:
       "1": { name: punctuation.definition.parameter-assignment-or-delay.sv }
     patterns:
@@ -3804,6 +3845,7 @@ repository:
           "1": { name: punctuation.section.group.end.sv }
         patterns:
           - include: "#list-of-parameter-value-assignments"
+      - include: "#delay-value"
   list-of-parameter-value-assignments:
     patterns:
       - include: "#named-parameter-assignment"
@@ -4037,63 +4079,176 @@ repository:
   # A.5 UDP declaration and instantiation
   # A.5.1 UDP declaration
   udp-nonansi-declaration:
-    unread: 41
+    readBy: udp-ansi-declaration
+  # Reads both headers, as #module-ansi-header does
   udp-ansi-declaration:
-    unread: 41
+    name: meta.udp-header.sv
+    begin: ${startOfIdentifier}(primitive)${endOfIdentifier}\s*
+    end: ${itemEnd}|${designElementsFailSafe}|${udpBodyStart}
+    beginCaptures:
+      "1": { name: storage.type.primitive.sv }
+    patterns:
+      - include: "#udp-port-list"
+      - include: "#udp-declaration-port-list"
+      - match: (${identifierNotKeyword})\s*
+        captures:
+          "1": { name: entity.name.type.sv }
+  # A UDP stands only among the descriptions (29.3), so it also ends where the
+  # next design element starts. \G matches only where the declaration began,
+  # so that fail-safe does not end it at its own "primitive".
   udp-declaration:
-    unread: 41
+    name: meta.udp-declaration.sv
+    begin: (?=${startOfIdentifier}primitive${endOfIdentifier})
+    end: ${startOfIdentifier}(endprimitive)${endOfIdentifier}(?:\s*(\:)\s*(${identifier}))?|${closersFailSafe}|(?!\G)${designElementsFailSafe}
+    endCaptures:
+      "1": { name: storage.type.primitive.sv }
+      "2": { name: punctuation.separator.colon.sv }
+      "3": { name: entity.name.type.sv }
+    patterns:
+      - include: "#udp-nonansi-declaration"
+      - include: "#udp-ansi-declaration"
+      - name: meta.udp-body.sv
+        begin: (\;)\s*|${udpBodyStart}
+        end: ${closersFailSafe}|${designElementsFailSafe}
+        beginCaptures:
+          "1": { name: punctuation.terminator.semicolon.sv }
+        patterns:
+          - include: "#udp-port-declaration"
+          - include: "#udp-body"
   # A.5.2 UDP ports
   udp-port-list:
-    unread: 41
+    readBy: list-of-port-declarations
   udp-declaration-port-list:
-    unread: 41
+    readBy: list-of-port-declarations
   udp-port-declaration:
-    unread: 41
+    patterns:
+      - include: "#attribute-instance"
+      - include: "#udp-output-declaration"
+      - include: "#udp-input-declaration"
+      - include: "#udp-reg-declaration"
+      - include: "#semicolon"
+  # A port of a UDP has no type, and only the output may be declared reg and
+  # given a value (A.5.2). A value left without its ";" ends at the next
+  # declaration, as rightSideEnd says.
   udp-output-declaration:
-    unread: 41
+    patterns:
+      - match: ${keywordStart}${startOfIdentifier}(output)${endOfIdentifier}\s*
+        captures:
+          "1": { name: storage.modifier.$1.sv }
+      - include: "#udp-reg-declaration"
+      - include: "#port-identifier"
+      - begin: (\=)(?!\=)\s*
+        contentName: meta.constant-expression.sv
+        end: ${rightSideEnd}
+        applyEndPatternLast: 1
+        beginCaptures:
+          "1": { name: keyword.operator.assignment.sv }
+        patterns:
+          - include: "#constant-expression"
   udp-input-declaration:
-    unread: 41
+    patterns:
+      - match: ${keywordStart}${startOfIdentifier}(input)${endOfIdentifier}\s*
+        captures:
+          "1": { name: storage.modifier.$1.sv }
+      - include: "#list-of-udp-port-identifiers"
   udp-reg-declaration:
-    unread: 41
+    patterns:
+      - match: ${startOfIdentifier}(reg)${endOfIdentifier}\s*
+        captures:
+          "1": { name: entity.name.type.sv }
+      - include: "#variable-identifier"
   # A.5.3 UDP body
   udp-body:
-    unread: 41
+    patterns:
+      - include: "#udp-initial-statement"
+      - include: "#combinational-body"
+      - include: "#sequential-body"
+  # Both bodies are a table, and only its entries tell them apart, so this
+  # reads both
   combinational-body:
-    unread: 41
+    name: meta.state-table.sv
+    begin: ${startOfIdentifier}(table)${endOfIdentifier}\s*
+    end: ${startOfIdentifier}(endtable)${endOfIdentifier}|${closersFailSafe}|${designElementsFailSafe}
+    beginCaptures:
+      "1": { name: storage.type.table.sv }
+    endCaptures:
+      "1": { name: storage.type.table.sv }
+    patterns:
+      - include: "#combinational-entry"
+      - include: "#sequential-entry"
+  # A combinational entry and a sequential entry differ only in how many
+  # fields a row has, so this reads both
   combinational-entry:
-    unread: 41
+    patterns:
+      - include: "#level-input-list"
+      - include: "#edge-input-list"
+      - include: "#next-state"
+      - include: "#colon"
+      - include: "#semicolon"
   sequential-body:
-    unread: 41
+    readBy: combinational-body
   udp-initial-statement:
-    unread: 41
+    readBy: initial-construct
   init-val:
-    unread: 41
+    readBy: number
   sequential-entry:
-    unread: 41
+    readBy: combinational-entry
   seq-input-list:
-    unread: 41
+    readBy: combinational-entry
   level-input-list:
-    unread: 41
+    readBy: level-symbol
   edge-input-list:
-    unread: 41
+    patterns:
+      - include: "#level-symbol"
+      - include: "#edge-indicator"
+  # A pair of level symbols in a group is an edge. The group ends at any token
+  # but a level symbol or a comment, so a group left without its ")" ends
+  # before the next field.
   edge-indicator:
-    unread: 41
+    patterns:
+      - name: meta.edge-indicator.sv
+        begin: (\()\s*
+        end: (\))|(?=(?!${commentStart})(?!${level-symbol})\S)|${closersFailSafe}
+        beginCaptures:
+          "1": { name: punctuation.section.group.begin.sv }
+        endCaptures:
+          "1": { name: punctuation.section.group.end.sv }
+        patterns:
+          - include: "#level-symbol"
+      - include: "#edge-symbol"
   current-state:
-    unread: 41
+    readBy: level-symbol
   next-state:
-    unread: 41
+    patterns:
+      - include: "#output-symbol"
+      - match: (\-)\s*
+        captures:
+          "1": { name: constant.numeric.no-change.sv }
   output-symbol:
-    unread: 41
+    readBy: level-symbol
+  # Each symbol of a table is one character, and symbols may stand together
+  # without a space, as in "1?0" or "r1", so no symbol needs an identifier's
+  # boundaries (29.3.6)
   level-symbol:
-    unread: 41
+    regex: "[01xX?bB]"
+    match: (${level-symbol})\s*
+    captures:
+      "1": { name: constant.numeric.level-symbol.sv }
   edge-symbol:
-    unread: 41
+    match: ([rRfFpPnN*])\s*
+    captures:
+      "1": { name: constant.numeric.edge-symbol.sv }
   # A.5.4 UDP instantiation
-  # An instance of a primitive is written like an instance of a module
+  # An instance of a primitive is written like an instance of a module, and
+  # #data-declaration-or-module-instantiation reads most of them, one that
+  # gives a strength included
   udp-instantiation:
     readBy: module-instantiation
+  # The name of an instance may be left out, so a group is its strength or its
+  # terminals, which only the first token inside tells apart, as after the type
+  # of a gate
   udp-instance:
-    readBy: hierarchical-instance
+    readBy: cmos-switch-instance
   # A.6 Behavioral statements
   # A.6.1 Continuous assignment and net alias statements
   # A strength and a delay are read in the region "assign" opens, as after a
@@ -6750,7 +6905,7 @@ repository:
     captures:
       "1": { name: entity.name.type.sv }
   udp-identifier:
-    unread: 41
+    fragmentOf: udp-ansi-declaration
   variable-identifier:
     patterns:
       - match: (${identifierNotKeyword})\s*${variableIdentifierEnd}
