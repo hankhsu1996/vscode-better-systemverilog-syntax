@@ -32,7 +32,7 @@ variables:
   # Escaped identifiers can spell reserved words.
   identifierNotKeyword: (?:${simpleIdentifier}(?<!${keywords})|${escapeIdentifier})
   # A macro name ends before a "``" that pastes text on after it is expanded.
-  macro: (?:`[a-zA-Z_]${identifierCharacter}*(?!${identifierCharacter})(?:\(.*?\))?)(?<!`${directiveNames})
+  macro: (?:`[a-zA-Z_]${identifierCharacter}*(?!${identifierCharacter}))(?<!`${directiveNames})
   # Array methods named like keywords (unique, and, or, xor) are added where a
   # method call is read
   functionIdentifier: ${identifierNotKeyword}

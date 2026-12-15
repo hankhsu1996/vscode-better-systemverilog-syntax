@@ -19,6 +19,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ### Fixed
 
+- Fix a macro call whose arguments hold `)` followed by `(`, as in `` `uvm_error("ID", $sformatf("got (%0d) (%0d)", a, b)) ``, highlighting its arguments as part of the macro name, which left the rest of the line wrong (#144)
 - Fix code after `randomize() with { ... }` going unhighlighted when the closing brace is followed by a space or a line break, as in `if (obj.randomize() with { ... } == 1)`
 - Fix `specparam PATHPULSE$ = (1, 2) ;` with a space before the semicolon leaving the rest of the specify block unhighlighted
 - Fix `genvar` in `for (genvar i = 0; ...)` being highlighted as a type, unlike `genvar` in a genvar declaration

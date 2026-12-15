@@ -62,3 +62,24 @@
 //                                  ^^^^ variable.other.sv
 //                                      ^^ keyword.operator.macro-concatenation.sv
 //                                        ^^ variable.other.sv
+
+// The name of a macro call ends at its identifier, even where a ")" followed
+// by "(" stands later in its arguments or after them
+module report_m;
+  initial begin
+    `report_error("ID", $sformatf("got (%0d) (%0d)", got, want))
+//  ^^^^^^^^^^^^^ meta.preprocessor.macro-name.sv
+//               ^ punctuation.section.group.begin.sv
+//                ^^^^ string.quoted.double.sv
+//                      ^^^^^^^^^ entity.name.function.sv
+//                                ^^^^^^^^^^^^^^^^^ string.quoted.double.sv
+//                                                   ^^^ variable.other.sv
+//                                                        ^^^^ variable.other.sv
+//                                                             ^ punctuation.section.group.end.sv
+    `pair(first) (second);
+//  ^^^^^ meta.preprocessor.macro-name.sv
+//        ^^^^^ variable.other.sv
+//                ^^^^^^ variable.other.sv
+  end
+//^^^ keyword.control.end.sv
+endmodule
