@@ -74,6 +74,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Fix a type parameter reading differently after `parameter` or `localparam` than in a parameter port list, and `enum`, `struct` or `class` after its `type`, as in `parameter type enum E`, not being highlighted. Its scope is now `meta.type-parameter-declaration.sv`, and the `#` before the list is no longer scoped as a parenthesis (#128)
 - Fix the scope of a construct such as a parenthesis, a call, a concatenation or a `begin ... end` block covering the white space after it (#129)
 - Fix an `interface` left alone, or an interface left without its `endinterface`, taking in the rest of the file (#136)
+- Fix a module, package, checker, class, interface class or config left without its closer taking in a design element after it that it cannot hold, such as a module after a package, which left that design element unhighlighted. A header left without its `;`, such as `class c extends base`, no longer reads the name of the next design element as its own (#139)
 
 ## [1.4.0] - 2026-10-17
 
