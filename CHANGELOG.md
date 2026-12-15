@@ -6,6 +6,10 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ## [Unreleased]
 
+### Added
+
+- Add user-defined primitives (`primitive ... endprimitive`), with their ports, their initial statement and every symbol of a state table. An instance of one may give a strength and a delay, as in `mux2 (strong0, weak1) #5 u0 (y, s, a, b);` (#41)
+
 ### Changed
 
 - Lower the minimum VS Code version from 1.75.1 to 1.67.0, the first version that reads `unbalancedBracketScopes`
@@ -22,6 +26,10 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Fix `@@(begin f)` and `@@(end f)` in a covergroup losing the highlighting of `begin`, `end` and the closing parenthesis
 - Fix an escaped name that spells a keyword, such as `\begin`, `\if` or `\endmodule`, being highlighted as that keyword, which could leave the rest of the file unhighlighted. Thanks to @PandaHUN777 (#63)
 - Fix a name that contains `$`, such as `count$`, `go$if` or `end$`, being split in two or read as a keyword, which could end a block early. Thanks to @whiteepronx (#64)
+- Fix an array of instances without parameter values, such as `child u [1:0] (.a(x));`, being highlighted as a variable, with its ports as an expression (#137)
+- Fix the `,` between two instances that give parameter values, as in `bus_if #(32) a(), b();`, not being highlighted
+- Fix the `.*` that takes the ports of an extern declaration, as in `module m (.*);`, being highlighted as a named port
+- Fix the value of a port in a header, as in `input int a = 1`, taking in the next port when it is left without its `,`
 - Fix the `/` in `timeunit 1ns / 1ps` not being highlighted. Thanks to @whiteepronx (#66)
 - Fix a `timeunit` or `timeprecision` left without its `;` leaving the rest of the file unhighlighted
 - Fix the `*` in `import pkg::*;`, `export pkg::*;` and `export *::*;` not being highlighted as a wildcard

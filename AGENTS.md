@@ -42,7 +42,7 @@ The repository takes its names and its order from the formal syntax of IEEE 1800
 - The production's rule, where the production changes a scope or where a region opens and closes.
 - `readBy`, naming an entry whose rule reads the production wherever it stands. `cell-identifier` holds `readBy: library-identifier`.
 - `fragmentOf`, naming an entry whose rule reads the production only together with the text around it. A fragment rule of ANTLR is read the same way, only inside another rule. `quoted-string-item` holds `fragmentOf: quoted-string`, since that rule starts at the quote.
-- `unread`, the number of the issue that tracks the production, where no rule reads it yet. The productions of user-defined primitives hold `unread: 41`.
+- `unread`, the number of the issue that tracks the production, where no rule reads it yet. No entry holds it now. A production that a new revision of IEEE 1800 adds holds it until a rule reads it.
 
 A rule includes a production by the production's own name, also where its entry holds `readBy`, so the rule reads like Annex A. The build gives TextMate the reader instead. Productions overlap, so a list reaches many rules through more than one include. TextMate would try each copy, so the build writes each list out with every regex once. A production that holds `fragmentOf` or `unread` gets its own rule before anything includes it. An entry that only includes another entry, or that holds the same rule as another, is refused. Productions that TextMate cannot tell apart, because they start with the same token, share one entry such as `loop-generate-construct-or-for-loop`, which reads `loop-generate-construct`.
 

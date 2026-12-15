@@ -45,7 +45,7 @@ Here's a summary of the SystemVerilog syntax support, by chapter of IEEE 1800-20
 | 26      | Packages                                       | 🟢 Supported     |
 | 27      | Generate constructs                            | 🟢 Supported     |
 | 28      | Gate-level and switch-level modeling           | 🟢 Supported     |
-| 29      | User-defined primitives                        | 🔴 Not supported |
+| 29      | User-defined primitives                        | 🟢 Supported     |
 | 30      | Specify blocks                                 | 🟢 Supported     |
 | 31      | Timing checks                                  | 🟢 Supported     |
 | 32      | Backannotation using the standard delay format | 🟢 Supported     |
