@@ -6,28 +6,28 @@ package pkg;
 
   program;
 //^^^^^^^ storage.type.program.sv
-//       ^ meta.program-body.sv punctuation.terminator.semicolon.sv
+//       ^ meta.anonymous-program.sv punctuation.terminator.semicolon.sv
     function automatic int thrice(int x);
-//  ^^^^^^^^ meta.program-body.sv meta.function-declaration.sv storage.type.function.sv
+//  ^^^^^^^^ meta.anonymous-program.sv meta.function-declaration.sv storage.type.function.sv
 //                         ^^^^^^ entity.name.function.sv
       return 3 * x;
     endfunction
 
     task automatic read_after_edge(ref logic clk, ref logic q, output logic seen);
-//  ^^^^ meta.program-body.sv meta.task-declaration.sv storage.type.task.sv
+//  ^^^^ meta.anonymous-program.sv meta.task-declaration.sv storage.type.task.sv
 //                 ^^^^^^^^^^^^^^^ entity.name.function.sv
       @(posedge clk) seen = q;
     endtask
 
     class Box;
-//  ^^^^^ meta.program-body.sv meta.class-header.sv storage.type.class.sv
+//  ^^^^^ meta.anonymous-program.sv meta.class-header.sv storage.type.class.sv
 //        ^^^ entity.name.type.sv
       int v;
     endclass
 
     // An interface class is not a design element and does not end the program
     interface class Shape;
-//  ^^^^^^^^^ meta.program-body.sv
+//  ^^^^^^^^^ meta.anonymous-program.sv
       pure virtual function int area();
     endclass
   endprogram
@@ -43,9 +43,9 @@ endpackage
 // An anonymous program in a compilation-unit scope
 program;
 // <------- storage.type.program.sv
-//     ^ meta.program-body.sv punctuation.terminator.semicolon.sv
+//     ^ meta.anonymous-program.sv punctuation.terminator.semicolon.sv
   function automatic int thrice(int x);
-//^^^^^^^^ meta.program-body.sv meta.function-declaration.sv storage.type.function.sv
+//^^^^^^^^ meta.anonymous-program.sv meta.function-declaration.sv storage.type.function.sv
     return 3 * x;
   endfunction
 endprogram

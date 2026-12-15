@@ -81,11 +81,14 @@ export function partsOf(entry: SourceEntry): EntryParts {
 //   literal     - pure text (ordinary strings, comments, file paths): inject
 //                 nothing
 //   macroString - the `define `"..."` construct, where macros do expand
+//   firstTokenInChild - code whose first token starts a child region, where a
+//                 text macro usage may stand for that token: the region reads
+//                 one only where it lists text-macro-usage, after that child
 // See src/includePrepend.ts.
 //
 // The tuple is the single source of truth; the union is derived from it so the
 // two never drift, and isContextKind validates the raw string parsed from YAML.
-export const CONTEXT_KINDS = ["code", "macroText", "literal", "macroString"] as const;
+export const CONTEXT_KINDS = ["code", "macroText", "literal", "macroString", "firstTokenInChild"] as const;
 export type ContextKind = (typeof CONTEXT_KINDS)[number];
 
 export function isContextKind(value: unknown): value is ContextKind {
