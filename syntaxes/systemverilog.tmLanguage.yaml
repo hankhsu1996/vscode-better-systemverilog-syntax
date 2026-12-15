@@ -52,14 +52,36 @@ variables:
   classIdentifierStart: (?<!\#\s*)
   # Class identifier can be followed by "#"
   classIdentifierEnd: (?!\s*(\(|\.|\=|:|${identifier}\s*\())
-  # When there is a new design element, the current design element should be ended
+  # The keyword of every design element (3.2). A header holds none, and nor does
+  # a primitive, so a header left without its ";" ends at one.
   designElementsFailSafe: (?=${startOfIdentifier}(?:module|macromodule|program|interface|checker|package|primitive|config)${endOfIdentifier})
-  # The design elements a program cannot hold (A.1.7). It can hold a checker and
-  # an interface class, so those keywords do not end it.
-  programItemsFailSafe: (?=${startOfIdentifier}(?:module|macromodule|program|package|primitive|config)${endOfIdentifier})
-  # The design elements an interface cannot hold (A.1.6). It can hold a program,
-  # an interface and a checker, so those keywords do not end it.
-  interfaceItemsFailSafe: (?=${startOfIdentifier}(?:module|macromodule|package|primitive|config)${endOfIdentifier})
+  # The design elements that each kind of declaration cannot hold (A.1), at
+  # which the declaration ends when it is left without its closer. A keyword
+  # that may also start something the kind holds is left out, since only a
+  # later token, which a line break may put on another line, tells the two
+  # apart. So interface is left out wherever an interface class may stand. A
+  # keyword after a token that opened a region, such as the interface of a
+  # virtual interface, is read inside that region, where these ends are not
+  # tried.
+  #
+  # A module can hold a module, an interface, a program and a checker (A.1.4).
+  designElementsNotInModule: (?=${startOfIdentifier}(?:package|primitive|config)${endOfIdentifier})
+  # An interface can hold an interface, a program and a checker (A.1.6).
+  designElementsNotInInterface: (?=${startOfIdentifier}(?:module|macromodule|package|primitive|config)${endOfIdentifier})
+  # A program can hold a checker and an interface class (A.1.7).
+  designElementsNotInProgram: (?=${startOfIdentifier}(?:module|macromodule|program|package|primitive|config)${endOfIdentifier})
+  # A package can hold a checker, an interface class and an anonymous program,
+  # "program;" (A.1.11).
+  designElementsNotInPackage: (?=${startOfIdentifier}(?:module|macromodule|package|primitive|config)${endOfIdentifier})
+  # A checker can hold a checker (A.1.8).
+  designElementsNotInChecker: (?=${startOfIdentifier}(?:module|macromodule|program|interface|package|primitive|config)${endOfIdentifier})
+  # A class holds no design element, but it can hold an interface class (A.1.9).
+  designElementsNotInClass: (?=${startOfIdentifier}(?:module|macromodule|program|checker|package|primitive|config)${endOfIdentifier})
+  # An interface class holds no design element and no class (A.1.9).
+  designElementsNotInInterfaceClass: (?=${startOfIdentifier}(?:module|macromodule|program|interface|checker|package|primitive|config)${endOfIdentifier})
+  # A config holds no design element (A.1.5). The "config" that may end a use
+  # clause is read inside the clause.
+  designElementsNotInConfig: (?=${startOfIdentifier}(?:module|macromodule|program|interface|checker|package|primitive|config)${endOfIdentifier})
   # The keywords that start the body of a UDP (A.5.2, A.5.3). A header left
   # without its ";" ends at one, and the body starts there.
   udpBodyStart: (?=${startOfIdentifier}(?:output|input|reg|initial|table)${endOfIdentifier})
@@ -319,7 +341,7 @@ repository:
   module-declaration:
     name: meta.module-declaration.sv
     begin: (?=${startOfIdentifier}(${module-keyword})${endOfIdentifier})
-    end: ${startOfIdentifier}(endmodule)${endOfIdentifier}(?:\s*(\:)\s*(${identifier}))?
+    end: ${startOfIdentifier}(endmodule)${endOfIdentifier}(?:\s*(\:)\s*(${identifier}))?|${designElementsNotInModule}
     endCaptures:
       "1": { name: storage.type.module.sv }
       "2": { name: punctuation.separator.colon.sv }
@@ -329,7 +351,7 @@ repository:
       - include: "#module-ansi-header"
       - name: meta.module-body.sv
         begin: (\;)\s*
-        end: (?=${startOfIdentifier}(endmodule)${endOfIdentifier})
+        end: (?=${startOfIdentifier}(endmodule)${endOfIdentifier})|${designElementsNotInModule}
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
@@ -358,7 +380,7 @@ repository:
     patterns:
       - name: meta.interface-class-declaration.sv
         begin: (?=${startOfIdentifier}class${endOfIdentifier})
-        end: ${startOfIdentifier}(endclass)${endOfIdentifier}(?:\s*(\:)\s*(${identifier}))?|${closersFailSafe}
+        end: ${startOfIdentifier}(endclass)${endOfIdentifier}(?:\s*(\:)\s*(${identifier}))?|${closersFailSafe}|${designElementsNotInInterfaceClass}
         endCaptures:
           "1": { name: storage.type.class.sv }
           "2": { name: punctuation.separator.colon.sv }
@@ -366,13 +388,13 @@ repository:
         patterns:
           - name: meta.interface-class-header.sv
             begin: ${startOfIdentifier}(class)${endOfIdentifier}\s*
-            end: ${itemEnd}
+            end: ${itemEnd}|${designElementsFailSafe}
             beginCaptures:
               "1": { name: storage.type.class.sv }
             patterns:
               - include: "#parameter-port-list"
               - begin: ${startOfIdentifier}(extends)${endOfIdentifier}\s*
-                end: ${itemEnd}
+                end: ${itemEnd}|${designElementsFailSafe}
                 beginCaptures:
                   "1": { name: storage.modifier.$1.sv }
                 patterns:
@@ -383,14 +405,14 @@ repository:
                   "1": { name: entity.name.type.sv }
           - name: meta.interface-class-body.sv
             begin: (\;)\s*
-            end: ${closersFailSafe}
+            end: ${closersFailSafe}|${designElementsNotInInterfaceClass}
             beginCaptures:
               "1": { name: punctuation.terminator.semicolon.sv }
             patterns:
               - include: "#interface-class-item"
       - name: meta.interface-declaration.sv
         begin: (?=\S)
-        end: ${startOfIdentifier}(endinterface)${endOfIdentifier}(?:\s*(\:)\s*(${identifier}))?|${closersFailSafe}|${interfaceItemsFailSafe}
+        end: ${startOfIdentifier}(endinterface)${endOfIdentifier}(?:\s*(\:)\s*(${identifier}))?|${closersFailSafe}|${designElementsNotInInterface}
         contextKind: firstTokenInChild
         endCaptures:
           "1": { name: storage.type.interface.sv }
@@ -402,7 +424,7 @@ repository:
           - include: "#text-macro-usage"
           - name: meta.interface-body.sv
             begin: (\;)\s*
-            end: ${closersFailSafe}|${interfaceItemsFailSafe}
+            end: ${closersFailSafe}|${designElementsNotInInterface}
             beginCaptures:
               "1": { name: punctuation.terminator.semicolon.sv }
             patterns:
@@ -444,7 +466,7 @@ repository:
     patterns:
       - name: meta.anonymous-program.sv
         begin: (\;)\s*
-        end: ${startOfIdentifier}(endprogram)${endOfIdentifier}|${closersFailSafe}|${programItemsFailSafe}
+        end: ${startOfIdentifier}(endprogram)${endOfIdentifier}|${closersFailSafe}|${designElementsNotInProgram}
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         endCaptures:
@@ -453,7 +475,7 @@ repository:
           - include: "#anonymous-program-item"
       - name: meta.program-declaration.sv
         begin: (?=\S)
-        end: ${startOfIdentifier}(endprogram)${endOfIdentifier}(?:\s*(\:)\s*(${identifier}))?|${closersFailSafe}|${programItemsFailSafe}
+        end: ${startOfIdentifier}(endprogram)${endOfIdentifier}(?:\s*(\:)\s*(${identifier}))?|${closersFailSafe}|${designElementsNotInProgram}
         contextKind: firstTokenInChild
         endCaptures:
           "1": { name: storage.type.program.sv }
@@ -465,7 +487,7 @@ repository:
           - include: "#text-macro-usage"
           - name: meta.program-body.sv
             begin: (\;)\s*
-            end: ${closersFailSafe}|${programItemsFailSafe}
+            end: ${closersFailSafe}|${designElementsNotInProgram}
             beginCaptures:
               "1": { name: punctuation.terminator.semicolon.sv }
             patterns:
@@ -490,7 +512,7 @@ repository:
   checker-declaration:
     name: meta.checker-declaration.sv
     begin: (?=${startOfIdentifier}(checker)${endOfIdentifier})
-    end: ${startOfIdentifier}(endchecker)${endOfIdentifier}(?:\s*(\:)\s*(${identifier}))?|${closersFailSafe}
+    end: ${startOfIdentifier}(endchecker)${endOfIdentifier}(?:\s*(\:)\s*(${identifier}))?|${closersFailSafe}|${designElementsNotInChecker}
     endCaptures:
       "1": { name: storage.type.checker.sv }
       "2": { name: punctuation.separator.colon.sv }
@@ -498,7 +520,7 @@ repository:
     patterns:
       - name: meta.checker-header.sv
         begin: ${startOfIdentifier}(checker)${endOfIdentifier}\s*
-        end: ${itemEnd}
+        end: ${itemEnd}|${designElementsFailSafe}
         beginCaptures:
           "1": { name: storage.type.checker.sv }
         patterns:
@@ -515,7 +537,7 @@ repository:
               - include: "#checker-port-list"
       - name: meta.checker-body.sv
         begin: (\;)\s*
-        end: ${closersFailSafe}
+        end: ${closersFailSafe}|${designElementsNotInChecker}
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
@@ -527,7 +549,7 @@ repository:
   class-declaration:
     name: meta.class-declaration.sv
     begin: (?=${startOfIdentifier}class${endOfIdentifier})
-    end: ${startOfIdentifier}(endclass)${endOfIdentifier}(?:\s*(\:)\s*(${identifier}))?|${closersFailSafe}
+    end: ${startOfIdentifier}(endclass)${endOfIdentifier}(?:\s*(\:)\s*(${identifier}))?|${closersFailSafe}|${designElementsNotInClass}
     endCaptures:
       "1": { name: storage.type.class.sv }
       "2": { name: punctuation.separator.colon.sv }
@@ -535,7 +557,7 @@ repository:
     patterns:
       - name: meta.class-header.sv
         begin: ${startOfIdentifier}(class)${endOfIdentifier}\s*
-        end: ${itemEnd}
+        end: ${itemEnd}|${designElementsFailSafe}
         beginCaptures:
           "1": { name: storage.type.class.sv }
         patterns:
@@ -544,7 +566,7 @@ repository:
           - include: "#class-identifier"
           - include: "#parameter-port-list"
           - begin: ${startOfIdentifier}(extends)${endOfIdentifier}\s*
-            end: (?=\;|${startOfIdentifier}(implements)${endOfIdentifier})|${closersFailSafe}|${itemsFailSafe}
+            end: (?=\;|${startOfIdentifier}(implements)${endOfIdentifier})|${closersFailSafe}|${itemsFailSafe}|${designElementsFailSafe}
             beginCaptures:
               "1": { name: storage.modifier.$1.sv }
             patterns:
@@ -567,7 +589,7 @@ repository:
                       "1": { name: keyword.other.default.sv }
                   - include: "#list-of-arguments"
           - begin: ${startOfIdentifier}(implements)${endOfIdentifier}\s*
-            end: ${itemEnd}
+            end: ${itemEnd}|${designElementsFailSafe}
             beginCaptures:
               "1": { name: storage.modifier.$1.sv }
             patterns:
@@ -575,17 +597,19 @@ repository:
               - include: "#comma"
       - name: meta.class-body.sv
         begin: (\;)\s*
-        end: ${closersFailSafe}
+        end: ${closersFailSafe}|${designElementsNotInClass}
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
           - include: "#class-item"
   interface-class-declaration:
     readBy: interface-declaration
+  # \G matches only where the declaration began, so that the design elements a
+  # package cannot hold do not end it at its own "package"
   package-declaration:
     name: meta.package-declaration.sv
     begin: (?=${startOfIdentifier}package${endOfIdentifier})
-    end: ${startOfIdentifier}(endpackage)${endOfIdentifier}(?:\s*(\:)\s*(${identifier}))?
+    end: ${startOfIdentifier}(endpackage)${endOfIdentifier}(?:\s*(\:)\s*(${identifier}))?|(?!\G)${designElementsNotInPackage}
     endCaptures:
       "1": { name: storage.type.package.sv }
       "2": { name: punctuation.separator.colon.sv }
@@ -593,7 +617,7 @@ repository:
     patterns:
       - name: meta.package-header.sv
         begin: ${startOfIdentifier}(package)${endOfIdentifier}\s*
-        end: ${itemEnd}
+        end: ${itemEnd}|${designElementsFailSafe}
         beginCaptures:
           "1": { name: storage.type.package.sv }
         patterns:
@@ -603,7 +627,7 @@ repository:
               "1": { name: entity.name.namespace.sv }
       - name: meta.package-body.sv
         begin: (\;)\s*
-        end: (?=${startOfIdentifier}(endpackage)${endOfIdentifier})
+        end: (?=${startOfIdentifier}(endpackage)${endOfIdentifier})|${designElementsNotInPackage}
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
@@ -943,10 +967,12 @@ repository:
   bind-instantiation:
     readBy: module-instantiation
   # A.1.5 Configuration source text
+  # \G matches only where the declaration began, so that the design elements a
+  # config cannot hold do not end it at its own "config"
   config-declaration:
     name: meta.config-declaration.sv
     begin: (?=${startOfIdentifier}config${endOfIdentifier})
-    end: ${startOfIdentifier}(endconfig)${endOfIdentifier}(?:\s*(\:)\s*(${identifier}))?
+    end: ${startOfIdentifier}(endconfig)${endOfIdentifier}(?:\s*(\:)\s*(${identifier}))?|(?!\G)${designElementsNotInConfig}
     endCaptures:
       "1": { name: storage.type.config.sv }
       "2": { name: punctuation.separator.colon.sv }
@@ -954,7 +980,7 @@ repository:
     patterns:
       - name: meta.config-header.sv
         begin: ${startOfIdentifier}(config)${endOfIdentifier}\s*
-        end: (?=\;)|${configItemsFailSafe}
+        end: (?=\;)|${configItemsFailSafe}|${designElementsFailSafe}
         beginCaptures:
           "1": { name: storage.type.config.sv }
         patterns:
@@ -963,7 +989,7 @@ repository:
               "1": { name: entity.name.type.sv }
       - name: meta.config-body.sv
         begin: (\;)\s*|${configItemStart}
-        end: ${closersFailSafe}
+        end: ${closersFailSafe}|${designElementsNotInConfig}
         beginCaptures:
           "1": { name: punctuation.terminator.semicolon.sv }
         patterns:
