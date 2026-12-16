@@ -1,5 +1,5 @@
 import { compileErrorOf } from "./oniguruma";
-import { forEachNode, isLookahead, isLookbehind, parseRegex } from "./regexTree";
+import { RegexNode, forEachNode, isLookahead, isLookbehind, parseRegex } from "./regexTree";
 import {
   TmLanguagePattern,
   TmLanguagePatternBeginEnd,
@@ -163,7 +163,9 @@ export class ExpandedPatternChecker implements TmLanguageVisitor {
 
   private check(pattern: TmLanguagePattern): void {
     for (const { regexKey, regex, capturesKey, captures } of regexesOf(pattern)) {
-      const groups = groupCountOf(regex);
+      const tree = parseRegex(regex);
+      checkParts(regex, tree);
+      const groups = groupCountOf(tree);
       const error = compileErrorOf(regexKey === "end" ? withBackReferencesFilled(regex) : regex);
       if (error !== undefined) {
         throw new Error(`Oniguruma cannot compile the ${regexKey} ${regex}: ${error}`);
@@ -185,11 +187,10 @@ export function withBackReferencesFilled(end: string): string {
   return end.replace(/\\(\d+)/g, "a");
 }
 
-// The number of capturing groups, which number the captures. It refuses \b,
-// \w and a lookahead inside a lookbehind on the way.
-function groupCountOf(pattern: string): number {
-  let groups = 0;
-  forEachNode(parseRegex(pattern), (node, holders) => {
+// Refuses the parts of a regex that TextMate reads wrongly or that GitHub
+// cannot compile
+function checkParts(pattern: string, tree: RegexNode[][]): void {
+  forEachNode(tree, (node, holders) => {
     // \b and \w count only letters, digits and "_" as word characters, but
     // "$" is an identifier character too
     if (node.kind !== "group" && (node.source === "\\b" || node.source === "\\w")) {
@@ -202,7 +203,45 @@ function groupCountOf(pattern: string): number {
     if (isLookahead(node) && holders.some(isLookbehind)) {
       throw new Error(`Pattern ${pattern} has a lookahead inside a lookbehind`);
     }
+    // GitHub's Linguist compiles every regex with PCRE, which refuses a
+    // lookbehind unless each of its alternatives matches text of one length.
+    // The alternatives may differ from each other, but the alternatives of a
+    // group inside one may not.
+    if (node.kind === "group" && isLookbehind(node) && node.alternatives.some((nodes) => fixedLengthOf(nodes) === undefined)) {
+      throw new Error(
+        `Pattern ${pattern} has a lookbehind with an alternative that matches text of more than one length; give each alternative one length, or read that text with a rule before this one`
+      );
+    }
+  });
+}
+
+// The number of capturing groups, which number the captures
+function groupCountOf(tree: RegexNode[][]): number {
+  let groups = 0;
+  forEachNode(tree, (node) => {
     if (node.kind === "group" && node.group === "capturing") groups++;
   });
   return groups;
+}
+
+// The length of the text these nodes match, where every match has the same
+// length. A back reference, a subroutine call such as \g<-1>, \R and \X match
+// text of any length.
+function fixedLengthOf(nodes: RegexNode[]): number | undefined {
+  let total = 0;
+  for (const node of nodes) {
+    if (node.repeat.min !== node.repeat.max) return undefined;
+    let length: number | undefined;
+    if (node.kind === "anchor" || isLookahead(node) || isLookbehind(node)) {
+      length = 0;
+    } else if (node.kind === "character") {
+      length = /^\\(?:[1-9RX]|[kg][<{])/.test(node.source) ? undefined : 1;
+    } else {
+      const lengths = node.alternatives.map(fixedLengthOf);
+      length = lengths.every((each) => each === lengths[0]) ? lengths[0] : undefined;
+    }
+    if (length === undefined) return undefined;
+    total += length * node.repeat.min;
+  }
+  return total;
 }

@@ -4,7 +4,8 @@
 // anything its text opens ends with it, so the line after the macro is read
 // as source again. A block comment or a triple-quoted string may hold
 // newlines inside the macro text, and a region continued on the next line by
-// a backslash stays open until its own closer.
+// a backslash stays open until its own closer. A one-line comment ends before
+// such a backslash, so the text goes on after it.
 
 `define OPEN_BEGIN begin
   module m1;
@@ -93,5 +94,12 @@
 
 `define ENCRYPTED `pragma protect data_block
   module m16;
+//^^^^^^ storage.type.module.sv - meta.macro-definition.sv
+  endmodule
+
+`define CONTINUED_AFTER_LINE_COMMENT x = 1; // a comment \
+  y = 2;
+//^ meta.macro-definition.sv variable.other.sv
+  module m17;
 //^^^^^^ storage.type.module.sv - meta.macro-definition.sv
   endmodule

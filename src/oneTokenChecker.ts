@@ -15,9 +15,10 @@ import { PatternPaths, forEachPattern, placed, regexesOf } from "./walk";
 // the name is from the token after it, as in `t x;`, where t is a type; on
 // separate lines only a parser could tell. And a compiler directive is all on
 // one line (22.1). One part of a rule is left out too. An end that starts with
-// the keyword closing a block reads the label after it, as in `endmodule : m`,
-// in a group that may be left out: an end leaves one region, so a label on a
-// later line can be read by no rule of the block it closes.
+// the keyword closing a block, or right after it where a child region read the
+// keyword, reads the label after it, as in `endmodule : m`, in a group that may
+// be left out: an end leaves one region, so a label on a later line can be read
+// by no rule of the block it closes.
 //
 // A name may be spelled out letter by letter, as the methods built into an
 // array are, so `isKeyword` tells a spelled-out word that is a name from one
@@ -87,13 +88,19 @@ function testsOnlyThePosition(node: RegexNode): boolean {
   return isLookahead(node) && node.kind === "group" && node.alternatives.every((nodes) => nodes.every(({ kind }) => kind === "anchor"));
 }
 
-// An end that starts with a keyword, without the groups after the keyword that
-// may be left out, where it reads the label of the block it closes. A keyword
-// is spelled with literal letters.
+// An end at a keyword, without the groups after the keyword that may be left
+// out, where it reads the label of the block it closes. The end starts with
+// the keyword, or right after it, in a lookbehind, where a child region read
+// the keyword. A keyword is spelled with literal letters.
 function withoutLabel(alternative: RegexNode[]): RegexNode[] {
-  const first = firstCharactersOf(fromFirstToken(alternative));
-  const startsWithAKeyword = first.length > 0 && first.every((character) => /^[a-z]$/.test(character.source));
-  return startsWithAKeyword ? alternative.filter((node) => !(node.kind === "group" && node.optional)) : alternative;
+  const areLetters = (nodes: RegexNode[]): boolean =>
+    nodes.length > 0 && nodes.every((node) => node.kind === "character" && /^[a-z]$/.test(node.source));
+  const [head] = alternative;
+  const startsWithAKeyword = areLetters(firstCharactersOf(fromFirstToken(alternative)));
+  const afterAKeyword = head?.kind === "group" && head.group === "lookbehind" && head.alternatives.every(areLetters);
+  return startsWithAKeyword || afterAKeyword
+    ? alternative.filter((node) => !(node.kind === "group" && node.repeat.min === 0))
+    : alternative;
 }
 
 // Whether white space in these nodes is followed by more to match or to look

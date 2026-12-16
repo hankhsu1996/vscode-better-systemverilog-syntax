@@ -9,7 +9,7 @@ A VS Code extension that highlights SystemVerilog with a TextMate grammar. Two g
 - `systemverilog.tmLanguage.yaml`, for SystemVerilog source (`source-text.sv`)
 - `systemverilog-libmap.tmLanguage.yaml`, for library map files of LRM 33.3 (`library-text.sv`)
 
-The built `.tmLanguage.json` files are not committed.
+The built `.tmLanguage.json` files are committed, since GitHub's Linguist reads a grammar from the repository and runs no build. Linguist compiles every regex with PCRE, which refuses a lookbehind with an alternative that matches text of more than one length, and the build refuses one too. CI fails when the committed files differ from a fresh build, and compiles them with Linguist's own compiler.
 
 ## Commands
 
@@ -32,6 +32,7 @@ To see every scope of a probe file, run `npx vscode-tmgrammar-snap -g syntaxes/s
 
 1. `npm run test`. The build refuses a grammar that TextMate would read wrongly or ignore without an error. Each refusal names the repository entry and what to change. The reason for each check is in the comment above it in `src/`. After the tests, `npm run coverage` fails on any rule no test reaches. Such a rule is untested, or shadowed, which means the rules tried before it at the same position always win. Give it a test, make it win, or delete it. Coverage also fails on a test file that holds no assertion, since that file passes on any grammar and a rule it reaches is not tested.
 2. `npm run compare`. A test checks only the tokens it asserts, and a change to a shared rule moves tokens no test asserts. Read every token it lists before calling a grammar change done. CI writes the same list to the job summary of "Compare Scopes".
+3. Commit the built `.tmLanguage.json` files with the YAML they are built from. When a rebase conflicts in them, run `npm run build` and take what it writes.
 
 `vscode-tmgrammar-test` loads the grammars named in the `package.json` of the directory it runs in, and those win over `-g`. Passing `-g` with an older grammar from here still tests this tree's grammar. To watch a test fail on an older grammar, copy the test into a git worktree of that commit and run `npm --prefix <worktree> run test:only <test>`.
 

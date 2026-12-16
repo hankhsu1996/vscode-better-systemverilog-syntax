@@ -18,9 +18,11 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Give every design element and class three scopes, one for the whole declaration, one for its header and one for its items. An interface, for example, gets `meta.interface-declaration.sv`, `meta.interface-header.sv` and `meta.interface-body.sv`. An anonymous program, `program; ... endprogram`, gets `meta.anonymous-program.sv`. The keyword `interface` or `program` stands outside these scopes, since the token after it tells which declaration it starts (#136)
 - Give a type the language provides the scope `storage.type.built-in.sv` in place of `entity.name.type.sv`, which now marks only a type the code declares. This covers data types such as `logic`, `int` and `string`, net types such as `wire`, gates such as `and`, and `untyped`. Most themes color the two scopes differently, so these keywords change color (#145)
 - Give the name of a text macro the scope `entity.name.function.preprocessor.sv` in place of `meta.preprocessor.macro-name.sv`, which GitHub does not color. This covers the name after `` `define `` and `` `undef ``. It covers the name after `` `ifdef ``, `` `ifndef `` and `` `elsif ``. It also covers a macro where it is used, `` `__FILE__ `` and `` `__LINE__ `` included. The name of every usage now has `meta.preprocessor.text-macro-usage.sv`, which a usage with arguments did not have before (#145)
+- End a macro's text at a backslash followed by white space, as 22.5.1 requires. Only a backslash right before the line break continues the text onto the next line (#146)
 
 ### Fixed
 
+- Fix a call after a keyword, as in `return f(n)` or `else retry()`, missing the scope `meta.tf-call.sv` that every other call has (#146)
 - Fix a macro call whose arguments hold `)` followed by `(`, as in `` `uvm_error("ID", $sformatf("got (%0d) (%0d)", a, b)) ``, highlighting its arguments as part of the macro name, which left the rest of the line wrong (#144)
 - Fix code after `randomize() with { ... }` going unhighlighted when the closing brace is followed by a space or a line break, as in `if (obj.randomize() with { ... } == 1)`
 - Fix `specparam PATHPULSE$ = (1, 2) ;` with a space before the semicolon leaving the rest of the specify block unhighlighted
