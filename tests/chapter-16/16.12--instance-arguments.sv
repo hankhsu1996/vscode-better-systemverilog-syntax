@@ -15,7 +15,7 @@ module m;
 //                ^^^^^ storage.modifier.local.sv
 //                      ^^^^^ storage.modifier.inout.sv
 //                                   ^^^^^^^^ storage.type.sequence.sv
-//                                               ^^^^^^^ storage.modifier.untyped.sv
+//                                               ^^^^^^^ storage.type.built-in.sv
     t ##1 u;
   endsequence
   sequence s_twice;

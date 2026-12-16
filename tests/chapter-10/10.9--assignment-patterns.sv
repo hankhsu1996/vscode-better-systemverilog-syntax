@@ -16,7 +16,7 @@ module pattern_forms;
   // a data type as the key
   longint wide [3] = '{longint: 5};
 //                   ^^ meta.pattern.sv punctuation.section.braces.begin.sv
-//                     ^^^^^^^ entity.name.type.sv
+//                     ^^^^^^^ storage.type.built-in.sv
 //                            ^ punctuation.separator.colon.sv
 //                              ^ constant.numeric.integer.sv
 
@@ -30,7 +30,7 @@ module pattern_forms;
 
   // every element takes the default
   int lut [5] = '{default: 7};
-//^^^ entity.name.type.sv
+//^^^ storage.type.built-in.sv
 //    ^^^ variable.other.sv
 //              ^^ meta.pattern.sv punctuation.section.braces.begin.sv
 //                ^^^^^^^ keyword.other.default.sv

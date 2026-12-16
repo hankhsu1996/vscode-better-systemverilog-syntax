@@ -7,6 +7,6 @@
 class a;
     randc int b;
 //  ^^^^^ storage.modifier.randc.sv
-//        ^^^ entity.name.type.sv
+//        ^^^ storage.type.built-in.sv
 //            ^ variable.other.sv
 endclass

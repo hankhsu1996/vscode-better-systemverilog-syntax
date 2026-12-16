@@ -6,9 +6,9 @@
 
 `define define_var "define_var"
 //<------- keyword.control.define.sv
-//      ^^^^^^^^^^ 	meta.preprocessor.macro-name.sv
+//      ^^^^^^^^^^ 	entity.name.function.preprocessor.sv
 //                 ^^^^^^^^^^^^ string.quoted.double.sv
 `define TWO_PLUS_TWO 5
 //<------- keyword.control.define.sv
-//      ^^^^^^^^^^^^ 	meta.preprocessor.macro-name.sv
+//      ^^^^^^^^^^^^ 	entity.name.function.preprocessor.sv
 //                   ^ constant.numeric.integer.sv

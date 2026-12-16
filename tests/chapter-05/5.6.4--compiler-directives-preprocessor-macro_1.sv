@@ -6,8 +6,8 @@
 
 module top();
 int a = `VAR_1 + `VAR_2;
-//      ^^^^^^ meta.preprocessor.macro-name.sv
-//               ^^^^^^ meta.preprocessor.macro-name.sv
+//      ^^^^^^ entity.name.function.preprocessor.sv
+//               ^^^^^^ entity.name.function.preprocessor.sv
 initial begin
     if (a == 7)
     $display(":assert:(True)");

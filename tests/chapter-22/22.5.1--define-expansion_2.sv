@@ -4,7 +4,7 @@
 `define BANNER(title,note) initial begin $write(title); $write(note); end
 module banner_demo ();
 `BANNER("reset done ", )
-//<------- meta.preprocessor.macro-name.sv
+//<------- entity.name.function.preprocessor.sv
 //      ^^^^^^^^^^^^^ string.quoted.double.sv
 //                   ^ punctuation.separator.comma.sv
 //                     ^ punctuation.section.group.end.sv

@@ -2,12 +2,12 @@
 
 // A macro that expands to a gate type and a delay taken from its argument
 `define TRI_DRV(d) bufif0 #d
-//                 ^^^^^^ entity.name.type.sv
+//                 ^^^^^^ storage.type.built-in.sv
 //                        ^ punctuation.definition.delay.sv
 //                         ^ variable.other.sv
 module pads ();
 `TRI_DRV(4) u_drv (pad, dout, oe_n);
-//<-------- meta.preprocessor.macro-name.sv
+//<-------- entity.name.function.preprocessor.sv
 //       ^ constant.numeric.integer.sv
 //                 ^^^ variable.other.sv
 //                      ^^^^ variable.other.sv

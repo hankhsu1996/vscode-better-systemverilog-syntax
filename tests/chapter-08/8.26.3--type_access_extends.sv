@@ -8,7 +8,7 @@ module class_tb ();
   interface class ihello;
     typedef int int_t;
 //  ^^^^^^^ keyword.control.typedef.sv
-//          ^^^ entity.name.type.sv
+//          ^^^ storage.type.built-in.sv
 //              ^^^^^ entity.name.type.sv
     pure virtual function void hello(int_t val);
   endclass
@@ -23,7 +23,7 @@ module class_tb ();
 //  ^^^^ storage.modifier.pure.sv
 //       ^^^^^^^ storage.modifier.virtual.sv
 //               ^^^^^^^^ storage.type.function.sv
-//                        ^^^^ entity.name.type.sv
+//                        ^^^^ storage.type.built-in.sv
 //                             ^^^^^^^^ entity.name.function.sv
 //                                     ^ punctuation.section.group.begin.sv
 //                                      ^^^^^ entity.name.type.sv

@@ -247,11 +247,11 @@ class constraint_items_across_lines;
     c1;
 //  ^^ variable.other.sv
   int a1;
-//^^^ entity.name.type.sv
+//^^^ storage.type.built-in.sv
   constraint c2 /* later */;
 //                         ^ punctuation.terminator.semicolon.sv
   int a2;
-//^^^ entity.name.type.sv
+//^^^ storage.type.built-in.sv
   pure constraint
     c3;
 //  ^^ variable.other.sv
@@ -261,7 +261,7 @@ class constraint_items_across_lines;
   }
 //^ punctuation.section.braces.end.sv
   int a3;
-//^^^ entity.name.type.sv
+//^^^ storage.type.built-in.sv
   constraint c5 // a comment that ends in }
   {
     x dist // weights {}
@@ -271,7 +271,7 @@ class constraint_items_across_lines;
   constraint c6 { x dist /* weights */ {1 := 2}; }
 //                                        ^^ keyword.operator.dist.sv
   int a4;
-//^^^ meta.class-body.sv entity.name.type.sv
+//^^^ meta.class-body.sv storage.type.built-in.sv
 endclass
 
 // In a file that holds only class items and in a macro, a constraint is still

@@ -6,7 +6,7 @@
 
 `define SOMESTRING "somestring"
 //<------ keyword.control.define.sv
-//      ^^^^^^^^^^ meta.preprocessor.macro-name.sv
+//      ^^^^^^^^^^ entity.name.function.preprocessor.sv
 //                 ^^^^^^^^^^^^ string.quoted.double.sv
 `resetall
 //<------ keyword.control.resetall.sv
@@ -14,6 +14,6 @@
 module top ();
 initial begin
          $display(":assert:('%s' == '%s')", `SOMESTRING, "somestring");
-//                                          ^^^^^^^^^^^ meta.preprocessor.macro-name.sv
+//                                          ^^^^^^^^^^^ entity.name.function.preprocessor.sv
 end
 endmodule

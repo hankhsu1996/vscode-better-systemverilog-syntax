@@ -7,6 +7,6 @@
 module top();
   nettype real real_net;
 //^^^^^^^ keyword.control.nettype.sv
-//        ^^^^ entity.name.type.sv
+//        ^^^^ storage.type.built-in.sv
 //             ^^^^^^^^ entity.name.type.sv
 endmodule

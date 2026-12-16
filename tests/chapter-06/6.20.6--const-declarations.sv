@@ -6,12 +6,12 @@
 module m;
   const int k = 3;
 //^^^^^ storage.modifier.const.sv
-//      ^^^ entity.name.type.sv
+//      ^^^ storage.type.built-in.sv
 //          ^ variable.other.sv
   initial begin
     const int j = 4;
 //  ^^^^^ storage.modifier.const.sv
-//        ^^^ entity.name.type.sv
+//        ^^^ storage.type.built-in.sv
 //            ^ variable.other.sv
   end
 endmodule

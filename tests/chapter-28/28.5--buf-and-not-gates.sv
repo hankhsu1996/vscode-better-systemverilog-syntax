@@ -5,17 +5,17 @@
 
 module gates (input logic a, en, output wire y, z, w);
   buf b1 (y, z, a);
-//^^^ entity.name.type.sv
+//^^^ storage.type.built-in.sv
 //    ^^ variable.other.sv
 //        ^ variable.other.sv
 //              ^ variable.other.sv
 //                ^ punctuation.terminator.semicolon.sv
   not #2 n1 (w, a);
-//^^^ entity.name.type.sv
+//^^^ storage.type.built-in.sv
 //    ^ meta.delay.sv punctuation.definition.delay.sv
 //       ^^ variable.other.sv
   not (strong0, weak1) (w, en), n2 (z, a);
-//^^^ entity.name.type.sv
+//^^^ storage.type.built-in.sv
 //     ^^^^^^^ storage.modifier.strong0.sv
 //              ^^^^^ storage.modifier.weak1.sv
 //                         ^^ variable.other.sv

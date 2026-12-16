@@ -21,7 +21,7 @@ module top #( parameter type T = type(logic[11:0]) )
 //      ^^^^^^^^^^^^^^^^^ meta.type-reference.sv
 //      ^^^^ keyword.other.type.sv
 //          ^ punctuation.section.group.begin.sv
-//           ^^^^^ entity.name.type.sv
+//           ^^^^^ storage.type.built-in.sv
 //                ^^^^^^ meta.dimension.sv
 //                      ^ punctuation.section.group.end.sv
         default           : $stop;

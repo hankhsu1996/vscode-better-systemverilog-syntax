@@ -6,5 +6,5 @@
 
 module top();
   chandle a;
-//^^^^^^^ entity.name.type.sv
+//^^^^^^^ storage.type.built-in.sv
 endmodule

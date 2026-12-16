@@ -8,7 +8,7 @@ module top();
 
   function int add(int a, int b);
 //^^^^^^^^ storage.type.function.sv
-//         ^^^ entity.name.type.sv
+//         ^^^ storage.type.built-in.sv
 //             ^^^ entity.name.function.sv
     add = a + b;
 //  ^^^ variable.other.sv

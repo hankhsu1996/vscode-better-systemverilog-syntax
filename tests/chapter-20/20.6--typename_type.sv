@@ -9,7 +9,7 @@ module top();
 initial begin
   $display(":assert: ('%s' == 'logic')", $typename(logic));
 //                                       ^^^^^^^^^ entity.name.function.sv
-//                                                 ^^^^^ entity.name.type.sv
+//                                                 ^^^^^ storage.type.built-in.sv
 end
 
 endmodule

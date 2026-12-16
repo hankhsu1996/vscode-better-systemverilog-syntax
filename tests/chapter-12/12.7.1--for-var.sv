@@ -6,5 +6,5 @@
 module m;
   initial for (var int i = 0, j = 1; i < 4; i++) x = i;
 //             ^^^ storage.modifier.var.sv
-//                 ^^^ entity.name.type.sv
+//                 ^^^ storage.type.built-in.sv
 endmodule

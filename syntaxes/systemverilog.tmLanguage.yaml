@@ -1634,14 +1634,14 @@ repository:
     patterns:
       - match: ${keywordStart}${startOfIdentifier}(interconnect)${endOfIdentifier}\s*
         captures:
-          "1": { name: entity.name.type.sv }
+          "1": { name: storage.type.built-in.sv }
       # Only the keywords inside a strength tell it from any other group, so the
       # net type opens a region that reads the group after it
       - begin: ${startOfIdentifier}(${net-type})${endOfIdentifier}\s*
         end: ${anyTokenEnd}
         applyEndPatternLast: 1
         beginCaptures:
-          "1": { name: entity.name.type.sv }
+          "1": { name: storage.type.built-in.sv }
         patterns:
           - include: "#drive-strength"
           - include: "#charge-strength"
@@ -1706,7 +1706,7 @@ repository:
       - include: "#signing"
       - match: ${startOfIdentifier}(void|string)${endOfIdentifier}\s*
         captures:
-          "1": { name: entity.name.type.sv }
+          "1": { name: storage.type.built-in.sv }
       - match: ${startOfIdentifier}(const)${endOfIdentifier}(?=\')
         captures:
           "1": { name: storage.modifier.const.sv }
@@ -1779,12 +1779,9 @@ repository:
             patterns:
               - include: "#enum-name-declaration"
               - include: "#comma"
-      - match: ${startOfIdentifier}(string)${endOfIdentifier}\s*
+      - match: ${startOfIdentifier}(string|chandle|event)${endOfIdentifier}\s*
         captures:
-          "1": { name: entity.name.type.sv }
-      - match: ${startOfIdentifier}(chandle)${endOfIdentifier}\s*
-        captures:
-          "1": { name: entity.name.type.sv }
+          "1": { name: storage.type.built-in.sv }
       # A virtual class, method or interface. A name after "virtual", or after
       # "virtual interface", is the interface, and ends the region, so the name
       # it declares is read like any other. A name with parameter values is left
@@ -1806,9 +1803,6 @@ repository:
       - include: "#class-scope"
       - include: "#package-scope"
       - include: "#class-type"
-      - match: ${startOfIdentifier}(event)${endOfIdentifier}\s*
-        captures:
-          "1": { name: entity.name.type.sv }
       - include: "#ps-covergroup-identifier"
       - include: "#type-reference"
   data-type-or-implicit:
@@ -1889,25 +1883,25 @@ repository:
   integer-atom-type:
     match: ${startOfIdentifier}(byte|shortint|int|longint|integer|time)${endOfIdentifier}\s*
     captures:
-      "1": { name: entity.name.type.sv }
+      "1": { name: storage.type.built-in.sv }
   integer-vector-type:
     match: ${startOfIdentifier}(bit|logic|reg)${endOfIdentifier}\s*
     captures:
-      "1": { name: entity.name.type.sv }
+      "1": { name: storage.type.built-in.sv }
   non-integer-type:
     match: ${startOfIdentifier}(shortreal|real|realtime)${endOfIdentifier}\s*
     captures:
-      "1": { name: entity.name.type.sv }
+      "1": { name: storage.type.built-in.sv }
   net-type:
     regex: (?:supply0|supply1|tri|triand|trior|trireg|tri0|tri1|uwire|wire|wand|wor)
     match: ${startOfIdentifier}(${net-type})${endOfIdentifier}\s*
     captures:
-      "1": { name: entity.name.type.sv }
+      "1": { name: storage.type.built-in.sv }
   net-port-type:
     patterns:
       - match: ${startOfIdentifier}(interconnect)${endOfIdentifier}\s*
         captures:
-          "1": { name: entity.name.type.sv }
+          "1": { name: storage.type.built-in.sv }
       - include: "#net-type"
       - include: "#nettype-identifier"
       - include: "#implicit-data-type"
@@ -1976,7 +1970,7 @@ repository:
     patterns:
       - match: ${startOfIdentifier}(void)${endOfIdentifier}\s*
         captures:
-          "1": { name: entity.name.type.sv }
+          "1": { name: storage.type.built-in.sv }
       - include: "#data-type"
   type-reference:
     name: meta.type-reference.sv
@@ -3042,7 +3036,7 @@ repository:
           "1": { name: storage.type.sequence.sv }
       - match: ${startOfIdentifier}(untyped)${endOfIdentifier}\s*
         captures:
-          "1": { name: storage.modifier.$1.sv }
+          "1": { name: storage.type.built-in.sv }
       - include: "#data-type-or-implicit"
   sequence-expr:
     patterns:
@@ -3741,7 +3735,7 @@ repository:
     patterns:
       - match: ${startOfIdentifier}(untyped)${endOfIdentifier}\s*
         captures:
-          "1": { name: storage.modifier.$1.sv }
+          "1": { name: storage.type.built-in.sv }
       - include: "#data-type-or-implicit"
   # A let expression is spelled as a subroutine call, and only the declaration
   # its name finds tells the two apart (11.12)
@@ -3758,7 +3752,7 @@ repository:
       - begin: ${startOfIdentifier}(${cmos-switchtype})${endOfIdentifier}\s*
         end: ${itemEnd}
         beginCaptures:
-          "1": { name: entity.name.type.sv }
+          "1": { name: storage.type.built-in.sv }
         patterns:
           - include: "#delay3"
           - include: "#cmos-switch-instance"
@@ -3766,7 +3760,7 @@ repository:
       - begin: ${startOfIdentifier}(${enable-gatetype})${endOfIdentifier}\s*
         end: ${itemEnd}
         beginCaptures:
-          "1": { name: entity.name.type.sv }
+          "1": { name: storage.type.built-in.sv }
         patterns:
           - include: "#delay3"
           - include: "#enable-gate-instance"
@@ -3774,7 +3768,7 @@ repository:
       - begin: ${startOfIdentifier}(${mos-switchtype})${endOfIdentifier}\s*
         end: ${itemEnd}
         beginCaptures:
-          "1": { name: entity.name.type.sv }
+          "1": { name: storage.type.built-in.sv }
         patterns:
           - include: "#delay3"
           - include: "#mos-switch-instance"
@@ -3782,7 +3776,7 @@ repository:
       - begin: ${startOfIdentifier}(${n-input-gatetype})${endOfIdentifier}\s*
         end: ${itemEnd}
         beginCaptures:
-          "1": { name: entity.name.type.sv }
+          "1": { name: storage.type.built-in.sv }
         patterns:
           - include: "#delay2"
           - include: "#n-input-gate-instance"
@@ -3790,7 +3784,7 @@ repository:
       - begin: ${startOfIdentifier}(${n-output-gatetype})${endOfIdentifier}\s*
         end: ${itemEnd}
         beginCaptures:
-          "1": { name: entity.name.type.sv }
+          "1": { name: storage.type.built-in.sv }
         patterns:
           - include: "#delay2"
           - include: "#n-output-gate-instance"
@@ -3798,7 +3792,7 @@ repository:
       - begin: ${startOfIdentifier}(${pass-en-switchtype})${endOfIdentifier}\s*
         end: ${itemEnd}
         beginCaptures:
-          "1": { name: entity.name.type.sv }
+          "1": { name: storage.type.built-in.sv }
         patterns:
           - include: "#delay2"
           - include: "#pass-enable-switch-instance"
@@ -3806,21 +3800,14 @@ repository:
       - begin: ${startOfIdentifier}(${pass-switchtype})${endOfIdentifier}\s*
         end: ${itemEnd}
         beginCaptures:
-          "1": { name: entity.name.type.sv }
+          "1": { name: storage.type.built-in.sv }
         patterns:
           - include: "#pass-switch-instance"
           - include: "#comma"
-      - begin: ${startOfIdentifier}(pulldown)${endOfIdentifier}\s*
+      - begin: ${startOfIdentifier}(pulldown|pullup)${endOfIdentifier}\s*
         end: ${itemEnd}
         beginCaptures:
-          "1": { name: entity.name.type.sv }
-        patterns:
-          - include: "#pull-gate-instance"
-          - include: "#comma"
-      - begin: ${startOfIdentifier}(pullup)${endOfIdentifier}\s*
-        end: ${itemEnd}
-        beginCaptures:
-          "1": { name: entity.name.type.sv }
+          "1": { name: storage.type.built-in.sv }
         patterns:
           - include: "#pull-gate-instance"
           - include: "#comma"
@@ -4280,7 +4267,7 @@ repository:
     patterns:
       - match: ${startOfIdentifier}(reg)${endOfIdentifier}\s*
         captures:
-          "1": { name: entity.name.type.sv }
+          "1": { name: storage.type.built-in.sv }
       - include: "#variable-identifier"
   # A.5.3 UDP body
   udp-body:
@@ -7075,8 +7062,7 @@ repository:
       - include: "#macro-line"
       - include: "#macro-begin-keywords"
       - include: "#macro-end-keywords"
-      - include: "#macro-__line__"
-      - include: "#macro-__file__"
+      - include: "#macro-__file__-or-__line__"
   macro-resetall:
     match: (`resetall)${endOfIdentifier}
     name: keyword.control.resetall.sv
@@ -7104,7 +7090,7 @@ repository:
         end: (?<!\\\s*)$
         beginCaptures:
           "1": { name: keyword.control.define.sv }
-          "2": { name: meta.preprocessor.macro-name.sv }
+          "2": { name: entity.name.function.preprocessor.sv }
           "3": { name: punctuation.section.group.begin.sv }
           "4":
             name: meta.macro-definition-arguments.sv
@@ -7192,10 +7178,13 @@ repository:
         captures:
           "1": { name: keyword.operator.macro-concatenation.sv }
           "2": { name: variable.other.sv }
+      # The meta scope of a usage covers only its name. VS Code's default themes
+      # color meta.preprocessor, which over the arguments would recolor every
+      # token there that has no color of its own.
       - begin: (${macro})\s*(\()\s*
-        end: (\))\s*|${statementsFailSafe}
+        end: (\))|${statementsFailSafe}
         beginCaptures:
-          "1": { name: meta.preprocessor.macro-name.sv }
+          "1": { name: meta.preprocessor.text-macro-usage.sv entity.name.function.preprocessor.sv }
           "2": { name: punctuation.section.group.begin.sv }
         endCaptures:
           "1": { name: punctuation.section.group.end.sv }
@@ -7203,13 +7192,14 @@ repository:
           - include: "#expression"
           - include: "#statement-item"
           - include: "#description"
-      - match: (${macro})\s*(?!\s*[(])
-        name: meta.preprocessor.text-macro-usage.sv meta.preprocessor.macro-name.sv
+      - match: (${macro})(?!\s*[(])
+        captures:
+          "1": { name: meta.preprocessor.text-macro-usage.sv entity.name.function.preprocessor.sv }
   macro-undef:
     match: (`undef)${endOfIdentifier}\s*(?:([a-zA-Z_]${identifierCharacter}*)\s*)?
     captures:
       "1": { name: keyword.control.undef.sv }
-      "2": { name: meta.preprocessor.macro-name.sv }
+      "2": { name: entity.name.function.preprocessor.sv }
   macro-undefineall:
     match: (`undefineall)${endOfIdentifier}
     name: keyword.control.undefineall.sv
@@ -7217,12 +7207,12 @@ repository:
     match: (`ifdef)${endOfIdentifier}\s*(?:([a-zA-Z_]${identifierCharacter}*)\s*)?
     captures:
       "1": { name: keyword.control.ifdef.sv }
-      "2": { name: meta.preprocessor.macro-name.sv }
+      "2": { name: entity.name.function.preprocessor.sv }
   macro-elsif:
     match: (`elsif)${endOfIdentifier}\s*(?:([a-zA-Z_]${identifierCharacter}*)\s*)?
     captures:
       "1": { name: keyword.control.elsif.sv }
-      "2": { name: meta.preprocessor.macro-name.sv }
+      "2": { name: entity.name.function.preprocessor.sv }
   macro-else:
     match: (`else)${endOfIdentifier}
     name: keyword.control.else.sv
@@ -7230,7 +7220,7 @@ repository:
     match: (`ifndef)${endOfIdentifier}\s*(?:([a-zA-Z_]${identifierCharacter}*)\s*)?
     captures:
       "1": { name: keyword.control.ifndef.sv }
-      "2": { name: meta.preprocessor.macro-name.sv }
+      "2": { name: entity.name.function.preprocessor.sv }
   macro-endif:
     match: (`endif)${endOfIdentifier}
     name: keyword.control.endif.sv
@@ -7250,7 +7240,7 @@ repository:
     match: (`default_nettype)${endOfIdentifier}\s*(?:${startOfIdentifier}(wire|tri|tri0|tri1|wand|triand|wor|trior|trireg|uwire|none)${endOfIdentifier})?
     captures:
       "1": { name: keyword.control.default-nettype.sv }
-      "2": { name: entity.name.type.sv }
+      "2": { name: storage.type.built-in.sv }
   macro-nounconnected-drive:
     match: (`nounconnected_drive)${endOfIdentifier}\s*
     captures:
@@ -7343,12 +7333,11 @@ repository:
   macro-end-keywords:
     match: (`end_keywords)${endOfIdentifier}
     name: keyword.control.end-keywords.sv
-  macro-__line__:
-    match: (`__LINE__)${endOfIdentifier}
-    name: meta.preprocessor.macro-name.sv
-  macro-__file__:
-    match: (`__FILE__)${endOfIdentifier}
-    name: meta.preprocessor.macro-name.sv
+  # Each expands where it is used, as a text macro does (22.13)
+  macro-__file__-or-__line__:
+    match: (`__FILE__|`__LINE__)${endOfIdentifier}
+    captures:
+      "1": { name: meta.preprocessor.text-macro-usage.sv entity.name.function.preprocessor.sv }
   # Misc
   semicolon:
     match: (\;)[ \t]*

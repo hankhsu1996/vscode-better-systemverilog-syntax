@@ -9,7 +9,7 @@ module top();
 
   initial begin
     integer i;
-//  ^^^^^^^ entity.name.type.sv
+//  ^^^^^^^ storage.type.built-in.sv
 //          ^ variable.other.sv
     e val;
 //  ^ entity.name.type.sv

@@ -91,7 +91,7 @@ interface irq_if (input logic clk);
 //         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ meta.task-prototype.sv
 //              ^^^^^^^ entity.name.function.sv
 //                      ^^^^^ storage.modifier.input.sv
-//                            ^^^^^ entity.name.type.sv
+//                            ^^^^^ storage.type.built-in.sv
 //                                  ^^^^^ meta.dimension.sv
     task Mask(input logic [3:0] bits));
 //  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ meta.task-prototype.sv
@@ -223,7 +223,7 @@ interface Test;
   extern function void foo();
 //^^^^^^ storage.modifier.extern.sv
 //       ^^^^^^^^ storage.type.function.sv
-//                ^^^^ entity.name.type.sv
+//                ^^^^ storage.type.built-in.sv
 //                     ^^^ entity.name.function.sv
 
   extern function my_type foo();

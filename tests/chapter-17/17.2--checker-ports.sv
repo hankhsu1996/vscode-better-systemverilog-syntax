@@ -7,5 +7,5 @@ checker chk (input logic a, output bit b = 1'b0, untyped c);
 //           ^^^^^ storage.modifier.input.sv
 //                          ^^^^^^ storage.modifier.output.sv
 //                                       ^ keyword.operator.assignment.sv
-//                                               ^^^^^^^ storage.modifier.untyped.sv
+//                                               ^^^^^^^ storage.type.built-in.sv
 endchecker

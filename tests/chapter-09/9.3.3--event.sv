@@ -9,7 +9,7 @@
 
 module block_tb ();
   event ev;
-//^^^^^ entity.name.type.sv
+//^^^^^ storage.type.built-in.sv
   reg [3:0] a = 0;
   initial fork
     begin

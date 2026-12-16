@@ -20,7 +20,7 @@ class with_extern_new;
 //^^^^^^ storage.modifier.extern.sv
 //       ^^^^^^^^ storage.type.function.sv
 //                ^^^ entity.name.function.sv
-//                    ^^^ entity.name.type.sv
+//                    ^^^ storage.type.built-in.sv
 //                        ^ variable.other.sv
 //                         ^ punctuation.section.group.end.sv
 //                          ^ punctuation.terminator.semicolon.sv

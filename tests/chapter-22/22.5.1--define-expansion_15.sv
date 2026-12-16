@@ -5,7 +5,7 @@
 `define POKE(addr=16'h40, value, note="poke") initial $fdisplay(1, note, addr, value);
 module packets ();
 `POKE (, 8'h3C)
-//<----- meta.preprocessor.macro-name.sv
+//<----- entity.name.function.preprocessor.sv
 //       ^^^^^ constant.numeric.hex.sv
 //            ^ punctuation.section.group.end.sv
 endmodule

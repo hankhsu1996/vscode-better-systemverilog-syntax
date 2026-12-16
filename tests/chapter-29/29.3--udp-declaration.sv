@@ -31,7 +31,7 @@
     /* a comment */ latch_q (output reg q = 1'b0, input en, d);
 //                  ^^^^^^^ meta.udp-header.sv entity.name.type.sv
 //                           ^^^^^^ storage.modifier.output.sv
-//                                  ^^^ entity.name.type.sv
+//                                  ^^^ storage.type.built-in.sv
 //                                      ^ variable.other.sv
 //                                          ^^^^ constant.numeric.binary.sv
 //                                                ^^^^^ storage.modifier.input.sv
@@ -67,7 +67,7 @@
 
   primitive flop (.*);
     reg q;
-//  ^^^ meta.udp-body.sv entity.name.type.sv
+//  ^^^ meta.udp-body.sv storage.type.built-in.sv
 //      ^ variable.other.sv
     table
       r 1 : ? : 1 ;
@@ -77,7 +77,7 @@
   primitive toggle (q, t);
     output reg q = 1'b0;
 //  ^^^^^^ storage.modifier.output.sv
-//         ^^^ entity.name.type.sv
+//         ^^^ storage.type.built-in.sv
 //             ^ variable.other.sv
 //               ^ keyword.operator.assignment.sv
 //                 ^^^^ constant.numeric.binary.sv

@@ -24,7 +24,7 @@
     extern function new(default);
 //                      ^^^^^^^ keyword.other.default.sv
     int count;
-//  ^^^ entity.name.type.sv
+//  ^^^ storage.type.built-in.sv
 //      ^^^^^ variable.other.sv
   endclass
 //^^^^^^^^ storage.type.class.sv

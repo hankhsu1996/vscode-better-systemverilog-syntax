@@ -8,7 +8,7 @@ module class_tb ();
   class a_cls;
     const int c;
 //  ^^^^^ storage.modifier.const.sv
-//        ^^^ entity.name.type.sv
+//        ^^^ storage.type.built-in.sv
 //            ^ variable.other.sv
     function new(int val);
       c = 20 * val;

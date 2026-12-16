@@ -7,7 +7,7 @@
 module top(input a, input b);
 
 wire #10 w;
-//<---- entity.name.type.sv
+//<---- storage.type.built-in.sv
 //   ^ punctuation.definition.delay.sv
 //    ^^ constant.numeric.integer.sv
 //       ^ variable.other.sv

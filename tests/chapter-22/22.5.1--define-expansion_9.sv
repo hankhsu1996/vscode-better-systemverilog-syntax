@@ -12,6 +12,6 @@
 //                             ^^^^ variable.other.sv
 module packets ();
 `PUT ( , "hdr", 8'hFF )
-//<---- meta.preprocessor.macro-name.sv
+//<---- entity.name.function.preprocessor.sv
 //       ^^^^^ string.quoted.double.sv
 endmodule

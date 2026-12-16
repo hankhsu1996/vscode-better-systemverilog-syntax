@@ -7,7 +7,7 @@
 // Intentionally invalid. Variable redeclaration.
 module top();
   reg v;
-//^^^ entity.name.type.sv
+//^^^ storage.type.built-in.sv
   wire v;
-//^^^^ entity.name.type.sv
+//^^^^ storage.type.built-in.sv
 endmodule

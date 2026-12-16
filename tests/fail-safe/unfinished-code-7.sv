@@ -2,9 +2,9 @@
 
 // Fail safe test: test unfinished macro
   `__FILE__
-//^^^^^^^^^ meta.preprocessor.macro-name.sv
+//^^^^^^^^^ entity.name.function.preprocessor.sv
   `__LINE__
-//^^^^^^^^^ meta.preprocessor.macro-name.sv
+//^^^^^^^^^ entity.name.function.preprocessor.sv
   `begin_keywords
 //^^^^^^^^^^^^^^^ keyword.control.begin-keywords.sv
   `celldefine

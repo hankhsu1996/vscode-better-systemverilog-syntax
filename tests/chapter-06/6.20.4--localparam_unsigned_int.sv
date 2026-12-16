@@ -7,7 +7,7 @@
 module top();
   localparam int unsigned q = 123;
 //^^^^^^^^^^ storage.modifier.localparam.sv
-//           ^^^ entity.name.type.sv
+//           ^^^ storage.type.built-in.sv
 //               ^^^^^^^^ storage.modifier.unsigned.sv
 //                        ^ variable.other.constant.sv
 endmodule

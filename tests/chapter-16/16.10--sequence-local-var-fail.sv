@@ -52,7 +52,7 @@ module top();
     // stage_val counts only three of the four registers, so out is one more
     sequence seq;
         int stage_val;
-//      ^^^ entity.name.type.sv
+//      ^^^ storage.type.built-in.sv
 //          ^^^^^^^^^ variable.other.sv
         @(posedge clk) (valid, stage_val = in)
             ##1 (1, stage_val++)[*3] ##1 (out == stage_val);

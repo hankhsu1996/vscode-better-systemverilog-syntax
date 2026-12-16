@@ -9,12 +9,12 @@ module codec_lib;
   endclass
 
   interface class FloatLink extends Encoder#(real);
-//                                           ^^^^ entity.name.type.sv
+//                                           ^^^^ storage.type.built-in.sv
     pure virtual function int lanes();
   endclass
 
   interface class WideLink extends Encoder#(int);
-//                                          ^^^ entity.name.type.sv
+//                                          ^^^ storage.type.built-in.sv
     pure virtual task train();
   endclass
 

@@ -97,3 +97,49 @@ module packed_user_types (
 //                              ^ variable.other.sv
   end
 endmodule
+
+// A type the language provides is the type of something, and a type the user
+// declared is a name
+module built_in_types (
+  input wire [3:0] a,
+//      ^^^^ storage.type.built-in.sv
+  input interconnect b,
+//      ^^^^^^^^^^^^ storage.type.built-in.sv
+  output logic y
+//       ^^^^^ storage.type.built-in.sv
+);
+  bit [1:0] flags;
+//^^^ storage.type.built-in.sv
+  int count;
+//^^^ storage.type.built-in.sv
+  real ratio;
+//^^^^ storage.type.built-in.sv
+  string name;
+//^^^^^^ storage.type.built-in.sv
+  chandle handle;
+//^^^^^^^ storage.type.built-in.sv
+  event done;
+//^^^^^ storage.type.built-in.sv
+  my_t cfg;
+//^^^^ entity.name.type.sv
+  tri bus;
+//^^^ storage.type.built-in.sv
+  wire (strong0, weak1) pulled = 1'b0;
+//^^^^ storage.type.built-in.sv
+//      ^^^^^^^ storage.modifier.strong0.sv
+//                      ^^^^^^ variable.other.sv
+  interconnect link;
+//^^^^^^^^^^^^ storage.type.built-in.sv
+  typedef union tagged { void Invalid; int Valid; } maybe_t;
+//                       ^^^^ storage.type.built-in.sv
+//                                     ^^^ storage.type.built-in.sv
+  function void report(int code);
+//         ^^^^ storage.type.built-in.sv
+//                     ^^^ storage.type.built-in.sv
+    void'(check(code));
+//  ^^^^ storage.type.built-in.sv
+    $display(string'(code));
+//           ^^^^^^ storage.type.built-in.sv
+  endfunction
+//^^^^^^^^^^^ storage.type.function.sv
+endmodule

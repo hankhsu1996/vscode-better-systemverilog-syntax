@@ -7,7 +7,7 @@
 // Intentionally invalid. Bit selects are not permitted on vectored vector nets.
 module top();
   logic vectored [15:0] a = 0;
-//^^^^^ entity.name.type.sv
+//^^^^^ storage.type.built-in.sv
 //      ^^^^^^^^ storage.modifier.vectored.sv
   assign a[1] = 1;
 endmodule

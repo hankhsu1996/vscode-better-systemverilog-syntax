@@ -11,6 +11,6 @@
 //                                                 ^^^^^^ keyword.control.repeat.sv
 module timer ();
 `TICKS ( 9 )
-//<------ meta.preprocessor.macro-name.sv
+//<------ entity.name.function.preprocessor.sv
 //       ^ constant.numeric.integer.sv
 endmodule

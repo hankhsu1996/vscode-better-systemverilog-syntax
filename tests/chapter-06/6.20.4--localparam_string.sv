@@ -8,6 +8,6 @@ module top();
   localparam s1 = "foo";
   localparam string s2 = "bar";
 //^^^^^^^^^^ storage.modifier.localparam.sv
-//           ^^^^^^ entity.name.type.sv
+//           ^^^^^^ storage.type.built-in.sv
 //                  ^^ variable.other.constant.sv
 endmodule

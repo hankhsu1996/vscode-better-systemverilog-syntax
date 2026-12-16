@@ -9,11 +9,11 @@
 //        ^^^^ entity.name.type.sv
 //            ^ punctuation.section.group.begin.sv
 //             ^^^^^ storage.modifier.input.sv
-//                   ^^^^ entity.name.type.sv
+//                   ^^^^ storage.type.built-in.sv
 //                        ^ variable.other.sv
 //                         ^ punctuation.separator.comma.sv
 //                           ^^^^^ storage.modifier.input.sv
-//                                 ^^^^ entity.name.type.sv
+//                                 ^^^^ storage.type.built-in.sv
 //                                      ^ variable.other.sv
 //                                       ^ punctuation.section.group.end.sv
 //                                        ^ punctuation.terminator.semicolon.sv

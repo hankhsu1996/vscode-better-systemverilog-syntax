@@ -434,10 +434,10 @@ class c_extern_function;
 //^^^^^^ storage.modifier.extern.sv
     function void f(int a);
 //  ^^^^^^^^ storage.type.function.sv
-//           ^^^^ entity.name.type.sv
+//           ^^^^ storage.type.built-in.sv
 //                ^ entity.name.function.sv
 //                 ^ punctuation.section.group.begin.sv
-//                  ^^^ entity.name.type.sv
+//                  ^^^ storage.type.built-in.sv
 //                      ^ variable.other.sv
 //                       ^ punctuation.section.group.end.sv
 //                        ^ punctuation.terminator.semicolon.sv
@@ -493,7 +493,7 @@ virtual class c_pure_virtual;
     virtual function void f();
 //  ^^^^^^^ storage.modifier.virtual.sv
 //          ^^^^^^^^ storage.type.function.sv
-//                   ^^^^ entity.name.type.sv
+//                   ^^^^ storage.type.built-in.sv
 //                        ^ entity.name.function.sv
 //                         ^ punctuation.section.group.begin.sv
 //                          ^ punctuation.section.group.end.sv
@@ -509,7 +509,7 @@ virtual class c_pure_virtual_function;
 //     ^^^^^^^ storage.modifier.virtual.sv
     function void g();
 //  ^^^^^^^^ storage.type.function.sv
-//           ^^^^ entity.name.type.sv
+//           ^^^^ storage.type.built-in.sv
 //                ^ entity.name.function.sv
 //                 ^ punctuation.section.group.begin.sv
 //                  ^ punctuation.section.group.end.sv
@@ -537,7 +537,7 @@ interface class ic_method;
     virtual function void h();
 //  ^^^^^^^ storage.modifier.virtual.sv
 //          ^^^^^^^^ storage.type.function.sv
-//                   ^^^^ entity.name.type.sv
+//                   ^^^^ storage.type.built-in.sv
 //                        ^ entity.name.function.sv
 //                         ^ punctuation.section.group.begin.sv
 //                          ^ punctuation.section.group.end.sv
@@ -595,7 +595,7 @@ class c_virtual_function;
 //^^^^^^^ storage.modifier.virtual.sv
     function void f();
 //  ^^^^^^^^ storage.type.function.sv
-//           ^^^^ entity.name.type.sv
+//           ^^^^ storage.type.built-in.sv
 //                ^ entity.name.function.sv
 //                 ^ punctuation.section.group.begin.sv
 //                  ^ punctuation.section.group.end.sv
@@ -695,7 +695,7 @@ module m_parameter_type #(parameter
 //^^^^ storage.type.type.sv
 //     ^ entity.name.type.sv
 //       ^ keyword.operator.assignment.sv
-//         ^^^ entity.name.type.sv
+//         ^^^ storage.type.built-in.sv
 //            ^ punctuation.section.group.end.sv
 //             ^ punctuation.terminator.semicolon.sv
   logic after_parameter_type;
@@ -710,7 +710,7 @@ module m_localparam_type;
 //  ^^^^ storage.type.type.sv
 //       ^ entity.name.type.sv
 //         ^ keyword.operator.assignment.sv
-//           ^^^ entity.name.type.sv
+//           ^^^ storage.type.built-in.sv
 //              ^ punctuation.terminator.semicolon.sv
   logic after_localparam_type;
 //      ^^^^^^^^^^^^^^^^^^^^^ variable.other.sv
@@ -723,10 +723,10 @@ module m_dpi_import;
     "DPI-C" function void c_f(int a);
 //  ^^^^^^^ string.quoted.double.sv
 //          ^^^^^^^^ storage.type.function.sv
-//                   ^^^^ entity.name.type.sv
+//                   ^^^^ storage.type.built-in.sv
 //                        ^^^ entity.name.function.sv
 //                           ^ punctuation.section.group.begin.sv
-//                            ^^^ entity.name.type.sv
+//                            ^^^ storage.type.built-in.sv
 //                                ^ variable.other.sv
 //                                 ^ punctuation.section.group.end.sv
 //                                  ^ punctuation.terminator.semicolon.sv
@@ -757,7 +757,7 @@ module m_covergroup_sample;
 //  ^^^^^^^^ storage.type.function.sv
 //           ^^^^^^ entity.name.function.sv
 //                 ^ punctuation.section.group.begin.sv
-//                  ^^^ entity.name.type.sv
+//                  ^^^ storage.type.built-in.sv
 //                      ^ variable.other.sv
 //                       ^ punctuation.section.group.end.sv
 //                        ^ punctuation.terminator.semicolon.sv
@@ -892,7 +892,7 @@ module m_union_tagged;
     tagged { int a; } u_t;
 //  ^^^^^^ storage.modifier.tagged.sv
 //         ^ punctuation.section.braces.begin.sv
-//           ^^^ entity.name.type.sv
+//           ^^^ storage.type.built-in.sv
 //               ^ variable.other.constant.sv
 //                ^ punctuation.terminator.semicolon.sv
 //                  ^ punctuation.section.braces.end.sv
@@ -1114,7 +1114,7 @@ endmodule
 // drive strength
 module m_drive_strength;
   wire (
-//^^^^ entity.name.type.sv
+//^^^^ storage.type.built-in.sv
 //     ^ punctuation.section.group.begin.sv
     strong0, weak1) w = 1;
 //  ^^^^^^^ storage.modifier.strong0.sv
@@ -1132,7 +1132,7 @@ endmodule
 // charge strength
 module m_charge_strength;
   trireg (
-//^^^^^^ entity.name.type.sv
+//^^^^^^ storage.type.built-in.sv
 //       ^ punctuation.section.group.begin.sv
     small) t;
 //  ^^^^^ storage.modifier.small.sv

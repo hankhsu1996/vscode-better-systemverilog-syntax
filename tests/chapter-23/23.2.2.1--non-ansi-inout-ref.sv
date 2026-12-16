@@ -9,6 +9,6 @@ module m (p, q);
 //      ^ variable.other.sv
   ref int q;
 //^^^ storage.modifier.ref.sv
-//    ^^^ entity.name.type.sv
+//    ^^^ storage.type.built-in.sv
 //        ^ variable.other.sv
 endmodule

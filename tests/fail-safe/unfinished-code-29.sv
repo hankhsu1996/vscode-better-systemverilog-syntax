@@ -26,7 +26,7 @@ module values;
 //^^^^^^^^^^^ keyword.control.always_comb.sv - meta.data-declaration-or-module-instantiation.sv
   logic [3:0] w = 4'h0
   wire n;
-//^^^^ entity.name.type.sv - meta.assignments.sv
+//^^^^ storage.type.built-in.sv - meta.assignments.sv
 endmodule
 
 module items;

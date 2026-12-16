@@ -9,5 +9,5 @@ module top #(type T = real);
 //           ^^^^ storage.type.type.sv
 //                ^ entity.name.type.sv
 //                  ^ keyword.operator.assignment.sv
-//                    ^^^^ entity.name.type.sv
+//                    ^^^^ storage.type.built-in.sv
 endmodule

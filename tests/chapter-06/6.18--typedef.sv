@@ -7,7 +7,7 @@
 module top();
   typedef logic logic_t;
 //^^^^^^^ keyword.control.typedef.sv
-//        ^^^^^ entity.name.type.sv
+//        ^^^^^ storage.type.built-in.sv
 //              ^^^^^^^ entity.name.type.sv
   logic_t a;
 //^^^^^^^ entity.name.type.sv

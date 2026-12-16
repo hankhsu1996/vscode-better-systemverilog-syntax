@@ -6,7 +6,7 @@
 
 module top();
   logic [15:0] a;
-//^^^^^ entity.name.type.sv
+//^^^^^ storage.type.built-in.sv
 //      ^^^^^^ meta.dimension.sv
 //      ^ punctuation.section.brackets.begin.sv
 //       ^^ constant.numeric.integer.sv
