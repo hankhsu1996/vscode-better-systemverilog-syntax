@@ -1,7 +1,6 @@
 // A regex taken apart into the parts the build's checks ask about, in the
-// syntax Oniguruma reads: escapes, character classes, alternatives, groups and
-// lookarounds. Of a quantifier only whether it lets a group be left out is
-// kept, since no check asks how often a part repeats.
+// syntax Oniguruma reads: escapes, character classes, alternatives, groups,
+// lookarounds, and how often each part may match.
 
 export type GroupKind =
   | "capturing"
@@ -11,12 +10,16 @@ export type GroupKind =
   | "lookbehind"
   | "negativeLookbehind";
 
+// The fewest and the most times a part matches, as its quantifier says. A part
+// without one matches once.
+export type Repeat = { min: number; max: number };
+
 export type RegexNode =
   // One character of the text: a literal, an escape such as \s, a class, or "."
-  | { kind: "character"; source: string }
+  | { kind: "character"; source: string; repeat: Repeat }
   // A position rather than a character: ^, $, \A, \G, \z, \Z, \b and \B
-  | { kind: "anchor"; source: string }
-  | { kind: "group"; group: GroupKind; alternatives: RegexNode[][]; optional: boolean };
+  | { kind: "anchor"; source: string; repeat: Repeat }
+  | { kind: "group"; group: GroupKind; alternatives: RegexNode[][]; repeat: Repeat };
 
 // The alternatives of a regex, each the nodes it matches in order
 export function parseRegex(regex: string): RegexNode[][] {
@@ -91,7 +94,7 @@ function parseAlternatives(regex: string, start: number): { alternatives: RegexN
       i++;
       continue;
     }
-    let node: RegexNode;
+    let part: { kind: "character" | "anchor"; source: string } | { kind: "group"; group: GroupKind; alternatives: RegexNode[][] };
     if (c === "(") {
       const opener = groupOpeners.find(([text]) => regex.startsWith(text, i));
       if (opener === undefined && regex[i + 1] === "?") {
@@ -103,25 +106,26 @@ function parseAlternatives(regex: string, start: number): { alternatives: RegexN
         throw new Error(`Pattern ${regex} has an unclosed group`);
       }
       i = inner.end + 1;
-      node = { kind: "group", group, alternatives: inner.alternatives, optional: mayBeLeftOut(regex, i) };
+      part = { kind: "group", group, alternatives: inner.alternatives };
     } else if (c === "[") {
       const end = endOfCharacterClass(regex, i);
-      node = { kind: "character", source: regex.substring(i, end + 1) };
+      part = { kind: "character", source: regex.substring(i, end + 1) };
       i = end + 1;
     } else if (c === "\\") {
       const length = escapeLengthAt(regex, i);
       const source = regex.substring(i, i + length);
-      node = /^\\[AGzZbB]$/.test(source) ? { kind: "anchor", source } : { kind: "character", source };
+      part = { kind: /^\\[AGzZbB]$/.test(source) ? "anchor" : "character", source };
       i += length;
     } else if (c === "^" || c === "$") {
-      node = { kind: "anchor", source: c };
+      part = { kind: "anchor", source: c };
       i++;
     } else {
-      node = { kind: "character", source: c };
+      part = { kind: "character", source: c };
       i++;
     }
-    alternatives[alternatives.length - 1].push(node);
-    i = afterQuantifier(regex, i);
+    const quantifier = quantifierPattern.exec(regex.substring(i));
+    alternatives[alternatives.length - 1].push({ ...part, repeat: repeatOf(quantifier?.[1]) });
+    i += quantifier?.[0].length ?? 0;
   }
   return { alternatives, end: i };
 }
@@ -133,16 +137,15 @@ function escapeLengthAt(regex: string, at: number): number {
   return argument === null ? 2 : argument[0].length;
 }
 
-const quantifierPattern = /^(?:[*+?]|\{(?:\d+,?\d*|,\d+)\})[?+]?/;
+// A quantifier, and after it the ? or + that makes it lazy or possessive
+const quantifierPattern = /^([*+?]|\{(?:\d+,?\d*|,\d+)\})[?+]?/;
 
-function afterQuantifier(regex: string, at: number): number {
-  const quantifier = quantifierPattern.exec(regex.substring(at));
-  return quantifier === null ? at : at + quantifier[0].length;
-}
-
-// Whether the quantifier at `at`, if any, lets the part before it match zero
-// times
-function mayBeLeftOut(regex: string, at: number): boolean {
-  const quantifier = quantifierPattern.exec(regex.substring(at));
-  return quantifier !== null && /^(?:[*?]|\{0*(?:,\d*)?\}|\{,\d+\})/.test(quantifier[0]);
+// In Oniguruma {n,} has no upper bound and {,m} no lower one
+function repeatOf(quantifier: string | undefined): Repeat {
+  if (quantifier === undefined) return { min: 1, max: 1 };
+  if (quantifier === "*") return { min: 0, max: Infinity };
+  if (quantifier === "+") return { min: 1, max: Infinity };
+  if (quantifier === "?") return { min: 0, max: 1 };
+  const [min, max] = quantifier.slice(1, -1).split(",");
+  return { min: Number(min), max: max === undefined ? Number(min) : max === "" ? Infinity : Number(max) };
 }

@@ -119,6 +119,17 @@ module explicit_ports (.data(bus), .both({lo, hi}));
 endmodule
 //<--------- storage.type.module.sv
 
+// A port of a list without types starts after "(", after "," and at the start
+// of a line, also after a comment (23.2.2.1)
+module ports_without_types (first, // a comment
+//                          ^^^^^ meta.port-reference.sv variable.other.sv
+next, {lo, hi});
+//<---- meta.port-reference.sv variable.other.sv
+//     ^^ meta.port-expression.sv meta.port-reference.sv variable.other.sv
+//         ^^ meta.port-expression.sv meta.port-reference.sv variable.other.sv
+  input first, next, lo, hi;
+endmodule
+
 // The definition of a module declared extern may take its ports with (.*)
 // (23.5)
 module child (.*);
