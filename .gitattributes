@@ -1,0 +1,4 @@
+# Built from the YAML beside them by npm run build, and committed so that
+# GitHub's Linguist, which runs no build, can read them. A diff on GitHub
+# collapses them.
+syntaxes/*.tmLanguage.json linguist-generated=true

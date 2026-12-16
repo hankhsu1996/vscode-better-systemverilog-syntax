@@ -39,6 +39,35 @@ jobs:
         if: matrix.os != 'ubuntu-latest'
         run: npm test
 
+      # The built grammars are committed for GitHub's Linguist, which runs no
+      # build, so they have to be what the YAML builds to
+      - name: Check that the committed grammars are built (run npm run build and commit them)
+        if: matrix.os == 'ubuntu-latest'
+        run: git diff --exit-code --stat -- syntaxes
+
+  linguist:
+    name: Compile with Linguist
+    runs-on: ubuntu-latest
+
+    steps:
+      # The compiler reads a checkout of Linguist, of which it needs only the
+      # version, the list of grammars and the grammar it adds
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          path: linguist/vendor/grammars/better-systemverilog-syntax
+
+      - name: Write the files the compiler reads from Linguist
+        run: |
+          mkdir -p linguist/lib/linguist
+          echo 0 > linguist/lib/linguist/VERSION
+          echo '{}' > linguist/grammars.yml
+
+      # It compiles every regex of the committed grammars with PCRE, as GitHub
+      # does, and fails on one that PCRE refuses
+      - name: Compile the committed grammars as Linguist does
+        run: docker run --rm -v "$PWD/linguist:/src/linguist" -w /src/linguist ghcr.io/github-linguist/grammar-compiler:latest add vendor/grammars/better-systemverilog-syntax
+
   compare:
     name: Compare Scopes
     if: github.event_name == 'pull_request'

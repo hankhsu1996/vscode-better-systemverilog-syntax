@@ -11,9 +11,6 @@ npm-debug.log
 # Build output
 out/
 
-# Syntax highlighting
-syntaxes/*.json
-
 # Miscellaneous
 .DS_Store
 Thumbs.db
