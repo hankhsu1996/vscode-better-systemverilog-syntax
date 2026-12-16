@@ -18,7 +18,7 @@ package test_pkg;
     virtual function void print ();
 //  ^^^^^^^ storage.modifier.virtual.sv
 //          ^^^^^^^^ storage.type.function.sv
-//                   ^^^^ entity.name.type.sv
+//                   ^^^^ storage.type.built-in.sv
 //                        ^^^^^ entity.name.function.sv
       $display ("Print");
     endfunction : print

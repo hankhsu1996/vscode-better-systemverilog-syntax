@@ -16,23 +16,23 @@ module bench;
     $set_coverage_db_name("bench_run.cdb");
     status = $coverage_control(`SV_COV_START, `SV_COV_STATEMENT, `SV_COV_MODULE, "alu");
 //           ^^^^^^^^^^^^^^^^^ entity.name.function.sv
-//                             ^^^^^^^^^^^^^ meta.preprocessor.macro-name.sv
-//                                            ^^^^^^^^^^^^^^^^^ meta.preprocessor.macro-name.sv
-//                                                               ^^^^^^^^^^^^^^ meta.preprocessor.macro-name.sv
+//                             ^^^^^^^^^^^^^ entity.name.function.preprocessor.sv
+//                                            ^^^^^^^^^^^^^^^^^ entity.name.function.preprocessor.sv
+//                                                               ^^^^^^^^^^^^^^ entity.name.function.preprocessor.sv
 //                                                                               ^^^^^ string.quoted.double.sv
     status = $coverage_control(`SV_COV_CHECK, `SV_COV_FSM_STATE, `SV_COV_HIER, $root.bench.lane_b);
 //           ^^^^^^^^^^^^^^^^^ entity.name.function.sv
-//                             ^^^^^^^^^^^^^ meta.preprocessor.macro-name.sv
-//                                            ^^^^^^^^^^^^^^^^^ meta.preprocessor.macro-name.sv
-//                                                               ^^^^^^^^^^^^ meta.preprocessor.macro-name.sv
+//                             ^^^^^^^^^^^^^ entity.name.function.preprocessor.sv
+//                                            ^^^^^^^^^^^^^^^^^ entity.name.function.preprocessor.sv
+//                                                               ^^^^^^^^^^^^ entity.name.function.preprocessor.sv
 //                                                                             ^^^^^ variable.language.root.sv
 //                                                                                   ^^^^^ variable.other.sv
 //                                                                                         ^^^^^^ variable.other.sv
     status = $coverage_control(`SV_COV_STOP, `SV_COV_ASSERTION, `SV_COV_HIER, $root);
 //           ^^^^^^^^^^^^^^^^^ entity.name.function.sv
-//                             ^^^^^^^^^^^^ meta.preprocessor.macro-name.sv
-//                                           ^^^^^^^^^^^^^^^^^ meta.preprocessor.macro-name.sv
-//                                                              ^^^^^^^^^^^^ meta.preprocessor.macro-name.sv
+//                             ^^^^^^^^^^^^ entity.name.function.preprocessor.sv
+//                                           ^^^^^^^^^^^^^^^^^ entity.name.function.preprocessor.sv
+//                                                              ^^^^^^^^^^^^ entity.name.function.preprocessor.sv
 //                                                                            ^^^^^ variable.language.root.sv
     status = $coverage_control(`SV_COV_RESET, `SV_COV_STATEMENT, `SV_COV_MODULE, $root.bench.lane_a);
     pct = $coverage_get(`SV_COV_TOGGLE, `SV_COV_MODULE, "alu");

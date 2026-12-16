@@ -8,9 +8,9 @@
 //         ^ punctuation.section.group.begin.sv
 //          ^^^^ meta.type-parameter-declaration.sv storage.type.type.sv
 //               ^ meta.type-parameter-declaration.sv entity.name.type.sv
-//                   ^^^^ meta.type-parameter-declaration.sv meta.type-assignment.sv entity.name.type.sv
+//                   ^^^^ meta.type-parameter-declaration.sv meta.type-assignment.sv storage.type.built-in.sv
 //                       ^ - meta.type-parameter-declaration.sv
-//                         ^^^ entity.name.type.sv - meta.type-parameter-declaration.sv
+//                         ^^^ storage.type.built-in.sv - meta.type-parameter-declaration.sv
 //                             ^ variable.other.constant.sv - meta.type-parameter-declaration.sv
   endclass
 

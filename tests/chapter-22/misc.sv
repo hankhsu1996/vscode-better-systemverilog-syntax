@@ -14,7 +14,7 @@
 //^^^^^^ variable.other.sv
 //         ^^ constant.numeric.unbased-unsized.sv
   `RESET();
-//^^^^^^ meta.preprocessor.macro-name.sv
+//^^^^^^ entity.name.function.preprocessor.sv
   @(posedge clk);
 //  ^^^^^^^ keyword.other.posedge.sv
 )
@@ -22,12 +22,12 @@
 
 `define MACRO_FUNC(name) \
   logic \escapeIdentifier ;
-//^^^^^ entity.name.type.sv
+//^^^^^ storage.type.built-in.sv
 //      ^^^^^^^^^^^^^^^^^ variable.other.sv
 
 `define MACRO_FUNC(name) \
   logic \escapeIdentifier``name`` ;
-//^^^^^ entity.name.type.sv
+//^^^^^ storage.type.built-in.sv
 //      ^^^^^^^^^^^^^^^^^ variable.other.sv
 //                       ^^ keyword.operator.macro-concatenation.sv
 //                         ^^^^ variable.other.sv
@@ -51,7 +51,7 @@
 // Macros DO expand inside the `define `"..."` string construct, so a macro
 // reference there stays highlighted (unlike an ordinary "..." string).
 `define WRAP(v) `"start `INNER v`"
-//                      ^^^^^^ meta.preprocessor.macro-name.sv
+//                      ^^^^^^ entity.name.function.preprocessor.sv
 
 // Token paste `` on an uppercase macro argument, in an expression. Both the
 // operator and the pasted suffix must be highlighted (no bogus macro ref).
@@ -68,7 +68,7 @@
 module report_m;
   initial begin
     `report_error("ID", $sformatf("got (%0d) (%0d)", got, want))
-//  ^^^^^^^^^^^^^ meta.preprocessor.macro-name.sv
+//  ^^^^^^^^^^^^^ entity.name.function.preprocessor.sv
 //               ^ punctuation.section.group.begin.sv
 //                ^^^^ string.quoted.double.sv
 //                      ^^^^^^^^^ entity.name.function.sv
@@ -77,9 +77,44 @@ module report_m;
 //                                                        ^^^^ variable.other.sv
 //                                                             ^ punctuation.section.group.end.sv
     `pair(first) (second);
-//  ^^^^^ meta.preprocessor.macro-name.sv
+//  ^^^^^ entity.name.function.preprocessor.sv
 //        ^^^^^ variable.other.sv
 //                ^^^^^^ variable.other.sv
   end
 //^^^ keyword.control.end.sv
 endmodule
+
+// The name of a text macro is a name wherever it stands, and a usage marks
+// only its name, so its arguments keep their own colors
+`define WIDTH 8
+//      ^^^^^ entity.name.function.preprocessor.sv
+`define LARGER(a, b) ((a) > (b) ? (a) : (b))
+//      ^^^^^^ entity.name.function.preprocessor.sv
+`ifdef WIDTH
+//     ^^^^^ entity.name.function.preprocessor.sv
+`elsif LARGER
+//     ^^^^^^ entity.name.function.preprocessor.sv
+`endif
+`ifndef DEPTH
+//      ^^^^^ entity.name.function.preprocessor.sv
+`undef WIDTH
+//     ^^^^^ entity.name.function.preprocessor.sv
+`endif
+module macro_names;
+  logic [`WIDTH-1:0] data;
+//       ^^^^^^ meta.preprocessor.text-macro-usage.sv entity.name.function.preprocessor.sv
+//                   ^^^^ variable.other.sv
+  initial begin
+    `report_info("ID", $sformatf("%0d", data), 0)
+//  ^^^^^^^^^^^^ meta.preprocessor.text-macro-usage.sv entity.name.function.preprocessor.sv
+//              ^ punctuation.section.group.begin.sv - meta.preprocessor.text-macro-usage.sv
+//               ^^^^ string.quoted.double.sv - meta.preprocessor.text-macro-usage.sv
+//                   ^ punctuation.separator.comma.sv - meta.preprocessor.text-macro-usage.sv
+//                                              ^ punctuation.section.group.end.sv - meta.preprocessor.text-macro-usage.sv
+    $display("%s:%0d", `__FILE__, `__LINE__);
+//                     ^^^^^^^^^ meta.preprocessor.text-macro-usage.sv entity.name.function.preprocessor.sv
+//                                ^^^^^^^^^ meta.preprocessor.text-macro-usage.sv entity.name.function.preprocessor.sv
+  end
+//^^^ keyword.control.end.sv
+endmodule
+

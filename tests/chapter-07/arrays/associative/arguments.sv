@@ -9,10 +9,10 @@ module top ();
 string arraya[int];
 
 task fun (string arrayb[int]);
-//        ^^^^^^ entity.name.type.sv
+//        ^^^^^^ storage.type.built-in.sv
 //               ^^^^^^ variable.other.sv
 //                     ^^^^^ meta.dimension.sv
-//                      ^^^ entity.name.type.sv
+//                      ^^^ storage.type.built-in.sv
   arrayb[ 1 ] = "d";
   $display(":assert: (('%s' == 'a') and ('%s' == 'd') and ('%s' == 'c'))",
     arrayb[0], arrayb[1], arrayb[2]);

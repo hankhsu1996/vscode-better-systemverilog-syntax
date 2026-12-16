@@ -11,7 +11,7 @@ module nettype_resolution_fn();
 
   nettype real averaged with mean_of;
 //^^^^^^^ keyword.control.nettype.sv
-//        ^^^^ entity.name.type.sv
+//        ^^^^ storage.type.built-in.sv
 //             ^^^^^^^^ entity.name.type.sv
 //                      ^^^^ keyword.other.with.sv
 //                           ^^^^^^^ entity.name.function.sv

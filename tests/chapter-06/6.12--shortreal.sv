@@ -6,5 +6,5 @@
 
 module top();
   shortreal a = 0.5;
-//^^^^^^^^^ entity.name.type.sv
+//^^^^^^^^^ storage.type.built-in.sv
 endmodule

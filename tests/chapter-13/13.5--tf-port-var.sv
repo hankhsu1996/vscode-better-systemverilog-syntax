@@ -5,7 +5,7 @@
 
   function void f(var int x, const ref var int y);
 //                ^^^ storage.modifier.var.sv
-//                    ^^^ entity.name.type.sv
+//                    ^^^ storage.type.built-in.sv
 //                         ^ punctuation.separator.comma.sv
 //                           ^^^^^ storage.modifier.const.sv
 //                                 ^^^ storage.modifier.ref.sv

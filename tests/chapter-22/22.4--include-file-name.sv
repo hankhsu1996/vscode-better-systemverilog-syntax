@@ -26,7 +26,7 @@
 
 `define INCLUDE_NAMED `include `FILE_NAME
 //                    ^^^^^^^^ keyword.control.include.sv
-//                             ^^^^^^^^^^ meta.preprocessor.macro-name.sv
+//                             ^^^^^^^^^^ entity.name.function.preprocessor.sv
 
 module m;
 //<------ storage.type.module.sv

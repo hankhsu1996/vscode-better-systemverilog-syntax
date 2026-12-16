@@ -18,5 +18,5 @@
 //                ^^^^ constant.character.escape.sv
 //                    ^^ string.quoted.double.sv - constant.character.escape.sv
     int after;
-//  ^^^ entity.name.type.sv
+//  ^^^ storage.type.built-in.sv
   endmodule

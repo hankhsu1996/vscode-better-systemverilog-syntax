@@ -9,7 +9,7 @@
 //          ^^^^^^^^ entity.name.type.sv
 //                  ^ punctuation.terminator.semicolon.sv
     logic test_pad;
-//  ^^^^^ entity.name.type.sv
+//  ^^^^^ storage.type.built-in.sv
 //        ^^^^^^^^ variable.other.sv
 //                ^ punctuation.terminator.semicolon.sv
   endinterface: test_bus

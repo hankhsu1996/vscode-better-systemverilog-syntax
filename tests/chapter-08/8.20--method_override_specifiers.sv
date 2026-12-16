@@ -9,7 +9,7 @@
 //                    ^^^^^^^ storage.modifier.initial.sv
 //                            ^ punctuation.separator.colon.sv
 //                             ^^^^^ storage.modifier.final.sv
-//                                   ^^^^ entity.name.type.sv
+//                                   ^^^^ storage.type.built-in.sv
 //                                        ^^^^ entity.name.function.sv
     endfunction
     task :extends move();
@@ -20,7 +20,7 @@
     pure virtual function :initial int area();
 //                        ^ punctuation.separator.colon.sv
 //                         ^^^^^^^ storage.modifier.initial.sv
-//                                 ^^^ entity.name.type.sv
+//                                 ^^^ storage.type.built-in.sv
 //                                     ^^^^ entity.name.function.sv
     extern function :extends :final void resize();
 //                  ^ punctuation.separator.colon.sv
@@ -29,7 +29,7 @@
 //                            ^^^^^ storage.modifier.final.sv
 //                                       ^^^^^^ entity.name.function.sv
     int sides;
-//  ^^^ entity.name.type.sv
+//  ^^^ storage.type.built-in.sv
 //      ^^^^^ variable.other.sv
   endclass
 //^^^^^^^^ storage.type.class.sv

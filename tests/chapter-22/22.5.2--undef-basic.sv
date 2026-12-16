@@ -7,4 +7,4 @@
 `define FOO "foo"
 `undef FOO
 //<------ keyword.control.undef.sv
-//     ^^^ meta.preprocessor.macro-name.sv
+//     ^^^ entity.name.function.preprocessor.sv

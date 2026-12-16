@@ -3,7 +3,7 @@
 // A macro with two arguments, called with both
 `define BANNER(title,note) initial begin $write(title); $write(note); end
 //<------- keyword.control.define.sv
-//      ^^^^^^ meta.preprocessor.macro-name.sv
+//      ^^^^^^ entity.name.function.preprocessor.sv
 //            ^ punctuation.section.group.begin.sv
 //             ^^^^^ variable.other.sv
 //                  ^ punctuation.separator.comma.sv
@@ -15,7 +15,7 @@
 //                                                                    ^^^ keyword.control.end.sv
 module banner_demo ();
 `BANNER("ready", " ok")
-//<------- meta.preprocessor.macro-name.sv
+//<------- entity.name.function.preprocessor.sv
 //      ^^^^^^^ string.quoted.double.sv
 //               ^^^^^ string.quoted.double.sv
 endmodule

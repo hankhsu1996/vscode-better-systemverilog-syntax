@@ -20,10 +20,10 @@ typedef union tagged {
 //      ^^^^^ storage.type.union.sv
 //            ^^^^^^ storage.modifier.tagged.sv
   void Invalid;
-//^^^^ entity.name.type.sv
+//^^^^ storage.type.built-in.sv
 //     ^^^^^^^ variable.other.constant.sv
   int Valid;
-//^^^ entity.name.type.sv
+//^^^ storage.type.built-in.sv
 //    ^^^^^ variable.other.constant.sv
 } u_int;
 

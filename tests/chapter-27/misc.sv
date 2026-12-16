@@ -99,7 +99,7 @@ module case_generate_items;
 //                     ^^ variable.other.sv
 //                                 ^^^^^^^ keyword.control.endcase.sv
     7: wire w;
-//     ^^^^ entity.name.type.sv
+//     ^^^^ storage.type.built-in.sv
     default sub u6 (.a(d));
 //  ^^^^^^^ keyword.control.default.sv
 //              ^^ variable.other.sv

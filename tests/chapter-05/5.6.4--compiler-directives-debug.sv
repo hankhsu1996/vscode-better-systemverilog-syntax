@@ -6,6 +6,6 @@
 
 module directives();
   initial $display("At %s @ %d\n", `__FILE__, `__LINE__);
-//                                 ^^^^^^^^^ meta.preprocessor.macro-name.sv
-//                                            ^^^^^^^^^ meta.preprocessor.macro-name.sv
+//                                 ^^^^^^^^^ entity.name.function.preprocessor.sv
+//                                            ^^^^^^^^^ entity.name.function.preprocessor.sv
 endmodule;

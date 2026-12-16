@@ -10,7 +10,7 @@ module top ();
 //^^^^^^ storage.type.struct.sv
 //       ^^^^^^ storage.modifier.packed.sv
   bit [3:0] lo;
-//^^^ entity.name.type.sv
+//^^^ storage.type.built-in.sv
 //    ^^^^^ meta.dimension.sv
 //          ^^ variable.other.sv
   bit [3:0] hi;

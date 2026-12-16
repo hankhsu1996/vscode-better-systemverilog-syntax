@@ -13,7 +13,7 @@ module attributes_variable();
 //^^ punctuation.definition.attribute.begin.sv
 //   ^^^^^^^^^ entity.other.attribute-name.sv
 //             ^^ punctuation.definition.attribute.end.sv
-//                   ^^^^^ entity.name.type.sv
+//                   ^^^^^ storage.type.built-in.sv
   (* max_fanout=8 *) logic [3:0]  grant;
 //^^^^^^^^^^^^^^^^^^ meta.attribute-instance.sv
 //^^ punctuation.definition.attribute.begin.sv

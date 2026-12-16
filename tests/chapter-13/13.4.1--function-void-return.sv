@@ -8,7 +8,7 @@
 module top();
 
   function void add(int a, int b);
-//         ^^^^ entity.name.type.sv
+//         ^^^^ storage.type.built-in.sv
     $display("%d+%d=", a, b);
     return a + b;
   endfunction

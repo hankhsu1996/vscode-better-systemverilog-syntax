@@ -9,5 +9,5 @@
 //                                                     ^^ constant.character.escape.sv
 module paths ();
 initial $display(`SHOW_PATH(work,run1));
-//               ^^^^^^^^^^ meta.preprocessor.macro-name.sv
+//               ^^^^^^^^^^ entity.name.function.preprocessor.sv
 endmodule

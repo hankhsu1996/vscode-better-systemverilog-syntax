@@ -7,7 +7,7 @@
 module top(input a, input b);
 
 wire w = a & b;
-//<---- entity.name.type.sv
+//<---- storage.type.built-in.sv
 //   ^ variable.other.sv
 //     ^ keyword.operator.assignment.sv
 //       ^ variable.other.sv

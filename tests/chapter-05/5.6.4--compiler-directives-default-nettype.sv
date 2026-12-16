@@ -6,9 +6,9 @@
 
 `default_nettype wire
 //<---------------- keyword.control.default-nettype.sv
-//               ^^^^ entity.name.type.sv
+//               ^^^^ storage.type.built-in.sv
 `default_nettype none
 //<---------------- keyword.control.default-nettype.sv
-//               ^^^^ entity.name.type.sv
+//               ^^^^ storage.type.built-in.sv
 module dn();
 endmodule

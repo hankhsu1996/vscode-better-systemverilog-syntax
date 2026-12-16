@@ -9,7 +9,7 @@ module codec_lib;
 //                          ^^^^ storage.type.type.sv
 //                               ^^^ entity.name.type.sv
 //                                   ^ keyword.operator.assignment.sv
-//                                     ^^^^ entity.name.type.sv
+//                                     ^^^^ storage.type.built-in.sv
     pure virtual function bit push(SYM s);
 //                                 ^^^ entity.name.type.sv
 //                                     ^ variable.other.sv
@@ -24,7 +24,7 @@ module codec_lib;
 //                        ^^^^ storage.type.type.sv
 //                             ^^^^ entity.name.type.sv
 //                                  ^ keyword.operator.assignment.sv
-//                                    ^^^^^^^^ entity.name.type.sv
+//                                    ^^^^^^^^ storage.type.built-in.sv
 //                                              ^^^^^^^ storage.modifier.extends.sv
 //                                                      ^^^^^^^ entity.name.type.sv
 //                                                               ^^^^ variable.other.constant.sv

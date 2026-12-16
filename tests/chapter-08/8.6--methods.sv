@@ -11,7 +11,7 @@ module class_tb ();
 //  ^^^^ storage.type.task.sv
 //       ^^^^^^^^^^^ entity.name.function.sv
 //                  ^ punctuation.section.group.begin.sv
-//                   ^^^ entity.name.type.sv
+//                   ^^^ storage.type.built-in.sv
 //                       ^^^ variable.other.sv
 //                          ^ punctuation.section.group.end.sv
       $display("test_method");

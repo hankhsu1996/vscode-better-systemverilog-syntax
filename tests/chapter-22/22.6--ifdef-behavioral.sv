@@ -5,13 +5,13 @@ module sel_buf (z, d, en);
   output z;
   `ifdef GATE_LEVEL
 //^^^^^^ keyword.control.ifdef.sv
-//       ^^^^^^^^^^ meta.preprocessor.macro-name.sv
+//       ^^^^^^^^^^ entity.name.function.preprocessor.sv
     bufif1 u_drv (z, d, en);
-//  ^^^^^^ entity.name.type.sv
+//  ^^^^^^ storage.type.built-in.sv
   `else
 //^^^^^ keyword.control.else.sv
     wire z = en ? d : 1'bz;
-//  ^^^^ entity.name.type.sv
+//  ^^^^ storage.type.built-in.sv
   `endif
 //^^^^^^ keyword.control.endif.sv
 endmodule

@@ -17,7 +17,7 @@ function int F();
       second : add(5);
       third : add(2);
       void add(int y) : { x = x + y; };
-//    ^^^^ entity.name.type.sv
+//    ^^^^ storage.type.built-in.sv
 //         ^^^ entity.name.function.sv
     endsequence
     return x;

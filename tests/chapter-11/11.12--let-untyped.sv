@@ -4,6 +4,6 @@
 
 module m;
   let add(untyped a, int b) = a + b;
-//        ^^^^^^^ storage.modifier.untyped.sv
+//        ^^^^^^^ storage.type.built-in.sv
 //                ^ variable.other.sv
 endmodule

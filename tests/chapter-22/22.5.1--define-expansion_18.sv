@@ -5,6 +5,6 @@
 `define TICKS(count=4, step=1, tag="tick") initial repeat (count) #step $display(tag);
 module timer ();
 `TICKS
-//<------ meta.preprocessor.macro-name.sv
+//<------ entity.name.function.preprocessor.sv
 endmodule
 //<--------- storage.type.module.sv

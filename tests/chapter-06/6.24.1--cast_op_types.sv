@@ -9,28 +9,28 @@ module top ();
 
 initial begin
   a = bit'(x);
-//    ^^^ entity.name.type.sv
+//    ^^^ storage.type.built-in.sv
 //       ^ punctuation.definition.casting.sv
   a = logic'(x);
-//    ^^^^^ entity.name.type.sv
+//    ^^^^^ storage.type.built-in.sv
 //         ^ punctuation.definition.casting.sv
   a = reg'(x);
-//    ^^^ entity.name.type.sv
+//    ^^^ storage.type.built-in.sv
 //       ^ punctuation.definition.casting.sv
   a = int'(x);
-//    ^^^ entity.name.type.sv
+//    ^^^ storage.type.built-in.sv
 //       ^ punctuation.definition.casting.sv
   a = real'(x);
-//    ^^^^ entity.name.type.sv
+//    ^^^^ storage.type.built-in.sv
 //        ^ punctuation.definition.casting.sv
   a = shortreal'(x);
-//    ^^^^^^^^^ entity.name.type.sv
+//    ^^^^^^^^^ storage.type.built-in.sv
 //             ^ punctuation.definition.casting.sv
   a = realtime'(x);
-//    ^^^^^^^^ entity.name.type.sv
+//    ^^^^^^^^ storage.type.built-in.sv
 //            ^ punctuation.definition.casting.sv
   a = string'(x);
-//    ^^^^^^ entity.name.type.sv
+//    ^^^^^^ storage.type.built-in.sv
 //          ^ punctuation.definition.casting.sv
   a = unsigned'(x);
 //    ^^^^^^^^ storage.modifier.unsigned.sv
@@ -42,10 +42,10 @@ initial begin
 //    ^^^^^ storage.modifier.const.sv
 //         ^ punctuation.definition.casting.sv
   void'(x);
-//^^^^ entity.name.type.sv
+//^^^^ storage.type.built-in.sv
 //    ^ punctuation.definition.casting.sv
   void'(f(a, b));
-//^^^^ entity.name.type.sv
+//^^^^ storage.type.built-in.sv
 //    ^ punctuation.definition.casting.sv
 end
 

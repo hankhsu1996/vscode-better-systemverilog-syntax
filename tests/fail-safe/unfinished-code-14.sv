@@ -6,7 +6,7 @@
 module m;
   timeunit 10ns
   logic ready;
-//^^^^^ entity.name.type.sv
+//^^^^^ storage.type.built-in.sv
 //      ^^^^^ variable.other.sv
   timeprecision 1ps /
   assign ready = 1;

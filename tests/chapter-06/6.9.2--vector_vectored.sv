@@ -6,6 +6,6 @@
 
 module top();
   tri1 vectored [15:0] a;
-//^^^^ entity.name.type.sv
+//^^^^ storage.type.built-in.sv
 //     ^^^^^^^^ storage.modifier.vectored.sv
 endmodule

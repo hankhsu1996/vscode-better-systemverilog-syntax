@@ -7,7 +7,7 @@
 module class_tb ();
   class test_cls;
     int a;
-//  ^^^ entity.name.type.sv
+//  ^^^ storage.type.built-in.sv
 //      ^ variable.other.sv
   endclass
 

@@ -18,7 +18,7 @@
 //                             ^^^^^^ variable.other.sv
 //                                   ^ punctuation.terminator.semicolon.sv
     int after;
-//  ^^^ entity.name.type.sv
+//  ^^^ storage.type.built-in.sv
 //      ^^^^^ variable.other.sv
   endclass
 

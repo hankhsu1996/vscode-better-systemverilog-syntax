@@ -3,7 +3,7 @@
 // Two instances of one interface share the clock and reset given to their ports
 interface sense_if (input logic tick, input logic rst_n);
 //                  ^^^^^ storage.modifier.input.sv
-//                        ^^^^^ entity.name.type.sv
+//                        ^^^^^ storage.type.built-in.sv
 //                              ^^^^ variable.other.sv
 //                                                ^^^^^ variable.other.sv
   logic [11:0] level;

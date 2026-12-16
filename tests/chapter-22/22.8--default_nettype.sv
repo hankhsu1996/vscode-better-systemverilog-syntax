@@ -6,4 +6,4 @@
 
 `default_nettype wire
 //<---------------- keyword.control.default-nettype.sv
-//               ^^^^ entity.name.type.sv
+//               ^^^^ storage.type.built-in.sv

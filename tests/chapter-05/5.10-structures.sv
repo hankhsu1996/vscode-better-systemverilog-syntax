@@ -11,18 +11,18 @@ module structures;
   initial begin
     head = '{int:4, byte:2};
 //         ^^ punctuation.section.braces.begin.sv
-//           ^^^ entity.name.type.sv
+//           ^^^ storage.type.built-in.sv
 //              ^ punctuation.separator.colon.sv
 //               ^ constant.numeric.integer.sv
 //                ^ punctuation.separator.comma.sv
-//                  ^^^^ entity.name.type.sv
+//                  ^^^^ storage.type.built-in.sv
 //                      ^ punctuation.separator.colon.sv
 //                       ^ constant.numeric.integer.sv
 //                        ^ punctuation.section.braces.end.sv
 
     head = '{byte:7, default:3};
 //         ^^ punctuation.section.braces.begin.sv
-//           ^^^^ entity.name.type.sv
+//           ^^^^ storage.type.built-in.sv
 //               ^ punctuation.separator.colon.sv
 //                ^ constant.numeric.integer.sv
 //                 ^ punctuation.separator.comma.sv

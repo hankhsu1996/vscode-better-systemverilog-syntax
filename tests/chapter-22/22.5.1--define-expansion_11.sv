@@ -5,7 +5,7 @@
 `define PUT(chan=1,label="pkt",body) initial $fdisplay(chan, label, body);
 module packets ();
 `PUT (, "hdr", )
-//<---- meta.preprocessor.macro-name.sv
+//<---- entity.name.function.preprocessor.sv
 //    ^ punctuation.separator.comma.sv
 //      ^^^^^ string.quoted.double.sv
 //           ^ punctuation.separator.comma.sv

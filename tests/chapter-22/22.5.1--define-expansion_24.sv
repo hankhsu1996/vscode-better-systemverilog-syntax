@@ -10,8 +10,8 @@ module scoreboard;
 //                ^^^^^^ string.quoted.double.sv
   initial begin
     note = `SUMMARY(nine);
-//         ^^^^^^^^ meta.preprocessor.macro-name.sv
+//         ^^^^^^^^ entity.name.function.preprocessor.sv
     $display("%0d", `TOTAL);
-//                  ^^^^^^ meta.preprocessor.macro-name.sv
+//                  ^^^^^^ entity.name.function.preprocessor.sv
   end
 endmodule

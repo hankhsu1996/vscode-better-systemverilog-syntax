@@ -10,7 +10,7 @@ module class_tb ();
 //      ^^^^^^^^ entity.name.type.sv
 //              ^ punctuation.terminator.semicolon.sv
     int a;
-//  ^^^ entity.name.type.sv
+//  ^^^ storage.type.built-in.sv
 //      ^ variable.other.sv
   endclass
 //^^^^^^^^ storage.type.class.sv

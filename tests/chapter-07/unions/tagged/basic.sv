@@ -12,7 +12,7 @@ module top ();
 //^^^^^ storage.type.union.sv
 //      ^^^^^^ storage.modifier.tagged.sv
   void invalid;
-//^^^^ entity.name.type.sv
+//^^^^ storage.type.built-in.sv
   bit [3:0] valid;
 } un;
 

@@ -5,6 +5,6 @@
 `define BANNER(title,note) initial begin $write(title); $write(note); end
 module banner_demo ();
 `BANNER("only one")
-//<------- meta.preprocessor.macro-name.sv
+//<------- entity.name.function.preprocessor.sv
 //      ^^^^^^^^^^ string.quoted.double.sv
 endmodule

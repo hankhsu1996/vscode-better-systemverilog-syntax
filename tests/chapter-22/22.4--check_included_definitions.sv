@@ -12,7 +12,7 @@ initial begin
         $display(":assert:(`TWO_PLUS_TWO == 5)");
 //                         ^^^^^^^^^^^^^ string.quoted.double.sv
   $display(":assert:('%s' == '%s')", `define_var, "define_var");
-//                                   ^^^^^^^^^^^ meta.preprocessor.macro-name.sv
+//                                   ^^^^^^^^^^^ entity.name.function.preprocessor.sv
 end
 
 endmodule

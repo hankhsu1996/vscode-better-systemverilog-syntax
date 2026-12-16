@@ -12,7 +12,7 @@
 //                                    ^^^^^^ string.quoted.double.sv
 module packets ();
 `POKE (16'h80, , "init")
-//<----- meta.preprocessor.macro-name.sv
+//<----- entity.name.function.preprocessor.sv
 //     ^^^^^^ constant.numeric.hex.sv
 //               ^^^^^^ string.quoted.double.sv
 endmodule

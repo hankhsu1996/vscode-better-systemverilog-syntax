@@ -7,6 +7,6 @@
 module top ();
 
 int arr [ integer ];
-//        ^^^^^^^ entity.name.type.sv
+//        ^^^^^^^ storage.type.built-in.sv
 
 endmodule

@@ -20,7 +20,7 @@ module lane_runner;
       fork
         automatic int id = n;
 //      ^^^^^^^^^ storage.modifier.automatic.sv
-//                ^^^ entity.name.type.sv
+//                ^^^ storage.type.built-in.sv
         run_lane(id);
       join_none
 

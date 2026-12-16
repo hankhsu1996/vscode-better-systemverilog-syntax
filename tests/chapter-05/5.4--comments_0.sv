@@ -126,7 +126,7 @@ virtual class c_pure_virtual;
 //     ^^^^^^^ comment.block.sv
 //             ^^^^^^^ storage.modifier.virtual.sv
 //                     ^^^^^^^^ storage.type.function.sv
-//                              ^^^^ entity.name.type.sv
+//                              ^^^^ storage.type.built-in.sv
 //                                   ^ entity.name.function.sv
 //                                    ^ punctuation.section.group.begin.sv
 //                                     ^ punctuation.section.group.end.sv
@@ -199,7 +199,7 @@ module m_parameter_type #(parameter /* c */ type T = int);
 //                                          ^^^^ storage.type.type.sv
 //                                               ^ entity.name.type.sv
 //                                                 ^ keyword.operator.assignment.sv
-//                                                   ^^^ entity.name.type.sv
+//                                                   ^^^ storage.type.built-in.sv
 //                                                      ^ punctuation.section.group.end.sv
 //                                                       ^ punctuation.terminator.semicolon.sv
   logic after_parameter_type;
@@ -213,10 +213,10 @@ module m_dpi_import;
 //       ^^^^^^^ comment.block.sv
 //               ^^^^^^^ string.quoted.double.sv
 //                       ^^^^^^^^ storage.type.function.sv
-//                                ^^^^ entity.name.type.sv
+//                                ^^^^ storage.type.built-in.sv
 //                                     ^^^ entity.name.function.sv
 //                                        ^ punctuation.section.group.begin.sv
-//                                         ^^^ entity.name.type.sv
+//                                         ^^^ storage.type.built-in.sv
 //                                             ^ variable.other.sv
 //                                              ^ punctuation.section.group.end.sv
 //                                               ^ punctuation.terminator.semicolon.sv
@@ -234,7 +234,7 @@ module m_covergroup_sample;
 //                                  ^^^^^^^^ storage.type.function.sv
 //                                           ^^^^^^ entity.name.function.sv
 //                                                 ^ punctuation.section.group.begin.sv
-//                                                  ^^^ entity.name.type.sv
+//                                                  ^^^ storage.type.built-in.sv
 //                                                      ^ variable.other.sv
 //                                                       ^ punctuation.section.group.end.sv
 //                                                        ^ punctuation.terminator.semicolon.sv

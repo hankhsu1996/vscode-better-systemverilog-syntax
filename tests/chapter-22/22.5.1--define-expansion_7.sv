@@ -4,6 +4,6 @@
 // with two, which is an error
 `define BANNER(title,note) initial begin $write(title); $write(note); end
 `BANNER()
-//<------- meta.preprocessor.macro-name.sv
+//<------- entity.name.function.preprocessor.sv
 //     ^ punctuation.section.group.begin.sv
 //      ^ punctuation.section.group.end.sv

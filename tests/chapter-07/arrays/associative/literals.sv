@@ -3,7 +3,7 @@
 module associative_literals();
 
 string label [shortint] = '{default: "unnamed"};
-//            ^^^^^^^^ entity.name.type.sv
+//            ^^^^^^^^ storage.type.built-in.sv
 //                        ^^ punctuation.section.braces.begin.sv
 //                          ^^^^^^^ keyword.other.default.sv
 //                                 ^ punctuation.separator.colon.sv

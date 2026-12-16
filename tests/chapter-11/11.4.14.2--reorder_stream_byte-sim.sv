@@ -9,7 +9,7 @@ initial begin
   swapped = {<< byte {word}};
 //          ^^^^^^^^^^^^^^^^ meta.concatenation.sv
 //           ^^ keyword.operator.stream.sv
-//              ^^^^ entity.name.type.sv
+//              ^^^^ storage.type.built-in.sv
 //                   ^^^^^^ meta.concatenation.sv meta.concatenation.sv
   $display("bytes of %h swapped: %h", word, swapped);
 end

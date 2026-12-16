@@ -4,7 +4,7 @@
 `define BANNER(title,note) initial begin $write(title); $write(note); end
 module banner_demo ();
 `BANNER(, " waiting")
-//<------- meta.preprocessor.macro-name.sv
+//<------- entity.name.function.preprocessor.sv
 //     ^ punctuation.section.group.begin.sv
 //      ^ punctuation.separator.comma.sv
 //        ^^^^^^^^^^ string.quoted.double.sv

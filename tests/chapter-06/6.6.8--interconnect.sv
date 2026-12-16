@@ -6,7 +6,7 @@
 
 module top();
   interconnect bus;
-//^^^^^^^^^^^^ entity.name.type.sv
+//^^^^^^^^^^^^ storage.type.built-in.sv
 
   mod_i m1(bus);
   mod_o m2(bus);
