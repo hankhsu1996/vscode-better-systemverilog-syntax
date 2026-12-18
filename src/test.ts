@@ -1,3 +1,9 @@
+// Runs vscode-tmgrammar-test and summarizes its results. Successful tests
+// are hidden unless --verbose is given. Failure diagnostics are preserved
+// along with the exit status of the runner.
+//
+// Usage: ts-node src/test.ts [--verbose] [runner arguments...]
+
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { stripVTControlCharacters, styleText } from "node:util";
