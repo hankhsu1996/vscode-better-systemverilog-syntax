@@ -54,7 +54,15 @@ export function grammarsAt(sha: string): Grammars {
     for (const file of files.split("\0").filter(Boolean)) {
       const target = path.join(directory, file);
       fs.mkdirSync(path.dirname(target), { recursive: true });
-      fs.writeFileSync(target, execFileSync("git", ["show", `${sha}:${file}`]));
+      // Generated grammars can exceed execFileSync's default output buffer.
+      const fd = fs.openSync(target, "w");
+      try {
+        execFileSync("git", ["show", `${sha}:${file}`], {
+          stdio: ["ignore", fd, "pipe"],
+        });
+      } finally {
+        fs.closeSync(fd);
+      }
     }
     fs.symlinkSync(path.resolve("node_modules"), modules, "junction");
     buildIn(directory);

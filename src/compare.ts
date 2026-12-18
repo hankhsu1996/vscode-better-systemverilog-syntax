@@ -2,9 +2,10 @@
 // git ref and the grammars of this tree. The tests check only the tokens they
 // assert, and a change to a shared rule moves tokens no test asserts.
 //
-// Usage: ts-node src/compare.ts [ref] [--max-entries N]
+// Usage: ts-node src/compare.ts [ref] [--summary-file path]
 // The ref defaults to where this branch left origin/main. Build this tree
 // first; the ref is built here, with its own build code.
+import * as fs from "fs";
 import * as textmate from "vscode-textmate";
 import { loadOniguruma } from "./oniguruma";
 import { commitToCompare, grammarsAt, readGrammars } from "./refGrammars";
@@ -25,14 +26,17 @@ interface FileResult {
   missing?: string;
 }
 
-function parseArguments(args: string[]): { ref: string | undefined; maxEntries: number } {
+function parseArguments(args: string[]): {
+  ref: string | undefined;
+  summaryFile: string | undefined;
+} {
   let ref: string | undefined;
-  let maxEntries = Infinity;
+  let summaryFile: string | undefined;
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === "--max-entries") {
-      maxEntries = Number(args[++i]);
-      if (!Number.isInteger(maxEntries) || maxEntries < 0) {
-        throw new Error("--max-entries takes a whole number");
+    if (args[i] === "--summary-file") {
+      summaryFile = args[++i];
+      if (!summaryFile || summaryFile.startsWith("--")) {
+        throw new Error("--summary-file takes a file path");
       }
     } else if (ref === undefined) {
       ref = args[i];
@@ -40,7 +44,7 @@ function parseArguments(args: string[]): { ref: string | undefined; maxEntries: 
       throw new Error(`Unexpected argument ${args[i]}`);
     }
   }
-  return { ref, maxEntries };
+  return { ref, summaryFile };
 }
 
 // One side of the comparison, and how it loads the grammar of a scope
@@ -101,32 +105,150 @@ async function compareFile(file: string, base: Side, head: Side): Promise<FileRe
   return { file, changes };
 }
 
-function print(results: FileResult[], maxEntries: number): void {
+function print(results: FileResult[]): void {
   const changes = results.flatMap(({ file, changes }) => changes.map((change) => ({ file, ...change })));
   for (const { file, missing } of results) {
     if (missing !== undefined) {
       console.log(`${file}: ${missing}`);
     }
   }
-  for (const change of changes.slice(0, maxEntries)) {
-    // Each stack from the last scope the two share, which is never past the root
-    let shared = 0;
-    while (shared < change.base.length - 1 && change.base[shared + 1] === change.head[shared + 1]) {
-      shared++;
-    }
+  for (const change of changes) {
+    const { before, after } = scopeDelta(change.base, change.head);
     console.log(`${change.file}:${change.line}  ${change.text}`);
-    console.log(`  - ${change.base.slice(shared).join(" ")}`);
-    console.log(`  + ${change.head.slice(shared).join(" ")}`);
-  }
-  if (changes.length > maxEntries) {
-    console.log(`... ${changes.length - maxEntries} more; run npm run compare for all of them`);
+    console.log(`  - ${before.join(" ") || "(none)"}`);
+    console.log(`  + ${after.join(" ") || "(none)"}`);
   }
   const files = new Set(changes.map((change) => change.file)).size;
   console.log(changes.length === 0 ? "No scope changed" : `${changes.length} tokens changed in ${files} files`);
 }
 
+// The changed portion of two scope stacks and its unchanged context.
+interface ScopeDelta {
+  prefix: string[];
+  before: string[];
+  after: string[];
+  suffix: string[];
+}
+
+// Remove the common prefix and suffix without allowing them to overlap.
+function scopeDelta(base: string[], head: string[]): ScopeDelta {
+  let prefix = 0;
+  let suffix = 0;
+
+  while (
+    prefix < Math.min(base.length, head.length) &&
+    base[prefix] === head[prefix]
+  ) {
+    prefix++;
+  }
+
+  while (
+    suffix < Math.min(base.length, head.length) - prefix &&
+    base[base.length - suffix - 1] === head[head.length - suffix - 1]
+  ) {
+    suffix++;
+  }
+
+  return {
+    prefix: base.slice(0, prefix),
+    before: base.slice(prefix, base.length - suffix),
+    after: head.slice(prefix, head.length - suffix),
+    suffix: base.slice(base.length - suffix),
+  };
+}
+
+function groupBy<T>(items: T[], keyOf: (item: T) => string): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+
+  for (const item of items) {
+    const key = keyOf(item);
+    const group = groups.get(key);
+
+    if (group === undefined) {
+      groups.set(key, [item]);
+    } else {
+      group.push(item);
+    }
+  }
+
+  return groups;
+}
+
+// Group identical scope transitions, retaining their distinct contexts.
+// Only representative examples are truncated, not transitions or contexts.
+function summarize(results: FileResult[]): string {
+  const changes = results.flatMap(({ file, changes }) =>
+    changes.map((change) => ({
+      file,
+      ...change,
+      delta: scopeDelta(change.base, change.head),
+    }))
+  );
+
+  const transitions = groupBy(changes, ({ delta }) =>
+    JSON.stringify([delta.before, delta.after])
+  );
+
+  const files = new Set(changes.map(({ file }) => file));
+
+  const lines: string[] = [
+    `${changes.length} changed spans`,
+    `${files.size} affected files`,
+    `${transitions.size} unique scope transitions`,
+    "",
+  ];
+
+  for (const { file, missing } of results) {
+    if (missing !== undefined) {
+      lines.push(`${file}: ${missing}`);
+    }
+  }
+
+  let index = 0;
+
+  for (const group of transitions.values()) {
+    const { before, after } = group[0].delta;
+    const affectedFiles = new Set(group.map(({ file }) => file));
+
+    lines.push(
+      `Transition ${++index}`,
+      `  ${group.length} occurrences across ${affectedFiles.size} files`,
+      `- ${before.join(" ") || "(none)"}`,
+      `+ ${after.join(" ") || "(none)"}`,
+      ""
+    );
+
+    const contexts = groupBy(group, ({ delta }) =>
+      JSON.stringify([delta.prefix, delta.suffix])
+    );
+
+    for (const context of contexts.values()) {
+      const { prefix, suffix } = context[0].delta;
+
+      lines.push(
+        `  Context (${context.length} occurrences):`,
+        `    Prefix: ${prefix.join(" ") || "(none)"}`,
+        `    Suffix: ${suffix.join(" ") || "(none)"}`,
+        "    Examples:"
+      );
+
+      for (const { file, line, text } of context.slice(0, 3)) {
+        lines.push(`      ${file}:${line}  ${text}`);
+      }
+
+      if (context.length > 3) {
+        lines.push(`      ... ${context.length - 3} more`);
+      }
+
+      lines.push("");
+    }
+  }
+
+  return lines.join("\n");
+}
+
 async function main(): Promise<void> {
-  const { ref, maxEntries } = parseArguments(process.argv.slice(2));
+  const { ref, summaryFile } = parseArguments(process.argv.slice(2));
   const { sha, label } = commitToCompare(ref);
   const onigLib = loadOniguruma();
   const base = sideOf(sha, grammarsAt(sha), onigLib);
@@ -136,7 +258,11 @@ async function main(): Promise<void> {
     results.push(await compareFile(file, base, head));
   }
   console.log(`Scopes that differ from ${label} (${sha}) to this tree`);
-  print(results, maxEntries);
+  print(results);
+
+  if (summaryFile !== undefined) {
+    fs.writeFileSync(summaryFile, summarize(results), "utf8");
+  }
 }
 
 main().catch((error: Error) => {
