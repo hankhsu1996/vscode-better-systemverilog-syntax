@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
-import { stripVTControlCharacters } from "node:util";
+import { stripVTControlCharacters, styleText } from "node:util";
 
 let passed = 0;
 let failed = 0;
@@ -43,14 +43,24 @@ runner.on("error", (error) => {
   process.exitCode = 1;
 });
 
+// Format the summary *nicely*
 runner.on("close", (code) => {
   const duration = ((performance.now() - start) / 1000).toFixed(2);
 
-  console.log()
+  const total = passed + failed;
+  const width = String(total).length;
 
-  console.log(`\nTest files: ${passed + failed} total, ${passed} passed, ${failed} failed`);
-  console.log(`Duration:   ${duration}s`);
-  console.log(code === 0 ? "All syntax tests passed." : "Syntax test run failed.");
+  console.log(
+    code === 0
+      ? styleText("green", "✓ All syntax tests passed.")
+      : styleText("red", "✖ Syntax test run failed.")
+  );
+  console.log();
+  console.log(`  Passed    ${styleText("green", String(passed).padStart(width))}`);
+  console.log(`  Failed    ${styleText(failed > 0 ? "red" : "gray", String(failed).padStart(width))}`);
+  console.log(`  Total     ${String(total).padStart(width)}`);
+  console.log();
+  console.log(styleText("italic", `  Completed in ${duration}s`));
 
   process.exitCode = code ?? 1;
 });
