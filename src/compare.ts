@@ -2,7 +2,7 @@
 // git ref and the grammars of this tree. The tests check only the tokens they
 // assert, and a change to a shared rule moves tokens no test asserts.
 //
-// Usage: ts-node src/compare.ts [ref] [--max-entries N] [--summary-file path]
+// Usage: ts-node src/compare.ts [ref] [--summary-file path]
 // The ref defaults to where this branch left origin/main. Build this tree
 // first; the ref is built here, with its own build code.
 import * as fs from "fs";
@@ -28,19 +28,12 @@ interface FileResult {
 
 function parseArguments(args: string[]): {
   ref: string | undefined;
-  maxEntries: number;
   summaryFile: string | undefined;
 } {
   let ref: string | undefined;
-  let maxEntries = Infinity;
   let summaryFile: string | undefined;
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === "--max-entries") {
-      maxEntries = Number(args[++i]);
-      if (!Number.isInteger(maxEntries) || maxEntries < 0) {
-        throw new Error("--max-entries takes a whole number");
-      }
-    } else if (args[i] === "--summary-file") {
+    if (args[i] === "--summary-file") {
       summaryFile = args[++i];
       if (!summaryFile || summaryFile.startsWith("--")) {
         throw new Error("--summary-file takes a file path");
@@ -51,7 +44,7 @@ function parseArguments(args: string[]): {
       throw new Error(`Unexpected argument ${args[i]}`);
     }
   }
-  return { ref, maxEntries, summaryFile };
+  return { ref, summaryFile };
 }
 
 // One side of the comparison, and how it loads the grammar of a scope
@@ -112,14 +105,14 @@ async function compareFile(file: string, base: Side, head: Side): Promise<FileRe
   return { file, changes };
 }
 
-function print(results: FileResult[], maxEntries: number): void {
+function print(results: FileResult[]): void {
   const changes = results.flatMap(({ file, changes }) => changes.map((change) => ({ file, ...change })));
   for (const { file, missing } of results) {
     if (missing !== undefined) {
       console.log(`${file}: ${missing}`);
     }
   }
-  for (const change of changes.slice(0, maxEntries)) {
+  for (const change of changes) {
     // Each stack from the last scope the two share, which is never past the root
     let shared = 0;
     while (shared < change.base.length - 1 && change.base[shared + 1] === change.head[shared + 1]) {
@@ -128,9 +121,6 @@ function print(results: FileResult[], maxEntries: number): void {
     console.log(`${change.file}:${change.line}  ${change.text}`);
     console.log(`  - ${change.base.slice(shared).join(" ")}`);
     console.log(`  + ${change.head.slice(shared).join(" ")}`);
-  }
-  if (changes.length > maxEntries) {
-    console.log(`... ${changes.length - maxEntries} more; run npm run compare for all of them`);
   }
   const files = new Set(changes.map((change) => change.file)).size;
   console.log(changes.length === 0 ? "No scope changed" : `${changes.length} tokens changed in ${files} files`);
@@ -262,7 +252,7 @@ function summarize(results: FileResult[]): string {
 }
 
 async function main(): Promise<void> {
-  const { ref, maxEntries, summaryFile } = parseArguments(process.argv.slice(2));
+  const { ref, summaryFile } = parseArguments(process.argv.slice(2));
   const { sha, label } = commitToCompare(ref);
   const onigLib = loadOniguruma();
   const base = sideOf(sha, grammarsAt(sha), onigLib);
@@ -272,7 +262,7 @@ async function main(): Promise<void> {
     results.push(await compareFile(file, base, head));
   }
   console.log(`Scopes that differ from ${label} (${sha}) to this tree`);
-  print(results, maxEntries);
+  print(results);
 
   if (summaryFile !== undefined) {
     fs.writeFileSync(summaryFile, summarize(results), "utf8");
