@@ -10,6 +10,7 @@ import { stripVTControlCharacters, styleText } from "node:util";
 
 let passed = 0;
 let failed = 0;
+let errors = 0;
 
 const start = performance.now();
 
@@ -36,9 +37,14 @@ output.on("line", (line) => {
     if (!verbose) return;
   }
 
-  // Test failure indicated by `✖` (`×` on Windows)
-  if (/^[✖×] /.test(text)) {
+  // Test failure indicated by `✖` (`×` on Windows) + "failed"
+  else if (/^[✖×] .+ failed$/.test(text)) {
     failed++;
+  }
+
+  // Any other failure indicated by upstream
+  else if (/^(?:[✖×]|ERROR) /.test(text)) {
+    errors++;
   }
 
   console.log(line);
@@ -53,7 +59,7 @@ runner.on("error", (error) => {
 runner.on("close", (code) => {
   const duration = ((performance.now() - start) / 1000).toFixed(2);
 
-  const total = passed + failed;
+  const total = passed + failed + errors;
   const width = String(total).length;
 
   console.log(
@@ -64,6 +70,7 @@ runner.on("close", (code) => {
   console.log();
   console.log(`  Passed    ${styleText("green", String(passed).padStart(width))}`);
   console.log(`  Failed    ${styleText(failed > 0 ? "red" : "gray", String(failed).padStart(width))}`);
+  console.log(`  Errors    ${styleText(errors > 0 ? "red" : "gray", String(errors).padStart(width))}`);
   console.log(`  Total     ${String(total).padStart(width)}`);
   console.log();
   console.log(styleText("italic", `  Completed in ${duration}s`));
