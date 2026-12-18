@@ -113,14 +113,10 @@ function print(results: FileResult[]): void {
     }
   }
   for (const change of changes) {
-    // Each stack from the last scope the two share, which is never past the root
-    let shared = 0;
-    while (shared < change.base.length - 1 && change.base[shared + 1] === change.head[shared + 1]) {
-      shared++;
-    }
+    const { before, after } = scopeDelta(change.base, change.head);
     console.log(`${change.file}:${change.line}  ${change.text}`);
-    console.log(`  - ${change.base.slice(shared).join(" ")}`);
-    console.log(`  + ${change.head.slice(shared).join(" ")}`);
+    console.log(`  - ${before.join(" ") || "(none)"}`);
+    console.log(`  + ${after.join(" ") || "(none)"}`);
   }
   const files = new Set(changes.map((change) => change.file)).size;
   console.log(changes.length === 0 ? "No scope changed" : `${changes.length} tokens changed in ${files} files`);
