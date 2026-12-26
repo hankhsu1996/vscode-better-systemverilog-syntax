@@ -93,11 +93,30 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
-      # A named bash runs with pipefail, so a failed compare fails the step
-      # rather than passing through tee
+      # Compare once and retain both reports as artifacts. Display the
+      # aggregated report inline only if it fits GitHub's job summary limit.
       - name: List the scopes this change moves
         shell: bash
         run: |
-          echo '```diff' >> "$GITHUB_STEP_SUMMARY"
-          npm run --silent compare -- HEAD^1 --max-entries 500 | tee -a "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          npm run --silent compare -- HEAD^1 \
+            --summary-file "$RUNNER_TEMP/scope-summary.txt" \
+            > "$RUNNER_TEMP/scope-changes.diff"
+
+          if [ "$(wc -c < "$RUNNER_TEMP/scope-summary.txt")" -le 1000000 ]; then
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            cat "$RUNNER_TEMP/scope-summary.txt" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          else
+            head -n 3 "$RUNNER_TEMP/scope-summary.txt" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "The aggregated report exceeds the inline display limit. See the scope-changes artifact." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload scope comparison reports
+        uses: actions/upload-artifact@v7
+        with:
+          name: scope-changes
+          path: |
+            ${{ runner.temp }}/scope-summary.txt
+            ${{ runner.temp }}/scope-changes.diff
+          if-no-files-found: error
