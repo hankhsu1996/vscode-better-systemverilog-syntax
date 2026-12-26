@@ -17,7 +17,6 @@ const start = performance.now();
 const args = process.argv.slice(2);
 const verbose = args.includes("--verbose");
 
-// Spawn a subprocess to execute the test
 const runner = spawn(process.execPath, [
   require.resolve("vscode-tmgrammar-test/dist/unit.js"),
   ...args.filter((arg) => arg !== "--verbose"),
@@ -30,19 +29,18 @@ const output = createInterface({ input: runner.stdout });
 output.on("line", (line) => {
   const text = stripVTControlCharacters(line);
 
-  // Test passed indicated by `✓` (`√` on Windows)
-  // (We only silence if verbose mode is OFF)
+  // The line of a passed test starts with ✓, or √ on Windows
   if (/^[✓√] /.test(text)) {
     passed++;
     if (!verbose) return;
   }
 
-  // Test failure indicated by `✖` (`×` on Windows) + "failed"
+  // The line of a failed test starts with ✖, or × on Windows, and ends with "failed"
   else if (/^[✖×] .+ failed$/.test(text)) {
     failed++;
   }
 
-  // Any other failure indicated by upstream
+  // Any other line that starts with ✖ or "ERROR" reports an error of the runner
   else if (/^(?:[✖×]|ERROR) /.test(text)) {
     errors++;
   }
@@ -55,7 +53,6 @@ runner.on("error", (error) => {
   process.exitCode = 1;
 });
 
-// Format the summary *nicely*
 runner.on("close", (code) => {
   const duration = ((performance.now() - start) / 1000).toFixed(2);
 

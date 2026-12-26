@@ -6,8 +6,8 @@ variables:
   startOfIdentifier: (?<!${identifierCharacter}|[\\`])
   endOfIdentifier: (?!${identifierCharacter}|``)
   simpleIdentifier: ${startOfIdentifier}[a-zA-Z_]${identifierCharacter}*${endOfIdentifier}
-  escapeIdentifier: \\\S+(?=\s|$)
-  identifier: (?:${simpleIdentifier}|${escapeIdentifier})
+  escapedIdentifier: \\\S+(?=\s|$)
+  identifier: (?:${simpleIdentifier}|${escapedIdentifier})
   # A declaration with no semicolon ends where the next one starts. The keyword
   # has to open a line and be followed by white space, because a path list can
   # run over several lines and a directory can be named "config" or "library".

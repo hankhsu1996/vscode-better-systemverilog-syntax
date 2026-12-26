@@ -25,6 +25,4 @@ body:
   - type: input
     id: version
     attributes:
-      label: Extension version
-    validations:
-      required: true
+      label: Extension version (optional)

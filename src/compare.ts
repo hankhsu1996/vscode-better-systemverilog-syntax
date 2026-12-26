@@ -118,8 +118,13 @@ function print(results: FileResult[]): void {
     console.log(`  - ${before.join(" ") || "(none)"}`);
     console.log(`  + ${after.join(" ") || "(none)"}`);
   }
-  const files = new Set(changes.map((change) => change.file)).size;
-  console.log(changes.length === 0 ? "No scope changed" : `${changes.length} tokens changed in ${files} files`);
+  console.log(countLine(changes));
+}
+
+// How many tokens changed in how many files, worded alike in both reports
+function countLine(changes: { file: string }[]): string {
+  const files = new Set(changes.map(({ file }) => file)).size;
+  return changes.length === 0 ? "No scope changed" : `${changes.length} tokens changed in ${files} files`;
 }
 
 // The changed portion of two scope stacks and its unchanged context.
@@ -189,11 +194,8 @@ function summarize(results: FileResult[]): string {
     JSON.stringify([delta.before, delta.after])
   );
 
-  const files = new Set(changes.map(({ file }) => file));
-
   const lines: string[] = [
-    `${changes.length} changed spans`,
-    `${files.size} affected files`,
+    countLine(changes),
     `${transitions.size} unique scope transitions`,
     "",
   ];
@@ -212,7 +214,7 @@ function summarize(results: FileResult[]): string {
 
     lines.push(
       `Transition ${++index}`,
-      `  ${group.length} occurrences across ${affectedFiles.size} files`,
+      `  ${group.length} tokens in ${affectedFiles.size} files`,
       `- ${before.join(" ") || "(none)"}`,
       `+ ${after.join(" ") || "(none)"}`,
       ""
@@ -226,7 +228,7 @@ function summarize(results: FileResult[]): string {
       const { prefix, suffix } = context[0].delta;
 
       lines.push(
-        `  Context (${context.length} occurrences):`,
+        `  Context (${context.length} tokens):`,
         `    Prefix: ${prefix.join(" ") || "(none)"}`,
         `    Suffix: ${suffix.join(" ") || "(none)"}`,
         "    Examples:"
