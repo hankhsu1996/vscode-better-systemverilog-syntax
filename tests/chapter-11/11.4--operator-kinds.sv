@@ -56,8 +56,9 @@ x = a
       x = a /* c */ & b;
 //                  ^ keyword.operator.bitwise.sv
 
-      // A <= in a statement assigns, and in an expression compares
-      x
+      // A <= in a statement assigns, and in an expression compares. A name
+      // alone on its line would start an instance.
+      x[0]
         <= a;
 //      ^^ keyword.operator.assignment.sv
       if (a

@@ -19,6 +19,8 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Give a type the language provides the scope `storage.type.built-in.sv` in place of `entity.name.type.sv`, which now marks only a type the code declares. This covers data types such as `logic`, `int` and `string`, net types such as `wire`, gates such as `and`, and `untyped`. Most themes color the two scopes differently, so these keywords change color (#145)
 - Give the name of a text macro the scope `entity.name.function.preprocessor.sv` in place of `meta.preprocessor.macro-name.sv`, which GitHub does not color. This covers the name after `` `define `` and `` `undef ``. It covers the name after `` `ifdef ``, `` `ifndef `` and `` `elsif ``. It also covers a macro where it is used, `` `__FILE__ `` and `` `__LINE__ `` included. The name of every usage now has `meta.preprocessor.text-macro-usage.sv`, which a usage with arguments did not have before (#145)
 - End a macro's text at a backslash followed by white space, as 22.5.1 requires. Only a backslash right before the line break continues the text onto the next line (#146)
+- Give every instance where an item may stand the scope `meta.data-declaration-or-module-instantiation.sv` in place of `meta.module-instantiation.sv`, and an instance in a `bind` directive `meta.bind-instantiation.sv` (#151)
+- Read a name that stands alone on its line where a statement may start as the type of a declaration or an instance, since an item may stand there too. A statement split as `x` followed by `<= a;` on the next line now reads `x` as a type (#151)
 
 ### Fixed
 
@@ -27,6 +29,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Fix code after `randomize() with { ... }` going unhighlighted when the closing brace is followed by a space or a line break, as in `if (obj.randomize() with { ... } == 1)`
 - Fix `specparam PATHPULSE$ = (1, 2) ;` with a space before the semicolon leaving the rest of the specify block unhighlighted
 - Fix `genvar` in `for (genvar i = 0; ...)` being highlighted as a type, unlike `genvar` in a genvar declaration
+- Fix an instance whose module name stands alone on its line, as in `child` followed by `#(.WIDTH (4)) u_child (.clk (clk));` on the next lines, being read as a variable, a delay and a function call. This covers modules, interfaces, programs and checkers, in a module, a generate block and a `bind` directive. An instance in an interface or a program body also no longer reads its name as a function call when it stands on one line (#151)
 - Fix a statement such as `if`, `case`, `for`, `while`, `wait` or `assert` leaving the code after it unhighlighted when its parenthesis starts on the next line. This covers the same keywords in generate blocks, properties, covergroups, constraints, randsequence and specify blocks, and the system timing checks such as `$setup`
 - Fix a property's own `if`, `else` and `case` ending the parenthesis around it early, as in `assert property (a |-> if (b) c else d)`
 - Fix `@@(begin f)` and `@@(end f)` in a covergroup losing the highlighting of `begin`, `end` and the closing parenthesis
