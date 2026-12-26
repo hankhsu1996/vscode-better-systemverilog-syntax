@@ -128,6 +128,19 @@ variables:
   anyTokenEnd: (?=\S)
   # Where a comment starts (5.4)
   commentStart: /[/*]
+  # Block comments that close on the line, and the rest of a line that holds
+  # no token, only a comment or nothing
+  blockCommentsOnLine: (?:/\*(?:[^*]|\*(?!/))*\*/\s*)*
+  restOfLineEmpty: (?:$|//|/\*(?:[^*]|\*(?!/))*$)
+  # After the type of an instance, its parameter values, or its name and the
+  # "(" of its ports, tell it from an expression
+  instantiatedTypeIdentifierEnd: (?=\s*${blockCommentsOnLine}(?:\#(?!\#)|${identifierNotKeyword}\s*${dimensions}\())
+  # Code also breaks the line after the type or after the name of an instance.
+  # A statement may stand where an item may, as after an always, initial or
+  # final on an earlier line, and its first name alone on its line is read as a
+  # type too, as in a call whose "(" or a label whose ":" is on the next line,
+  # which code hardly ever writes
+  instantiatedTypeIdentifierEndOfLine: (?=\s*${blockCommentsOnLine}(?:${identifierNotKeyword}\s*${dimensions}${blockCommentsOnLine})?${restOfLineEmpty})
   # A colon that is no part of a "::"
   singleColon: (?<!\:)\:(?!\:)
   # The label of a case item starts at any token but a keyword, since a
@@ -227,8 +240,8 @@ repository:
       - include: "#package-declaration"
       - include: "#bind-directive"
       - include: "#config-declaration"
-      # Package item contains data declaration, therefore we put the
-      # data-declaration-or-module-instantiation before the package item.
+      # A package item holds a data declaration, which may start with a name, so
+      # the rule that reads such a declaration or an instance is tried first
       - include: "#data-declaration-or-module-instantiation"
       - include: "#package-item"
   # A declaration that starts with "extern" or "pure" is a prototype, and only
@@ -828,11 +841,12 @@ repository:
       - include: "#conditional-generate-construct"
       - include: "#module-or-generate-item-declaration"
       - include: "#elaboration-severity-system-task"
-  # A module instantiation and a data declaration both begin with a type name,
-  # its parameters "#(...)" if it has any, and the name of an instance or a
-  # variable. Only an instance name is followed by "(", after any dimension.
-  #   module instantiation: id #(...) name [dimension] ( ports ) {, ...} ;
-  #   data declaration:     id #(...) name [dimension] [= expression] {, ...} ;
+  # A module, interface, program, checker or UDP instantiation and a data
+  # declaration all begin with a type name, its parameters "#(...)" if it has
+  # any, and the name of an instance or a variable. Only an instance name is
+  # followed by "(", after any dimension, so one rule reads them all.
+  #   instantiation:    id #(...) name [dimension] ( ports ) {, ...} ;
+  #   data declaration: id #(...) name [dimension] [= expression] {, ...} ;
   # An instance of a UDP may give a strength in a group before its delay and
   # its name (A.5.4), and no other item has a strength keyword after a name
   # and "(".
@@ -847,40 +861,28 @@ repository:
           - include: "#delay2"
           - include: "#udp-instance"
           - include: "#comma"
-      # A name whose parameter values are followed by "::" is a class scope
+      # A name that ends its line, alone or before the name of an instance,
+      # starts an instance or a declaration only where it also starts the line,
+      # since a name after another token, such as the operand of "--" or a
+      # variable after its type, may end the line too. A name whose parameter
+      # values are followed by "::" is a class scope.
       - name: meta.data-declaration-or-module-instantiation.sv
-        begin: (${identifierNotKeyword})\s*(?=\#\s*\()(?!${parameter-value-assignment}\s*::)
+        begin: (?:^\s*(?=${identifierNotKeyword}${instantiatedTypeIdentifierEndOfLine})|(?=${identifierNotKeyword}${instantiatedTypeIdentifierEnd}))(${identifierNotKeyword})(?!\s*${blockCommentsOnLine}${parameter-value-assignment}\s*::)\s*
         end: (?=\;)|${statementsFailSafe}
         beginCaptures:
           "1": { name: entity.name.type.sv }
         patterns:
           - include: "#parameter-value-assignment"
-          - begin: (${identifierNotKeyword})\s*
-            end: (?=\,|\;)|${statementsFailSafe}
-            beginCaptures:
-              "1": { name: variable.other.sv }
-            patterns:
-              - include: "#dimension"
-              - begin: (\()\s*
-                end: (\))\s*|${statementsFailSafe}
-                beginCaptures:
-                  "1": { name: punctuation.section.group.begin.sv }
-                endCaptures:
-                  "1": { name: punctuation.section.group.end.sv }
-                patterns:
-                  - include: "#list-of-port-connections"
-              - include: "#blocking-assignment"
-          # An instance of a UDP may leave out its name
-          - include: "#udp-instance"
-          - include: "#comma"
-      - name: meta.data-declaration-or-module-instantiation.sv
-        begin: (${identifierNotKeyword})\s*(?=${identifierNotKeyword}\s*${dimensions}\()
-        end: (?=\;)|${statementsFailSafe}
-        beginCaptures:
-          "1": { name: entity.name.type.sv }
-        patterns:
           - include: "#hierarchical-instance"
+          - include: "#blocking-assignment"
           - include: "#comma"
+  # The rule above for a name alone on its line matches from the start of the
+  # line, before the rules tried ahead of it that match from the name. Where a
+  # name alone on its line is something else, such as an operand in a macro
+  # argument or the label of a case item, this reads the indentation first, and
+  # the start of the line then starts nothing.
+  indentation:
+    match: ^\s+
   module-item:
     patterns:
       - include: "#data-declaration-or-module-instantiation"
@@ -949,15 +951,33 @@ repository:
     begin: (?=${keywordStart}${startOfIdentifier}bind${endOfIdentifier})
     end: ${itemEnd}
     patterns:
+      # The target ends at a name and its selects that no "." follows on its
+      # line. A name right after a "." is an instance, and any other is a module
+      # or an interface.
       - begin: ${keywordStart}${startOfIdentifier}(bind)${endOfIdentifier}\s*
-        end: (${identifierNotKeyword})(?![.\[])\s*|${anyTokenEnd}
-        applyEndPatternLast: 1
+        end: (?<!\.)(${identifierNotKeyword})\s*(${dimensions})(?!${blockCommentsOnLine}[.\[])|(${identifierNotKeyword})\s*(${dimensions})(?!${blockCommentsOnLine}[.\[])|(?=\;)|${statementsFailSafe}
         beginCaptures:
           "1": { name: keyword.control.bind.sv }
         endCaptures:
           "1": { name: entity.name.type.sv }
-      - include: "#colon"
+          "2": { patterns: [{ include: "#constant-bit-select" }] }
+          "3": { name: variable.other.sv }
+          "4": { patterns: [{ include: "#constant-bit-select" }] }
+        patterns:
+          - include: "#bind-target-instance"
+      # The instances after the colon end at a name and its selects that no ","
+      # or "." follows on its line
+      - begin: (${singleColon})\s*
+        end: (${identifierNotKeyword})\s*(${dimensions})(?!${blockCommentsOnLine}[.\[,])|(?=\;)|${statementsFailSafe}
+        beginCaptures:
+          "1": { name: punctuation.separator.colon.sv }
+        endCaptures:
+          "1": { name: variable.other.sv }
+          "2": { patterns: [{ include: "#constant-bit-select" }] }
+        patterns:
+          - include: "#bind-target-instance-list"
       - include: "#bind-instantiation"
+      # A target that a line break cut before its "." or "," goes on here
       - include: "#bind-target-instance-list"
   bind-target-scope:
     fragmentOf: bind-directive
@@ -975,8 +995,18 @@ repository:
     patterns:
       - include: "#bind-target-instance"
       - include: "#comma"
+  # Only an instance follows the target of a bind, so after the target a name
+  # alone on its line is its type too, wherever the line starts
   bind-instantiation:
-    readBy: module-instantiation
+    name: meta.bind-instantiation.sv
+    begin: (${identifierNotKeyword})(?:${instantiatedTypeIdentifierEnd}|${instantiatedTypeIdentifierEndOfLine})\s*
+    end: (?=\;)|${statementsFailSafe}
+    beginCaptures:
+      "1": { name: entity.name.type.sv }
+    patterns:
+      - include: "#parameter-value-assignment"
+      - include: "#hierarchical-instance"
+      - include: "#comma"
   # A.1.5 Configuration source text
   # \G matches only where the declaration began, so that the design elements a
   # config cannot hold do not end it at its own "config"
@@ -1086,8 +1116,13 @@ repository:
       - include: "#extern-tf-declaration"
   extern-tf-declaration:
     readBy: extern-or-pure-declaration
+  # A port declaration reads any name as the interface of an interface port, so
+  # an instance or a declaration that starts with a name is tried first, as in
+  # a module item
   interface-item:
     patterns:
+      - include: "#data-declaration-or-module-instantiation"
+      # The two alternatives of interface_item in A.1.6
       - include: "#port-declaration"
       - include: "#non-port-interface-item"
   non-port-interface-item:
@@ -1100,8 +1135,11 @@ repository:
       - include: "#interface-declaration"
       - include: "#timeunits-declaration"
   # A.1.7 Program items
+  # The same as an interface item
   program-item:
     patterns:
+      - include: "#data-declaration-or-module-instantiation"
+      # The two alternatives of program_item in A.1.7
       - include: "#port-declaration"
       - include: "#non-port-program-item"
   non-port-program-item:
@@ -3918,32 +3956,8 @@ repository:
   # A.4 Instantiations
   # A.4.1 Instantiation
   # A.4.1.1 Module instantiation
-  # Where a description, a module item or a generate item is read,
-  # data-declaration-or-module-instantiation is tried first and reads most
-  # instantiations. This rule reads the rest, and every one in a bind directive,
-  # or an interface, program or checker instantiation.
   module-instantiation:
-    # 1. module_identifier # ...
-    # 2. module_identifier name_of_instance ( ...
-    patterns:
-      # A name whose parameter values are followed by "::" is a class scope
-      - name: meta.module-instantiation.sv
-        begin: (${identifierNotKeyword})\s*(?=\#)(?!${parameter-value-assignment}\s*::)
-        end: ${itemEnd}
-        beginCaptures:
-          "1": { name: entity.name.type.sv }
-        patterns:
-          - include: "#parameter-value-assignment"
-          - include: "#hierarchical-instance"
-          - include: "#comma"
-      - name: meta.module-instantiation.sv
-        begin: (${identifierNotKeyword})\s*(?=${identifierNotKeyword}\s*${dimensions}\()
-        end: (?=\;)|${statementsFailSafe}
-        beginCaptures:
-          "1": { name: entity.name.type.sv }
-        patterns:
-          - include: "#hierarchical-instance"
-          - include: "#comma"
+    readBy: data-declaration-or-module-instantiation
   # The regex holds the whole text with its parentheses balanced, at any depth,
   # on one line, and skips a parenthesis inside a string. Its group is the one
   # the recursion calls, and it takes a capture number where it is used.
@@ -4052,13 +4066,13 @@ repository:
               - include: "#expression"
   # A.4.1.2 Interface instantiation
   interface-instantiation:
-    readBy: module-instantiation
+    readBy: data-declaration-or-module-instantiation
   # A.4.1.3 Program instantiation
   program-instantiation:
-    readBy: module-instantiation
+    readBy: data-declaration-or-module-instantiation
   # A.4.1.4 Checker instantiation
   checker-instantiation:
-    readBy: module-instantiation
+    readBy: data-declaration-or-module-instantiation
   list-of-checker-port-connections:
     readBy: list-of-port-connections
   ordered-checker-port-connection:
@@ -4362,11 +4376,10 @@ repository:
     captures:
       "1": { name: constant.numeric.edge-symbol.sv }
   # A.5.4 UDP instantiation
-  # An instance of a primitive is written like an instance of a module, and
-  # #data-declaration-or-module-instantiation reads most of them, one that
-  # gives a strength included
+  # An instance of a primitive is written like an instance of a module, also
+  # where it gives a strength
   udp-instantiation:
-    readBy: module-instantiation
+    readBy: data-declaration-or-module-instantiation
   # The name of an instance may be left out, so a group is its strength or its
   # terminals, which only the first token inside tells apart, as after the type
   # of a gate
@@ -4501,8 +4514,12 @@ repository:
         patterns:
           - include: "#block-identifier"
     patterns:
+      # On a later line it ends where the line starts, unless the line starts
+      # with the colon of a label or with a comment, so that the items read the
+      # line from its start, where a type name alone on its line starts an
+      # instance
       - begin: \G${startOfIdentifier}(begin)${endOfIdentifier}\s*
-        end: ${anyTokenEnd}
+        end: ^(?=\s*[^\s:/])|${anyTokenEnd}
         applyEndPatternLast: 1
         beginCaptures:
           "1": { name: keyword.control.begin.sv }
@@ -4797,6 +4814,8 @@ repository:
   # generate block in place of the statement.
   case-item:
     patterns:
+      # A name alone on its line here starts a label
+      - include: "#indentation"
       - include: "#case-item-statement"
       - begin: ${caseItemLabelStart}
         end: ${caseItemLabelEnd}
@@ -4808,6 +4827,7 @@ repository:
       - include: "#statement-or-null"
   case-pattern-item:
     patterns:
+      - include: "#indentation"
       - include: "#case-item-statement"
       - begin: ${caseItemLabelStart}
         end: ${caseItemLabelEnd}
@@ -4820,6 +4840,7 @@ repository:
       - include: "#statement-or-null"
   case-inside-item:
     patterns:
+      - include: "#indentation"
       - include: "#case-item-statement"
       - begin: ${caseItemLabelStart}
         end: ${caseItemLabelEnd}
@@ -4858,9 +4879,11 @@ repository:
   statement-or-generate-block:
     patterns:
       # A name right after the colon of a label and followed by a colon of its
-      # own labels the block or the assertion after it
+      # own labels the block or the assertion after it. On a later line the
+      # region ends where the line starts, unless the line starts with such a
+      # label, a colon or a comment, as after "begin".
       - begin: (${singleColon})\s*
-        end: ${anyTokenEnd}
+        end: ^(?=\s*(?!${identifierNotKeyword}\s*${singleColon})[^\s:/])|${anyTokenEnd}
         applyEndPatternLast: 1
         beginCaptures:
           "1": { name: punctuation.separator.colon.sv }
@@ -6943,7 +6966,7 @@ repository:
       - include: "#package-scope"
   # A checker is instantiated like a module
   ps-checker-identifier:
-    fragmentOf: module-instantiation
+    fragmentOf: data-declaration-or-module-instantiation
   ps-identifier:
     patterns:
       - include: "#identifier"
@@ -7111,6 +7134,8 @@ repository:
     name: punctuation.separator.continuation.sv
   macro-text:
     patterns:
+      # A name alone on the last line of macro text is its last token
+      - include: "#indentation"
       # It becomes a string literal where the macro is used (22.5.1), and ends
       # where the macro text ends, at a newline no backslash precedes
       - name: string.quoted.macro.sv
@@ -7191,6 +7216,9 @@ repository:
         endCaptures:
           "1": { name: punctuation.section.group.end.sv }
         patterns:
+          # An argument is mostly an expression, whose operand may stand alone
+          # on its line
+          - include: "#indentation"
           - include: "#expression"
           - include: "#statement-item"
           - include: "#description"
