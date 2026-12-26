@@ -16,6 +16,8 @@ The built `.tmLanguage.json` files are committed, since GitHub's Linguist reads 
 ```bash
 npm run build                    # build both grammars, running every check
 npm run test                     # build, run every test, then check that every rule is reached and every test asserts
+npm run test:syntax              # run every syntax test without building or checking coverage
+npm run test:syntax -- --verbose # the same, listing each successful test
 npm run test:only <test file>    # build, then run one test
 npm run compare                  # list test tokens whose scopes differ from where this branch left origin/main
 npm run compare -- v1.4.0        # the same, against any git ref

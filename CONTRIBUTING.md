@@ -18,6 +18,12 @@ The maintainer writes the `CHANGELOG.md` entry and credits you there by your Git
 
 ## Tests
 
+### Running tests
+
+`npm run test` builds the grammars, runs every syntax test, and checks grammar coverage. The syntax test runner prints failure diagnostics and a summary of the results.
+
+To list successful tests as well, run `npm run test:syntax -- --verbose` after building the grammars. To run a single test, use `npm run test:only <test file>`.
+
 ### What a test file contains
 
 Each test is a `.sv` file of SystemVerilog code with comment lines that state the expected scope of each token. The first line names the grammar the test runs against, as in this example.
