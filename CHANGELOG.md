@@ -6,6 +6,8 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-26
+
 ### Added
 
 - Add user-defined primitives (`primitive ... endprimitive`), with their ports, their initial statement and every symbol of a state table. An instance of one may give a strength and a delay, as in `mux2 (strong0, weak1) #5 u0 (y, s, a, b);` (#41)
@@ -24,69 +26,15 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ### Fixed
 
-- Fix a call after a keyword, as in `return f(n)` or `else retry()`, missing the scope `meta.tf-call.sv` that every other call has (#146)
-- Fix a macro call whose arguments hold `)` followed by `(`, as in `` `uvm_error("ID", $sformatf("got (%0d) (%0d)", a, b)) ``, highlighting its arguments as part of the macro name, which left the rest of the line wrong (#144)
-- Fix code after `randomize() with { ... }` going unhighlighted when the closing brace is followed by a space or a line break, as in `if (obj.randomize() with { ... } == 1)`
-- Fix `specparam PATHPULSE$ = (1, 2) ;` with a space before the semicolon leaving the rest of the specify block unhighlighted
-- Fix `genvar` in `for (genvar i = 0; ...)` being highlighted as a type, unlike `genvar` in a genvar declaration
-- Fix an instance whose module name stands alone on its line, as in `child` followed by `#(.WIDTH (4)) u_child (.clk (clk));` on the next lines, being read as a variable, a delay and a function call. This covers modules, interfaces, programs and checkers, in a module, a generate block and a `bind` directive. An instance in an interface or a program body also no longer reads its name as a function call when it stands on one line (#151)
-- Fix a name in the text of a macro being highlighted as a variable where it calls a subroutine, names a package, or is the type of a declaration or an instance, as in `` `define REPORT(id) report(id); ``. This covers the calls in the macros of UVM, such as the call to `uvm_report_info` in `uvm_info` (#152)
-- Fix the list of formal arguments of a macro ending at the first `)`, as in `` `define F(a=f(1), b) ``, and its default text highlighting every name as a variable. A parenthesis after white space after the name, as in `` `define SUM (a + b) ``, now starts the macro text, since 22.5.1 allows the list only right after the name. A macro whose name is an escaped identifier, as in `` `define \m$ (a) a ``, is now highlighted as a macro where it is defined, used, and named by `` `undef ``, `` `ifdef ``, `` `ifndef `` and `` `elsif `` (#164)
-- Fix a statement such as `if`, `case`, `for`, `while`, `wait` or `assert` leaving the code after it unhighlighted when its parenthesis starts on the next line. This covers the same keywords in generate blocks, properties, covergroups, constraints, randsequence and specify blocks, and the system timing checks such as `$setup`
-- Fix a property's own `if`, `else` and `case` ending the parenthesis around it early, as in `assert property (a |-> if (b) c else d)`
-- Fix `@@(begin f)` and `@@(end f)` in a covergroup losing the highlighting of `begin`, `end` and the closing parenthesis
-- Fix an escaped name that spells a keyword, such as `\begin`, `\if` or `\endmodule`, being highlighted as that keyword, which could leave the rest of the file unhighlighted. Thanks to @PandaHUN777 (#63)
-- Fix an escaped C name in a DPI import or export, as in `import "DPI-C" \wire = function int f(int x);`, being highlighted as the name of the SystemVerilog function. Thanks to @whiteepronx (#154)
-- Fix a name that contains `$`, such as `count$`, `go$if` or `end$`, being split in two or read as a keyword, which could end a block early. Thanks to @whiteepronx (#64)
-- Fix an array of instances without parameter values, such as `child u [1:0] (.a(x));`, being highlighted as a variable, with its ports as an expression (#137)
-- Fix the `,` between two instances that give parameter values, as in `bus_if #(32) a(), b();`, not being highlighted
-- Fix the `.*` that takes the ports of an extern declaration, as in `module m (.*);`, being highlighted as a named port
-- Fix the value of a port in a header, as in `input int a = 1`, taking in the next port when it is left without its `,`
-- Fix `var` after a port direction, as in `input var logic a`, being highlighted as the name of an interface. Thanks to @whiteepronx (#87)
-- Fix the `/` in `timeunit 1ns / 1ps` not being highlighted. Thanks to @whiteepronx (#66)
-- Fix a `timeunit` or `timeprecision` left without its `;` leaving the rest of the file unhighlighted
-- Fix the `*` in `import pkg::*;`, `export pkg::*;` and `export *::*;` not being highlighted as a wildcard
-- Fix the `*` in a select such as `mem[i * 4]` being highlighted as a wildcard, and the `*` and `+` of `##[*]` and `##[+]` being highlighted as arithmetic
-- Fix an item of a case generate construct without `begin`, such as `0: sub u0 (.a(d));`, being highlighted as a statement, with the instance name as a function and a parameter override as a delay (#51)
-- Fix a variable of a parameterized type in a generate block, such as `c #(4) v = 1;`, being highlighted as an instance, which left `= 1` unhighlighted
-- Fix `assign #(1) y = a;` and a gate with a delay, such as `and #(1) g (o, a, b);`, being highlighted as an instance of a module named by the keyword
-- Fix a class scope with parameters at the start of a statement or a declaration, such as `uvm_config_db#(virtual bus_if)::set(...);`, being highlighted as an instance, and the `::` of a nested class after `extends`, such as `extends c #(8)::inner`, not being highlighted (#103)
-- Fix `constraint` and its name not being highlighted in `extern static constraint c;`, also at the top level of a file or in a macro (#93)
-- Fix a constraint prototype whose name or `;` is on a later line, or after a comment, taking in the rest of the class
-- Fix the qualifiers of an extern method, such as `pure` in `extern pure virtual function` or `static` in `extern static function` at the top level of a file, not being highlighted
-- Fix `protected`, `local` or `static` after `virtual`, as in `virtual protected function`, being highlighted as a type
-- Fix the parameter values of a virtual interface type, as in `virtual bus_if #(8) v;`, being highlighted as a delay
-- Fix the constraint block of `randomize() with (x) { ... }` being highlighted as a concatenation
-- Fix a `//` comment that ends in `)` or `}` ending a construct whose group starts on the next line, such as the weights of `dist`
-- Fix a construct whose words are split by a line break or a comment being highlighted as another construct, such as `assert` and `property` on two lines, `default clocking cb` with its `;` on the next line, or `extern` and `static constraint` on two lines (#67, #79, #107)
-- Fix the strength keyword in `pullup (pull1)` and `pulldown (pull0)` getting a different scope than in the strength of a gate (#94)
-- Fix a macro whose text opens something it does not close, such as `` `define START begin `` or `` `define CALL f(a, ``, leaving the rest of the file unhighlighted (#106)
-- Fix the file name of an include in angle brackets, such as `` `include <defs.svh> ``, being highlighted as operators and names, and a comment after the file name being highlighted as a second file name (#83)
-- Fix the dot of an interface port in a specify path, such as `(itf.a => y) = 1;`, not being highlighted (#84)
-- Fix the bins of a coverpoint, in the braces after its expression, being highlighted as a concatenation (#100)
-- Fix a coverpoint whose expression holds `::` or a `? :` condition, such as `coverpoint pkg::v { ... }`, leaving the rest of the covergroup unhighlighted
-- Fix the tolerance operators in a value range, such as `[10 +/- 2]` and `[10 +%- 5]`, being highlighted as arithmetic
-- Fix the arguments of a property or a sequence, such as `assert property (p_hold(a, b |-> c));`, losing the highlighting of `|->`, `##` and `[*2]`
-- Fix `property` and `sequence` as the type of a port of a property or a sequence being highlighted as a type name
-- Fix the interface of a port such as `bus_if.master m` being highlighted as a type and not as an interface
-- Fix the module after `bind`, as in `bind cpu cpu_props u1 (.a(x));` or `bind blk_m : u1, u2 chk c1 (...);`, being highlighted as a variable, and the colon and the instances after the first not being highlighted
-- Fix `$unit` and `$root` at the start of a statement being highlighted as a system function
-- Fix `static` in `ref static`, a port passed by reference, not being highlighted
-- Fix the `=` after the C name of an imported subroutine, as in `import "DPI-C" c_add = function int add(int a);`, not being highlighted
-- Fix a name in the value of a constant class property, as in `const int b = k + 1;`, or in the default value of a structure member, as in `int addr = w + 1;`, not being highlighted as a constant
-- Fix a string in a macro, `` `"...`" ``, that a backslash continues on the next line ending at the line break
-- Fix `repeat` in an assignment that waits for repeated events, as in `a = repeat (3) @(clk) b;` or `a <= repeat (2) @(posedge clk) b;`, being highlighted as a loop, which left the rest of the assignment outside it (#116)
-- Fix an item left without its `;`, such as `int g = 1`, `parameter int P = 1`, `typedef int t`, an instance or an `import`, taking in an item after it that starts with a keyword such as `always_comb`, `initial` or `typedef` (#120)
-- Fix the pattern of a `case ... matches` item, such as `.n` in `tagged Valid .n :` or `.*`, being highlighted as a member access and a multiplication, and a `<=` in a case item, such as `a <= b: ...`, being highlighted as an assignment (#117)
-- Fix a value range in a `case ... inside` item, such as `[5:6]`, being highlighted as a dimension
-- Fix the `;` that ends the header of a function, as in `function int f;`, not being highlighted
-- Fix a parenthesis, a brace or a bracket left open, as in `x = (a +`, `f(a,`, `{a,`, `a[1 +`, `if (a &&` or `@(posedge clk`, or the ports of an instance, taking in an item after it that starts with a keyword such as `always_comb` or `initial` (#118)
-- Fix a parenthesis in an expression reading module items, such as `always`, `function` or `class`, as if it were macro text (#118)
-- Fix a user type followed by a packed dimension, as in `word [3:0] w;` or `input pkg::word [3:0] a`, being highlighted as a variable
-- Fix a type parameter reading differently after `parameter` or `localparam` than in a parameter port list, and `enum`, `struct` or `class` after its `type`, as in `parameter type enum E`, not being highlighted. Its scope is now `meta.type-parameter-declaration.sv`, and the `#` before the list is no longer scoped as a parenthesis (#128)
-- Fix the scope of a construct such as a parenthesis, a call, a concatenation or a `begin ... end` block covering the white space after it (#129)
-- Fix an `interface` left alone, or an interface left without its `endinterface`, taking in the rest of the file (#136)
-- Fix a module, package, checker, class, interface class or config left without its closer taking in a design element after it that it cannot hold, such as a module after a package, which left that design element unhighlighted. A header left without its `;`, such as `class c extends base`, no longer reads the name of the next design element as its own (#139)
+- Fix code that is split across lines or left unfinished taking in the rest of the file. A parenthesis may now start on the line after a keyword such as `if`, `for` or `assert`. A line break or a comment may stand between two keywords, as in `default clocking cb` with its `;` on the next line (#67, #79). A construct whose words are split so is no longer read as another construct (#107). An item or a bracket left without its closer no longer takes in what follows, as in `x = (a +` before `always_comb` (#118, #120). A design element left without its closer, such as `class c extends base`, no longer takes in the next one (#136, #139)
+- Fix macros in several ways. A macro that opens something it does not close, such as `` `define START begin ``, no longer runs on (#106). A name in the text of a macro now reads as it does outside one, as in the call to `uvm_report_info` in `uvm_info` (#152). The formal arguments may hold parentheses, as in `` `define F(a=f(1), b) ``, and a macro may have an escaped name (#164). A call whose arguments hold `)` and `(` is fixed (#144). A string that a backslash continues and an include in angle brackets are fixed too (#83)
+- Fix instances that were read as something else. This covers a module name alone on its line, an array of instances, and the module after `bind` (#137, #151). It also covers an instance in a case generate item (#51). The `,` between two instances and the `.*` of `module m (.*);` are highlighted. A variable of a parameterized type, `assign #(1)` and a gate with a delay are no longer read as instances
+- Fix classes, constraints and `randomize`. This covers a class scope with parameters at the start of a statement, as in `uvm_config_db#(virtual bus_if)::set(...)` (#103). It also covers `extern static constraint c;` (#93). The qualifiers of an extern method, `protected` after `virtual`, and the parameters of a virtual interface type are highlighted. The code after `randomize() with { ... }` and its constraint block now read correctly
+- Fix assertions, properties and covergroups. A property's own `if` and `case` no longer end its parenthesis early. The arguments of a property keep the highlighting of `|->` and `##`. The bins of a coverpoint, `@@(begin f)` and the tolerance in `[10 +/- 2]` are highlighted (#100)
+- Fix names. An escaped name that spells a keyword, such as `\begin`, is no longer read as that keyword. Thanks to @PandaHUN777 (#63). A name that contains `$`, such as `end$`, is no longer split or read as a keyword. An escaped C name in a DPI import is highlighted. Thanks to @whiteepronx (#64, #154). `$unit` and `$root` at the start of a statement are no longer read as system functions
+- Fix ports and declarations. `var` after a port direction is no longer read as an interface. Thanks to @whiteepronx (#87). The interface of a port such as `bus_if.master m`, `ref static`, a user type before a packed dimension, and `genvar` in a `for` loop are fixed. A name in the value of a constant class property is a constant. A type parameter reads the same after `parameter` as in a parameter port list (#128)
+- Fix operators and punctuation. The `/` in `timeunit 1ns / 1ps` is highlighted. Thanks to @whiteepronx (#66). The `*` of `import pkg::*` is a wildcard, and the `*` of `mem[i * 4]` is arithmetic. The pattern of a `case ... matches` item and a value range in `case ... inside` read correctly (#117). `repeat` in `a = repeat (3) @(clk) b;` is no longer read as a loop (#116)
+- Fix smaller scope errors. A call after `return` or `else` gets the scope of a call (#146). The strength in `pullup (pull1)` matches the strength of a gate (#94). The dot of an interface port in a specify path is highlighted (#84). A parenthesis, a call or a block no longer covers the white space after it (#129). The `;` after a function header, the `=` after the C name of an import, and `specparam PATHPULSE$` with a space before `;` are fixed
 
 ## [1.4.0] - 2026-10-17
 
