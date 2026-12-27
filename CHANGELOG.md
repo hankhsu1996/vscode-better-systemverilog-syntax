@@ -34,6 +34,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Fix a property's own `if`, `else` and `case` ending the parenthesis around it early, as in `assert property (a |-> if (b) c else d)`
 - Fix `@@(begin f)` and `@@(end f)` in a covergroup losing the highlighting of `begin`, `end` and the closing parenthesis
 - Fix an escaped name that spells a keyword, such as `\begin`, `\if` or `\endmodule`, being highlighted as that keyword, which could leave the rest of the file unhighlighted. Thanks to @PandaHUN777 (#63)
+- Fix an escaped C name in a DPI import or export, as in `import "DPI-C" \wire = function int f(int x);`, being highlighted as the name of the SystemVerilog function. Thanks to @whiteepronx (#154)
 - Fix a name that contains `$`, such as `count$`, `go$if` or `end$`, being split in two or read as a keyword, which could end a block early. Thanks to @whiteepronx (#64)
 - Fix an array of instances without parameter values, such as `child u [1:0] (.a(x));`, being highlighted as a variable, with its ports as an expression (#137)
 - Fix the `,` between two instances that give parameter values, as in `bus_if #(32) a(), b();`, not being highlighted

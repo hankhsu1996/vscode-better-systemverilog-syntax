@@ -8,21 +8,16 @@ Open an issue with the smallest code that shows the wrong highlighting. Say whic
 
 ## Pull requests
 
+A change to the tooling or to how tests are written and run starts as an issue. Open the pull request once a maintainer agrees with it there. A grammar fix needs no such step.
+
 1. Change the grammar in `syntaxes/systemverilog.tmLanguage.yaml`. The `.json` file beside it is built from the YAML. Commit it with the YAML, since GitHub reads the grammar from it, and CI fails when it differs from a fresh build. When a rebase conflicts in it, run `npm run build` and take what the build writes.
 2. Add a test that fails without your change and passes with it.
-3. Run `npm run test`. It builds the grammar and runs every test. The build refuses a rule that TextMate would ignore without an error, and its message names the repository entry and what to change.
-4. Run `npm run compare`. It lists every token in the tests whose highlighting your change moves, including tokens no test checks. Each one should be a change you meant. CI posts an aggregated report in the summary of the "Compare Scopes" job. Both aggregated and exhaustive reports are available as workflow artifacts.
-5. Leave "Allow edits by maintainers" checked when you open the pull request, so a maintainer can push small fixes to your branch.
+3. Run `npm run test`. It builds the grammar, runs every test, and checks that every rule is reached. The build refuses a rule that TextMate would ignore without an error, and its message names the repository entry and what to change. To run one test, use `npm run test:only <test file>`.
+4. Run `npm run compare`. It lists every token in the tests whose highlighting your change moves, including tokens no test checks. Each one should be a change you meant. CI runs it too and shows the result in the summary of the "Compare Scopes" job.
 
 The maintainer writes the `CHANGELOG.md` entry and credits you there by your GitHub username, so you do not need to edit it. If you would rather not be named, say so in the pull request.
 
 ## Tests
-
-### Running tests
-
-`npm run test` builds the grammars, runs every syntax test, and checks grammar coverage. The syntax test runner prints failure diagnostics and a summary of the results.
-
-To list successful tests as well, run `npm run test:syntax -- --verbose` after building the grammars. To run a single test, use `npm run test:only <test file>`.
 
 ### What a test file contains
 
