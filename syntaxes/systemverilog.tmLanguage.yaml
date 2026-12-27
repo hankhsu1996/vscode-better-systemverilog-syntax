@@ -20,8 +20,11 @@ variables:
   identifier: (?:${simpleIdentifier}|${escapedIdentifier})
   # Escaped identifiers can spell reserved words.
   identifierNotKeyword: (?:(?!${keywords})${simpleIdentifier}|${escapedIdentifier})
-  # A macro name ends before a "``" that pastes text on after it is expanded.
-  macro: (?:(?!`${directiveNames}(?!${identifierCharacter}))`[a-zA-Z_]${identifierCharacter}*(?!${identifierCharacter}))
+  # The name of a text macro is an identifier, which may be escaped (22.5.1). A
+  # simple one ends before a "``" that pastes text on after it is expanded.
+  textMacroIdentifier: (?:[a-zA-Z_]${identifierCharacter}*(?!${identifierCharacter})|${escapedIdentifier})
+  # `\`" in macro text is an escaped quote and names no macro (22.5.1)
+  macro: (?:(?!`${directiveNames}(?!${identifierCharacter}))(?!`\\`)`${textMacroIdentifier})
   # A macro's text ends at a newline that no backslash right before it
   # continues (22.5.1). TextMate reads a line with its newline, \n or \r\n, so
   # the end is tried both before the newline and after it.
@@ -7113,19 +7116,28 @@ repository:
       # every region it opens ends there too
       - name: meta.macro-definition.sv
         contextKind: macroText
-        begin: (`define)${endOfIdentifier}\s*${startOfIdentifier}([a-zA-Z_]${identifierCharacter}*)${endOfIdentifier}\s*(?:(\()\s*(.*?)\s*(\))\s*)?
+        # The white space that ends an escaped name (5.6.1) is read with it, so
+        # that the list of formal arguments follows either name where it ends
+        begin: (`define)${endOfIdentifier}\s*(?:${startOfIdentifier}([a-zA-Z_]${identifierCharacter}*)${endOfIdentifier}|(${escapedIdentifier})(?:\s|$))
         end: ${endOfMacroText}
         beginCaptures:
           "1": { name: keyword.control.define.sv }
           "2": { name: entity.name.function.preprocessor.sv }
-          "3": { name: punctuation.section.group.begin.sv }
-          "4":
-            name: meta.macro-definition-arguments.sv
+          "3": { name: entity.name.function.preprocessor.sv }
+        patterns:
+          # The list follows the name with no white space between (22.5.1), and
+          # a parenthesis after white space starts the macro text. A default
+          # may hold parentheses, so the list is a region.
+          - contentName: meta.macro-definition-arguments.sv
+            begin: \G(\()\s*
+            end: (\))|${closersFailSafe}
+            beginCaptures:
+              "1": { name: punctuation.section.group.begin.sv }
+            endCaptures:
+              "1": { name: punctuation.section.group.end.sv }
             patterns:
               - include: "#formal-argument"
               - include: "#comma"
-          "5": { name: punctuation.section.group.end.sv }
-        patterns:
           - include: "#macro-text"
       - name: meta.macro-definition.sv
         match: (`define)${endOfIdentifier}\s*
@@ -7136,8 +7148,15 @@ repository:
     name: punctuation.separator.continuation.sv
   macro-text:
     patterns:
-      # A name alone on the last line of macro text is its last token
-      - include: "#indentation"
+      # The newline that ends the macro text is no newline where the macro is
+      # used, so a name alone on the last line is followed by what follows the
+      # macro there. It is read as a name, before the rule that starts an
+      # instance at a name alone on its line.
+      - match: ^\s*(${identifierNotKeyword})(?=\s*${blockCommentsOnLine}(?://.*)?${endOfMacroText})
+        captures:
+          "1":
+            patterns:
+              - include: "#identifier"
       # It becomes a string literal where the macro is used (22.5.1), and ends
       # where the macro text ends, at a newline no backslash precedes
       - name: string.quoted.macro.sv
@@ -7154,13 +7173,6 @@ repository:
           - include: "#string-escape-seq"
           - match: \%(\d+\$)?[#0\- +']*[,;:_]?((-?\d+)|\*(-?\d+\$)?)?(\.((-?\d+)|\*(-?\d+\$)?)?)?(hh|h|ll|l|j|t|z|q|L|vh|vl|v|hv|hl)?[hHxXdDoObBcClLvVmMpPsStTuUzZieEfFgGaAn%]
             name: constant.other.placeholder.sv
-      - match: (${identifierNotKeyword})
-        captures:
-          "1":
-            name: variable.other.sv
-            patterns:
-              - match: \`\`
-                name: keyword.operator.macro-concatenation.sv
       - include: "#attribute-instance"
       - include: "#macro-text-parenthesis"
       - include: "#module-item"
@@ -7195,8 +7207,14 @@ repository:
     patterns:
       - match: ${startOfIdentifier}([a-zA-Z_]${identifierCharacter}*)${endOfIdentifier}
         name: variable.other.sv
-      - include: "#equals"
-      - include: "#expression"
+      # The default text runs to the comma or the parenthesis after it, and
+      # reads as source
+      - begin: (\=)(?!\=)\s*
+        end: (?=,|\))|${closersFailSafe}
+        beginCaptures:
+          "1": { name: keyword.operator.assignment.sv }
+        patterns:
+          - include: "#expression"
   text-macro-usage:
     patterns:
       # Token-paste operator `` and the fragment it pastes on. Consume both
@@ -7228,7 +7246,7 @@ repository:
         captures:
           "1": { name: meta.preprocessor.text-macro-usage.sv entity.name.function.preprocessor.sv }
   macro-undef:
-    match: (`undef)${endOfIdentifier}\s*(?:([a-zA-Z_]${identifierCharacter}*)\s*)?
+    match: (`undef)${endOfIdentifier}\s*(?:(${textMacroIdentifier})\s*)?
     captures:
       "1": { name: keyword.control.undef.sv }
       "2": { name: entity.name.function.preprocessor.sv }
@@ -7236,12 +7254,12 @@ repository:
     match: (`undefineall)${endOfIdentifier}
     name: keyword.control.undefineall.sv
   macro-ifdef:
-    match: (`ifdef)${endOfIdentifier}\s*(?:([a-zA-Z_]${identifierCharacter}*)\s*)?
+    match: (`ifdef)${endOfIdentifier}\s*(?:(${textMacroIdentifier})\s*)?
     captures:
       "1": { name: keyword.control.ifdef.sv }
       "2": { name: entity.name.function.preprocessor.sv }
   macro-elsif:
-    match: (`elsif)${endOfIdentifier}\s*(?:([a-zA-Z_]${identifierCharacter}*)\s*)?
+    match: (`elsif)${endOfIdentifier}\s*(?:(${textMacroIdentifier})\s*)?
     captures:
       "1": { name: keyword.control.elsif.sv }
       "2": { name: entity.name.function.preprocessor.sv }
@@ -7249,7 +7267,7 @@ repository:
     match: (`else)${endOfIdentifier}
     name: keyword.control.else.sv
   macro-ifndef:
-    match: (`ifndef)${endOfIdentifier}\s*(?:([a-zA-Z_]${identifierCharacter}*)\s*)?
+    match: (`ifndef)${endOfIdentifier}\s*(?:(${textMacroIdentifier})\s*)?
     captures:
       "1": { name: keyword.control.ifndef.sv }
       "2": { name: entity.name.function.preprocessor.sv }

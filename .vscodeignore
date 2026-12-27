@@ -1,6 +1,4 @@
 .vscode/**
-.vscode-test/**
-out/test/**
 **/*.map
 **/*.ts
 **/tsconfig.json
@@ -15,14 +13,11 @@ CLAUDE.md
 CONTRIBUTING.md
 LICENSES/**
 CLAUDE.local.md
-docs/**
 **/*.yml
 **/*.yaml
 **/node_modules/**
 **/package-lock.json
-**/yarn.lock
 .gitignore
 
 src
 tests
-syntaxes/*.yaml

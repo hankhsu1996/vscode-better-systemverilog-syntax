@@ -30,6 +30,8 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Fix `specparam PATHPULSE$ = (1, 2) ;` with a space before the semicolon leaving the rest of the specify block unhighlighted
 - Fix `genvar` in `for (genvar i = 0; ...)` being highlighted as a type, unlike `genvar` in a genvar declaration
 - Fix an instance whose module name stands alone on its line, as in `child` followed by `#(.WIDTH (4)) u_child (.clk (clk));` on the next lines, being read as a variable, a delay and a function call. This covers modules, interfaces, programs and checkers, in a module, a generate block and a `bind` directive. An instance in an interface or a program body also no longer reads its name as a function call when it stands on one line (#151)
+- Fix a name in the text of a macro being highlighted as a variable where it calls a subroutine, names a package, or is the type of a declaration or an instance, as in `` `define REPORT(id) report(id); ``. This covers the calls in the macros of UVM, such as the call to `uvm_report_info` in `uvm_info` (#152)
+- Fix the list of formal arguments of a macro ending at the first `)`, as in `` `define F(a=f(1), b) ``, and its default text highlighting every name as a variable. A parenthesis after white space after the name, as in `` `define SUM (a + b) ``, now starts the macro text, since 22.5.1 allows the list only right after the name. A macro whose name is an escaped identifier, as in `` `define \m$ (a) a ``, is now highlighted as a macro where it is defined, used, and named by `` `undef ``, `` `ifdef ``, `` `ifndef `` and `` `elsif `` (#164)
 - Fix a statement such as `if`, `case`, `for`, `while`, `wait` or `assert` leaving the code after it unhighlighted when its parenthesis starts on the next line. This covers the same keywords in generate blocks, properties, covergroups, constraints, randsequence and specify blocks, and the system timing checks such as `$setup`
 - Fix a property's own `if`, `else` and `case` ending the parenthesis around it early, as in `assert property (a |-> if (b) c else d)`
 - Fix `@@(begin f)` and `@@(end f)` in a covergroup losing the highlighting of `begin`, `end` and the closing parenthesis
@@ -40,6 +42,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Fix the `,` between two instances that give parameter values, as in `bus_if #(32) a(), b();`, not being highlighted
 - Fix the `.*` that takes the ports of an extern declaration, as in `module m (.*);`, being highlighted as a named port
 - Fix the value of a port in a header, as in `input int a = 1`, taking in the next port when it is left without its `,`
+- Fix `var` after a port direction, as in `input var logic a`, being highlighted as the name of an interface. Thanks to @whiteepronx (#87)
 - Fix the `/` in `timeunit 1ns / 1ps` not being highlighted. Thanks to @whiteepronx (#66)
 - Fix a `timeunit` or `timeprecision` left without its `;` leaving the rest of the file unhighlighted
 - Fix the `*` in `import pkg::*;`, `export pkg::*;` and `export *::*;` not being highlighted as a wildcard
