@@ -1,7 +1,7 @@
 # Better SystemVerilog Syntax for Visual Studio Code
 
 [![CI](https://github.com/hankhsu1996/vscode-better-systemverilog-syntax/actions/workflows/vscode-extension-ci.yml/badge.svg)](https://github.com/hankhsu1996/vscode-better-systemverilog-syntax/actions/workflows/vscode-extension-ci.yml)
-![Visual Studio Marketplace Version](https://img.shields.io/visual-studio-marketplace/v/hankhsu1996.better-systemverilog-syntax)
+![GitHub Release](https://img.shields.io/github/v/release/hankhsu1996/vscode-better-systemverilog-syntax)
 ![GitHub License](https://img.shields.io/github/license/hankhsu1996/vscode-better-systemverilog-syntax)
 
 ## Introduction
